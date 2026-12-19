@@ -34,4 +34,5 @@ Google needs to know that My WorkDesk is allowed to read your Gmail, Calendar, T
 
 ## Good to know
 - While the app is in **Testing**, Google asks you to reconnect every **7 days**. In the app, click **Reconnect** next to the account and approve again. Nothing is lost.
+- Tired of that? In Google Cloud open **Audience** and click **Publish app**, then **Confirm**. You do not need to send it for verification when only you use it. Then reconnect once in the app. The "hasn't verified this app" page stays, but the 7-day limit should go away.
 - Never share the Client secret with anyone, and never post it online.
