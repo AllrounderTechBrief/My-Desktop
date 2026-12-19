@@ -1,0 +1,71 @@
+import {invoke, convertFileSrc} from '@tauri-apps/api/core'
+import {listen as tlisten} from '@tauri-apps/api/event'
+import {getCurrentWindow} from '@tauri-apps/api/window'
+import {open as dlgOpen, save as dlgSave} from '@tauri-apps/plugin-dialog'
+import type {Item,Kind,Task,Account,Mail,CalEvent,SyncStatus,WallItem} from '../../shared/types'
+export type * from '../../shared/types'
+export type Settings=Record<string,any>
+export interface Hit{id:string;kind:Kind;title:string;snippet:string}
+export interface Weather{temp:number;code:number;isDay:boolean;high:number;low:number}
+export interface City{name:string;country:string;lat:number;lon:number}
+export interface DriveFile{accountId:string;name:string;url:string;icon:string;modified:string}
+export interface RecentFile{name:string;path:string;modified:string}
+export interface Clip{id:string;text:string;at:string}
+export interface GAcct{accountId:string;error?:string|null}
+const c=<T=void>(cmd:string,args?:Record<string,unknown>)=>invoke<T>(cmd,args)
+export const api={
+  list:<T=any>(kind:Kind)=>c<Item<T>[]>('items_list',{kind}),
+  save:<T=any>(kind:Kind,data:T,id?:string)=>c<Item<T>>('item_save',{kind,id:id??null,data}),
+  del:(id:string)=>c('item_delete',{id}),
+  complete:(id:string,done:boolean)=>c<Item<Task>>('task_complete',{id,done}),
+  search:(q:string)=>c<Hit[]>('search',{q}),
+  settings:()=>c<Settings>('settings_get'),
+  set:(key:string,value:any)=>c('setting_set',{key,value}),
+  open:(target:string)=>c('open_target',{target}),
+  downloads:()=>c('open_downloads'),
+  searchComputer:()=>c('search_computer'),
+  recent:()=>c<RecentFile[]>('recent_files'),
+  autostartGet:()=>c<boolean>('autostart_get'),
+  autostartSet:(on:boolean)=>c('autostart_set',{on}),
+  gCredsSet:(clientId:string,clientSecret:string)=>c('google_creds_set',{clientId,clientSecret}),
+  gConfigured:()=>c<boolean>('google_configured'),
+  accounts:()=>c<Account[]>('accounts_list'),
+  accountAdd:()=>c<Account>('account_add'),
+  accountUpdate:(id:string,label:string,color:string)=>c('account_update',{id,label,color}),
+  accountReconnect:(id:string)=>c('account_reconnect',{id}),
+  accountRemove:(id:string)=>c('account_remove',{id}),
+  mails:(accountId:string|null)=>c<Mail[]>('gmail_list',{accountId}),
+  mailRefresh:()=>c<GAcct[]>('gmail_refresh'),
+  mailSearch:(q:string,accountId:string|null)=>c<Mail[]>('gmail_search',{q,accountId}),
+  mailOpen:(accountId:string,threadId:string)=>c('gmail_open',{accountId,threadId}),
+  cal:(from:string,to:string)=>c<CalEvent[]>('cal_list',{from,to}),
+  calRefresh:()=>c('cal_refresh'),
+  calSave:(event:CalEvent)=>c<CalEvent>('cal_save',{event}),
+  calDelete:(accountId:string,id:string)=>c('cal_delete',{accountId,id}),
+  gtasksSync:()=>c('gtasks_sync'),
+  drive:(q:string)=>c<DriveFile[]>('drive_search',{q}),
+  syncConfig:(url:string,anonKey:string)=>c('sync_config',{url,anonKey}),
+  signup:(email:string,password:string)=>c('sync_signup',{email,password}),
+  login:(email:string,password:string)=>c('sync_login',{email,password}),
+  logout:()=>c('sync_logout'),
+  syncNow:()=>c('sync_now'),
+  syncStatus:()=>c<SyncStatus>('sync_status'),
+  pairing:()=>c<string>('pairing_code'),
+  wpSearch:(provider:string,category:string,page:number)=>c<WallItem[]>('wp_search',{provider,category,page}),
+  wpDownload:(item:WallItem)=>c<string>('wp_download',{item}),
+  wpApply:(item:WallItem)=>c('wp_apply',{item}),
+  wpUnsplashKey:(key:string)=>c('wp_unsplash_key',{key}),
+  weather:(lat:number,lon:number)=>c<Weather>('weather',{lat,lon}),
+  cities:(q:string)=>c<City[]>('city_search',{q}),
+  clips:()=>c<Clip[]>('clipboard_list'),
+  clipsClear:()=>c('clipboard_clear'),
+  backup:(path:string)=>c('backup_to',{path}),
+  restore:(path:string)=>c('restore_from',{path}),
+}
+export const listen=(ev:string,fn:(p:any)=>void)=>{let off=()=>{},dead=false;tlisten(ev,e=>fn(e.payload)).then(u=>{dead?u():off=u}).catch(()=>{});return()=>{dead=true;off()}}
+export const win={min:()=>getCurrentWindow().minimize(),max:()=>getCurrentWindow().toggleMaximize(),close:()=>getCurrentWindow().close()}
+export const pickFile=(opts:{directory?:boolean;title?:string;filters?:{name:string;extensions:string[]}[]})=>dlgOpen({multiple:false,...opts}) as Promise<string|null>
+export const pickSave=(name:string)=>dlgSave({defaultPath:name,filters:[{name:'Backup',extensions:['zip','db','bak']}]})
+export const fileSrc=(p:string)=>/^(https?:|data:|\/)/.test(p)?p:convertFileSrc(p)
+export const wallSrc=(w:{provider:string;url:string;thumb?:string},thumb=false)=>fileSrc(thumb&&w.thumb?w.thumb:w.url)
+export const errMsg=(e:unknown)=>typeof e==='string'?e:(e as any)?.message??String(e)

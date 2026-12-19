@@ -1,0 +1,63 @@
+import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
+import {api,listen,errMsg,type Item,type Kind,type Task,type Note,type Category,type ImportantDate,type Shortcut,type Bookmark,type WallItem,type Account,type Mail,type SyncStatus,type Settings} from './api'
+export type Page='home'|'mail'|'calendar'|'tasks'|'notes'|'files'|'wallpapers'|'focus'|'settings'
+export interface Toast{id:number;msg:string;kind:'ok'|'err'|'info'}
+export interface WidgetCfg{id:string;on:boolean}
+export const WIDGETS:{id:string;name:string;on:boolean}[]=[
+ {id:'mail',name:'Mail (all accounts)',on:true},{id:'calendar',name:'Calendar & reminders',on:true},{id:'tasks',name:'Tasks',on:true},
+ {id:'dock',name:'Shortcuts dock',on:true},{id:'notes',name:'Quick notes',on:true},{id:'actions',name:'Quick actions',on:true},{id:'wallpapers',name:'Wallpaper strip',on:true},
+ {id:'focus',name:'Focus timer',on:false},{id:'dates',name:'Important dates',on:false},{id:'bookmarks',name:'Bookmarks',on:false},{id:'recent',name:'Recent files',on:false},{id:'clipboard',name:'Clipboard history',on:false},{id:'drive',name:'Drive search',on:false}]
+export const DEFAULT_BG:WallItem={provider:'builtin',url:'/wallpapers/sunset-lake.jpg',thumb:'/wallpapers/sunset-lake.jpg',title:'Sunset lake'}
+export const BUILTIN:WallItem[]=[['sunset-lake','Sunset lake'],['alpine-dawn','Alpine dawn'],['lavender','Lavender fields'],['ocean-cliffs','Ocean cliffs'],['autumn','Autumn road'],['snow-peaks','Snow peaks'],['aurora','Aurora']].map(([f,t])=>({provider:'builtin' as const,url:`/wallpapers/${f}.jpg`,thumb:`/wallpapers/${f}.jpg`,title:t}))
+interface Ctx{
+ ready:boolean;settings:Settings;set:(k:string,v:any)=>void
+ tasks:Item<Task>[];notes:Item<Note>[];cats:Item<Category>[];dates:Item<ImportantDate>[];shortcuts:Item<Shortcut>[];bookmarks:Item<Bookmark>[];wallfavs:Item<WallItem>[]
+ accounts:Account[];mails:Mail[];sync:SyncStatus;gOk:boolean
+ reload:(k?:Kind)=>Promise<void>;reloadAccounts:()=>Promise<void>;reloadMail:()=>Promise<void>
+ toasts:Toast[];toast:(m:string,k?:Toast['kind'])=>void;dismiss:(id:number)=>void
+ run:<T>(p:Promise<T>,okMsg?:string)=>Promise<T|undefined>
+ page:Page;go:(p:Page)=>void;palette:boolean;setPalette:(b:boolean)=>void
+ editTask:string|null|'new';setEditTask:(v:string|null|'new')=>void;newTaskText:string;openNewTask:(t?:string)=>void
+ openNote:string|null;setOpenNote:(v:string|null)=>void
+ theme:'dark'|'light';bg:WallItem;widgets:WidgetCfg[];setWidgets:(w:WidgetCfg[])=>void
+ notifs:{id:string;msg:string;go:Page}[]
+}
+const C=createContext<Ctx>(null!)
+export const useApp=()=>useContext(C)
+const KINDS:Kind[]=['task','note','category','date','shortcut','bookmark','wallfav']
+export function mergeWidgets(saved:any):WidgetCfg[]{const s:WidgetCfg[]=Array.isArray(saved)?saved.filter(x=>x&&typeof x.id==='string'):[];const known=new Set(WIDGETS.map(w=>w.id));const out=s.filter(x=>known.has(x.id));for(const w of WIDGETS)if(!out.find(x=>x.id===w.id))out.push({id:w.id,on:w.on});return out}
+export function Provider({children}:{children:ReactNode}){
+ const [ready,setReady]=useState(false),[settings,setSettings]=useState<Settings>({})
+ const [data,setData]=useState<Record<string,Item[]>>({})
+ const [accounts,setAccounts]=useState<Account[]>([]),[mails,setMails]=useState<Mail[]>([]),[gOk,setGOk]=useState(false)
+ const [sync,setSync]=useState<SyncStatus>({state:'off',pending:0})
+ const [toasts,setToasts]=useState<Toast[]>([]),[page,setPage]=useState<Page>('home'),[palette,setPalette]=useState(false)
+ const [editTask,setEditTask]=useState<string|null|'new'>(null),[newTaskText,setNTT]=useState(''),[openNote,setOpenNote]=useState<string|null>(null)
+ const tid=useRef(0)
+ const toast=useCallback((msg:string,kind:Toast['kind']='info')=>{const id=++tid.current;setToasts(t=>[...t.slice(-3),{id,msg,kind}]);setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)),kind==='err'?9000:3500)},[])
+ const dismiss=useCallback((id:number)=>setToasts(t=>t.filter(x=>x.id!==id)),[])
+ const run=useCallback(async<T,>(p:Promise<T>,okMsg?:string)=>{try{const r=await p;if(okMsg)toast(okMsg,'ok');return r}catch(e){toast(errMsg(e),'err')}},[toast])
+ const reload=useCallback(async(k?:Kind)=>{for(const kind of k?[k]:KINDS){try{const l=await api.list(kind);setData(d=>({...d,[kind]:l}))}catch(e){toast(errMsg(e),'err')}}},[toast])
+ const reloadAccounts=useCallback(async()=>{try{setAccounts(await api.accounts());setGOk(await api.gConfigured())}catch(e){toast(errMsg(e),'err')}},[toast])
+ const reloadMail=useCallback(async()=>{try{setMails(await api.mails(null))}catch(e){toast(errMsg(e),'err')}},[toast])
+ const set=useCallback((k:string,v:any)=>{setSettings(s=>({...s,[k]:v}));api.set(k,v).catch(e=>toast(errMsg(e),'err'))},[toast])
+ useEffect(()=>{(async()=>{try{setSettings(await api.settings())}catch(e){toast(errMsg(e),'err')}
+  await Promise.all([reload(),reloadAccounts(),reloadMail()]);api.syncStatus().then(setSync).catch(()=>{});setReady(true)})()
+  const offs=[listen('items-changed',e=>reload(e?.kind)),listen('mail-changed',()=>{reloadMail();reloadAccounts()}),listen('accounts-changed',reloadAccounts),listen('sync-status',setSync),
+   listen('wallpaper-changed',w=>setSettings(s=>({...s,background:w}))),listen('open-item',e=>{if(e?.kind==='task'){setPage('tasks');setEditTask(e.id)}else if(e?.kind==='note'){setPage('notes');setOpenNote(e.id)}}),listen('tray-new-task',()=>{setNTT('');setEditTask('new')})]
+  return()=>offs.forEach(o=>o())},[])// eslint-disable-line
+ const theme:'dark'|'light'=settings.theme==='light'?'light':'dark'
+ useEffect(()=>{document.documentElement.dataset.theme=theme},[theme])
+ const widgets=useMemo(()=>mergeWidgets(settings.widgets),[settings.widgets])
+ const tasks=(data.task??[]) as Item<Task>[]
+ const notifs=useMemo(()=>{const out:Ctx['notifs']=[];const now=new Date()
+  const od=tasks.filter(t=>!t.data.done&&t.data.due&&(t.data.hasTime?new Date(t.data.due)<now:t.data.due.slice(0,10)<`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`))
+  if(od.length)out.push({id:'od',msg:`${od.length} overdue task${od.length>1?'s':''}`,go:'tasks'})
+  for(const a of accounts){if(a.status==='reconnect')out.push({id:'rc'+a.id,msg:`${a.label||a.email}: reconnect needed`,go:'settings'});else if(a.status==='error')out.push({id:'er'+a.id,msg:`${a.label||a.email}: ${a.error||'sync error'}`,go:'settings'})}
+  if(sync.state==='failed')out.push({id:'sync',msg:`Sync failed: ${sync.error??'unknown error'}`,go:'settings'})
+  return out},[tasks,accounts,sync])
+ const v:Ctx={ready,settings,set,tasks,notes:(data.note??[]) as any,cats:(data.category??[]) as any,dates:(data.date??[]) as any,shortcuts:(data.shortcut??[]) as any,bookmarks:(data.bookmark??[]) as any,wallfavs:(data.wallfav??[]) as any,
+  accounts,mails,sync,gOk,reload,reloadAccounts,reloadMail,toasts,toast,dismiss,run,page,go:setPage,palette,setPalette,editTask,setEditTask,newTaskText,openNewTask:t=>{setNTT(t??'');setEditTask('new')},openNote,setOpenNote,
+  theme,bg:(settings.background as WallItem)||DEFAULT_BG,widgets,setWidgets:w=>set('widgets',w),notifs}
+ return <C.Provider value={v}>{children}</C.Provider>
+}

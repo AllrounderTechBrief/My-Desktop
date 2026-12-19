@@ -1,0 +1,24 @@
+import {useMemo,useState} from 'react'
+import {Plus,Search,ChevronDown,ChevronRight,BellOff,CheckSquare,Zap} from 'lucide-react'
+import {useApp} from '../lib/store'
+import {api} from '../lib/api'
+import {TaskRow} from '../components/TaskRow'
+import {Empty} from '../components/ui'
+import {parseQuick,bucket,dueDate,fmtDue,addDays,sod,cn,type Bucket,COLORS} from '../lib/util'
+const SEC:[Bucket,string][]=[['overdue','Overdue'],['today','Today'],['upcoming','Upcoming'],['none','No date'],['done','Done']]
+export function Tasks(){
+  const {tasks,cats,run,reload,toast}=useApp();const [q,setQ]=useState(''),[add,setAdd]=useState(''),[pri,setPri]=useState(''),[cat,setCat]=useState(''),[shut,setShut]=useState<Record<string,boolean>>({done:true})
+  const prev=add.trim()?parseQuick(add):null
+  const list=useMemo(()=>tasks.filter(t=>(!pri||t.data.priority===pri)&&(!cat||t.data.category===cat)&&(!q||(t.data.title+(t.data.notes??'')).toLowerCase().includes(q.toLowerCase()))),[tasks,pri,cat,q])
+  const by=(b:Bucket)=>list.filter(t=>bucket(t.data)===b).sort((a,c)=>b==='done'?(c.data.doneAt??'').localeCompare(a.data.doneAt??''):(+(dueDate(a.data)??8e15))-(+(dueDate(c.data)??8e15)))
+  const submit=async()=>{if(!add.trim())return;const p=parseQuick(add);const {title,...rest}=p;if(p.category&&!cats.find(c=>c.data.name===p.category))await run(api.save('category',{name:p.category,color:COLORS[cats.length%COLORS.length]}));const r=await run(api.save('task',{title,...rest,done:false}));if(r){setAdd('');reload()}else toast('Task not saved','err')}
+  const snooze=(id:string,d:any)=>run(api.save('task',{...d,snoozeUntil:new Date(+sod(addDays(new Date(),1))+9*36e5).toISOString()},id),'Snoozed until tomorrow 9:00').then(()=>reload('task'))
+  return <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 pb-4 max-[1100px]:px-4">
+    <div className="glass flex flex-none flex-col gap-2 p-3"><div className="flex gap-2"><div className="relative flex-1"><Zap size={16} className="t3 absolute top-3 left-3"/><input className="input !pl-9" aria-label="Quick add task" placeholder='Quick add: "Pay rent tomorrow 5pm !high #home"' value={add} onChange={e=>setAdd(e.target.value)} onKeyDown={e=>e.key==='Enter'&&submit()}/></div><button className="btn btn-p" onClick={submit}><Plus size={16}/>Add</button></div>
+     {prev&&<div className="t2 flex flex-wrap items-center gap-2 text-[12px]"><span>Will add:</span><b style={{color:'var(--tx)'}}>{prev.title}</b>{prev.due&&<span className="chip">{fmtDue({...prev,done:false} as any)}</span>}<span className={`chip pri-${prev.priority}`}>{prev.priority==='H'?'High':prev.priority==='M'?'Medium':'Low'}</span>{prev.category&&<span className="chip">#{prev.category}</span>}{prev.recur&&<span className="chip">{prev.recur}</span>}</div>}
+     <div className="flex flex-wrap items-center gap-2"><div className="relative min-w-[160px] flex-1"><Search size={15} className="t3 absolute top-2.5 left-3"/><input className="input !py-1.5 !pl-9" aria-label="Filter tasks" placeholder="Filter tasks" value={q} onChange={e=>setQ(e.target.value)}/></div>
+      <select className="input !w-auto !py-1.5" aria-label="Priority filter" value={pri} onChange={e=>setPri(e.target.value)}><option value="">All priorities</option><option value="H">High</option><option value="M">Medium</option><option value="L">Low</option></select>
+      <select className="input !w-auto !py-1.5" aria-label="Category filter" value={cat} onChange={e=>setCat(e.target.value)}><option value="">All categories</option>{cats.map(c=><option key={c.id}>{c.data.name}</option>)}</select></div></div>
+    <div className="scroll min-h-0 flex-1 space-y-3">{tasks.length===0?<div className="glass h-full"><Empty icon={<CheckSquare size={32}/>} title="No tasks yet" text="Use the quick add box above. Dates like tomorrow 5pm, !high and #category are understood."/></div>:SEC.map(([b,l])=>{const it=by(b);if(!it.length&&b!=='today')return null;const sh=shut[b]
+      return <section key={b} className="glass p-2" aria-label={l}><button className="flex w-full items-center gap-2 border-0 bg-transparent px-2 py-1 text-left font-semibold" aria-expanded={!sh} onClick={()=>setShut({...shut,[b]:!sh})}>{sh?<ChevronRight size={16}/>:<ChevronDown size={16}/>}<span className={cn(b==='overdue'&&'text-red-400')}>{l}</span><span className="chip !py-0 text-[12px]">{it.length}</span></button>
+       {!sh&&(it.length?it.map(t=><div key={t.id} className="group relative"><TaskRow it={t}/>{!t.data.done&&<button className="ib absolute top-1.5 right-20 opacity-0 group-hover:opacity-100 focus:opacity-100" aria-label={`Snooze ${t.data.title} until tomorrow`} title="Snooze until tomorrow 9:00" onClick={()=>snooze(t.id,t.data)}><BellOff size={15}/></button>}</div>):<div className="t3 px-3 py-2 text-[13px]">Nothing due today.</div>)}</section>})}</div></div>}
