@@ -87,10 +87,10 @@ impl Default for Endpoints {
 
 /// OS keyring on Windows; in-memory dev fallback elsewhere.
 pub struct Secrets {
-    #[cfg(not(windows))]
+    #[cfg(any(not(windows), test))]
     mem: Mutex<HashMap<String, String>>,
 }
-#[cfg(windows)]
+#[cfg(all(windows, not(test)))]
 impl Secrets {
     pub fn new() -> Self {
         Secrets {}
@@ -110,7 +110,7 @@ impl Secrets {
         }
     }
 }
-#[cfg(not(windows))]
+#[cfg(any(not(windows), test))]
 impl Secrets {
     pub fn new() -> Self {
         Secrets { mem: Mutex::new(HashMap::new()) }

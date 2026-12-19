@@ -206,7 +206,7 @@ mod tests {
         assert!(classify("ms-settings:network").is_err());
         assert!(classify("/definitely/not/here").is_err());
         assert!(classify("").is_err());
-        assert!(matches!(classify("/tmp"), Ok(Target::Path(_))));
+        assert!(matches!(classify(&std::env::temp_dir().to_string_lossy()), Ok(Target::Path(_))));
     }
     #[test]
     fn weather_and_cities() {
