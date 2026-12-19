@@ -1,0 +1,11 @@
+CREATE TABLE items(id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT, dirty INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX items_kind ON items(kind, deleted_at);
+CREATE INDEX items_dirty ON items(dirty) WHERE dirty = 1;
+CREATE VIRTUAL TABLE fts USING fts5(id UNINDEXED, kind UNINDEXED, title, body, tokenize = 'unicode61 remove_diacritics 2');
+CREATE TABLE kv(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE accounts(id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, label TEXT NOT NULL, color TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'ok', error TEXT, last_sync TEXT, unread INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE mail(account_id TEXT NOT NULL, id TEXT NOT NULL, thread_id TEXT NOT NULL, sender TEXT NOT NULL, subject TEXT NOT NULL, snippet TEXT NOT NULL, ts INTEGER NOT NULL, unread INTEGER NOT NULL, starred INTEGER NOT NULL, PRIMARY KEY(account_id, id));
+CREATE TABLE events(account_id TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, s TEXT NOT NULL, e TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(account_id, id));
+CREATE TABLE reminded(task_id TEXT PRIMARY KEY, key TEXT NOT NULL);
+CREATE TABLE gsync(item_id TEXT PRIMARY KEY, local_updated TEXT, remote_updated TEXT, ev_sig TEXT);
