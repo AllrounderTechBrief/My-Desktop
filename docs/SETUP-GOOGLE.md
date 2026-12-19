@@ -1,0 +1,37 @@
+# Connect your Google account (one time, about 15 minutes)
+
+Google needs to know that My WorkDesk is allowed to read your Gmail, Calendar, Tasks and Drive. You make a small "key" for that. It is free, and only you will use it.
+
+## Part 1: Make a project
+1. Open https://console.cloud.google.com and sign in with your Google account.
+2. Accept the terms if asked.
+3. At the top, click the project box next to the Google Cloud logo, then **New project**.
+4. Name it `My WorkDesk` and click **Create**. Wait a few seconds, then make sure it is selected at the top.
+
+## Part 2: Turn on the four services
+1. Open the menu (three lines, top left), then **APIs & Services**, then **Library**.
+2. Search for **Gmail API**, click it, click **Enable**.
+3. Go back to the Library. Do the same for **Google Calendar API**, **Google Tasks API** and **Google Drive API**.
+
+## Part 3: The consent screen
+1. Menu, then **APIs & Services**, then **OAuth consent screen** (it may be called **Google Auth Platform**). Click **Get started** if you see it.
+2. App name: `My WorkDesk`. Support email: choose your own address. Click **Next**.
+3. Audience: choose **External**. Click **Next**.
+4. Contact email: your own address. Tick the agreement box and click **Create**.
+5. Open **Audience**. Check it says **Testing**. Leave it on Testing.
+6. Under **Test users**, click **Add users**, type your own Gmail address (and any other Google account you want to connect), click **Save**.
+
+## Part 4: Make the key
+1. Open **Clients** (or **Credentials**, then **Create credentials**, then **OAuth client ID**).
+2. Application type: **Desktop app**. Name: `My WorkDesk`. Click **Create**.
+3. A box shows a **Client ID** and a **Client secret**. Keep it open, or click **Download JSON** and keep that file private.
+
+## Part 5: Give the key to the app
+1. Open My WorkDesk on your computer, then **Settings**, then **Accounts**.
+2. Paste the **Client ID** and the **Client secret**, then save.
+3. Click **Add Google account**. Your browser opens. Pick your account.
+4. Google says "Google hasn't verified this app". This is normal for your own app. Click **Advanced**, then **Go to My WorkDesk (unsafe)**, then allow everything it asks for.
+
+## Good to know
+- While the app is in **Testing**, Google asks you to reconnect every **7 days**. In the app, click **Reconnect** next to the account and approve again. Nothing is lost.
+- Never share the Client secret with anyone, and never post it online.
