@@ -393,3 +393,13 @@ mod tests {
         assert_eq!(set_desktop(&folder).unwrap_err().msg, "Windows only");
     }
 }
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    #[test]
+    fn sets_the_real_desktop_wallpaper() {
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../public/wallpapers/aurora.jpg");
+        super::set_desktop(&p).unwrap();
+        assert!(super::set_desktop(std::path::Path::new("C:/no/such/file.jpg")).is_err());
+    }
+}
