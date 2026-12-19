@@ -16,7 +16,7 @@ export function Sidebar(){
   <div className="scroll flex min-h-0 flex-1 flex-col gap-0.5">{NAV.map(n=><button key={n.id} className={cn('nav',page===n.id&&'on')} aria-current={page===n.id?'page':undefined} onClick={()=>go(n.id)}><span className="tile" style={{background:page===n.id?'rgba(255,255,255,.22)':n.color}}><n.icon size={16}/></span>{n.label}</button>)}</div>
   <div className="mt-2 flex flex-none flex-col gap-2">
    <button className="glass flex items-center gap-2.5 !rounded-xl p-2.5 text-left" onClick={()=>sync.state==='off'||sync.state==='signedout'?go('settings'):run(api.syncNow())} title="Sync status" aria-label={`${st[0]}. Click to sync`}>
-    <Ic size={20} className={cn(st[1]==='ok'&&'text-emerald-400',st[1]==='err'&&'text-red-400',sync.state==='syncing'&&'animate-spin')}/><div className="min-w-0 text-[12px]"><div className="truncate font-medium">{st[0]}</div><div className="t3 truncate">{sync.state==='failed'?sync.error:sync.lastSync?`Last: ${ago(sync.lastSync)}`:sync.pending?`${sync.pending} pending`:'Optional'}</div></div></button>
+    <Ic size={20} className={cn(st[1]==='ok'&&'text-emerald-400',st[1]==='err'&&'text-red-400',sync.state==='syncing'&&'animate-spin')}/><div className="min-w-0 text-[12px]"><div className="truncate font-medium">{st[0]}</div><div className="t3 truncate">{sync.state==='failed'?sync.error:sync.lastSync?`Last: ${ago(sync.lastSync)}`:sync.state!=='off'&&sync.pending?`${sync.pending} pending`:'Optional'}</div></div></button>
    <PairCard/></div></nav>}
 function PairCard(){const {go,sync}=useApp();const on=sync.state!=='off'&&sync.state!=='signedout'
  return <div className="glass !rounded-xl p-2.5 text-[12px]"><div className="flex items-center gap-2"><Monitor size={16} className="t2"/>This PC<Check size={15} className="ml-auto text-emerald-400"/></div>
@@ -26,7 +26,7 @@ const wText=(c:number)=>c===0?'Clear':c<=2?'Partly cloudy':c===3?'Overcast':c<=4
 export function WeatherBox(){
  const {settings,go,toast}=useApp();const [w,setW]=useState<Weather|null>(null),[err,setErr]=useState('');const city=settings.city as {name:string;lat:number;lon:number}|undefined
  useEffect(()=>{if(!city)return;let dead=false;const f=()=>api.weather(city.lat,city.lon).then(x=>{if(!dead){setW(x);setErr('')}}).catch(e=>{if(!dead)setErr(errMsg(e))});f();const t=setInterval(f,20*60e3);return()=>{dead=true;clearInterval(t)}},[city?.lat,city?.lon])
- if(!city)return <button className="btn max-[1000px]:hidden" onClick={()=>go('settings')}><CloudSun size={16}/>Set your city for weather</button>
+ if(!city)return <button className="btn max-[1000px]:hidden" onClick={()=>go('settings')}><CloudSun size={16}/>Set city</button>
  const I=w?wIcon(w.code,w.isDay):CloudSun
  return <div className="flex items-center gap-3 max-[1000px]:hidden flex-none" title={err||undefined}><I size={44} strokeWidth={1.4} className="text-amber-300"/><div className="leading-tight"><div className="t2 whitespace-nowrap text-[13px] max-[1100px]:hidden">{city.name}</div>{w?<><div className="text-[26px] font-semibold">{Math.round(w.temp)}°C</div><div className="t2 whitespace-nowrap text-[13px] max-[1100px]:hidden">{wText(w.code)} · {Math.round(w.high)}°/{Math.round(w.low)}°</div></>:<div className="t2 text-[13px] pt-1">{err?'Weather unavailable':'Loading...'}</div>}</div></div>}
 export function useNow(sec=false){const [n,setN]=useState(new Date());useEffect(()=>{const t=setInterval(()=>setN(new Date()),sec?1000:15000);return()=>clearInterval(t)},[sec]);return n}

@@ -39,7 +39,7 @@ export function parseQuick(input:string,now=new Date()):Parsed{
   if(!time)take(/\s(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)(?=\s)/,m=>{time=`${pad(+m[1])}:${m[2]}`})
   take(/\s(today|tonight|tomorrow|tmr|tmrw)(?=\s)/i,m=>{const w=m[1].toLowerCase();date=addDays(sod(now),w.startsWith('t')&&w!=='today'&&w!=='tonight'?1:0);if(w==='tonight'&&!time)time='20:00'})
   if(!date)take(/\sin\s+(\d+)\s*(day|days|week|weeks)(?=\s)/i,m=>{date=addDays(sod(now),+m[1]*(/w/i.test(m[2])?7:1))})
-  if(!date)take(/\s(?:next\s+|on\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*(?=\s)/i,m=>{const i=WD.indexOf(m[1].toLowerCase());let n=(i-now.getDay()+7)%7;if(n===0||/next/i.test(m[0]))n=n||7;date=addDays(sod(now),n)})
+  if(!date)take(/\s(?:next\s+|on\s+)?(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)(?=\s)/i,m=>{const i=WD.indexOf(m[1].slice(0,3).toLowerCase());let n=(i-now.getDay()+7)%7;if(n===0||/next/i.test(m[0]))n=n||7;date=addDays(sod(now),n)})
   if(time&&!date){const [h,mi]=(time as string).split(':').map(Number);date=sod(now);if(new Date(date.getFullYear(),date.getMonth(),date.getDate(),h,mi)<now)date=addDays(date,1)}
   const title=s.replace(/\s+/g,' ').trim()||input.trim()
   const dd=date as Date|null
