@@ -28,7 +28,7 @@ function Main({ onOut }: { onOut: () => void }) {
   const openTask = (r: Row | null) => setEdit({ k: 'task', r })
   return (
     <div className="app">
-      <div className="top"><span className="brand">My WorkDesk</span><Chip onClick={() => setAcct(true)} /></div>
+      <div className="top"><span className="brand">My Desktop Hub</span><Chip onClick={() => setAcct(true)} /></div>
       <main className="scroll" key={tab}>
         {tab === 'today' && <Today rows={rows} openTask={openTask} goTab={setTab} />}
         {tab === 'tasks' && <Tasks rows={rows} openTask={openTask} />}

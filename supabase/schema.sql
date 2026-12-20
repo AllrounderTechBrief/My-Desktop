@@ -1,4 +1,4 @@
--- My WorkDesk: paste this whole file in Supabase > SQL Editor > Run. Safe to run twice.
+-- My Desktop Hub: paste this whole file in Supabase > SQL Editor > Run. Safe to run twice.
 create table if not exists public.items (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   id uuid not null,

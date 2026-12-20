@@ -1,7 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -69,6 +69,8 @@ pub struct Endpoints {
     pub cal: String,
     pub tasks: String,
     pub drive: String,
+    pub ms_login: String,
+    pub graph: String,
 }
 impl Default for Endpoints {
     fn default() -> Self {
@@ -81,31 +83,36 @@ impl Default for Endpoints {
             cal: "https://www.googleapis.com/calendar/v3".into(),
             tasks: "https://tasks.googleapis.com/tasks/v1".into(),
             drive: "https://www.googleapis.com/drive/v3".into(),
+            ms_login: "https://login.microsoftonline.com".into(),
+            graph: "https://graph.microsoft.com/v1.0".into(),
         }
     }
 }
 
 /// OS keyring on Windows; in-memory dev fallback elsewhere.
+/// Windows Credential Manager blobs hold at most 2560 bytes and keyring stores UTF-16, so long
+/// secrets are split over several entries: head `key` -> "\u{1}CH:<gen>:<n>", chunks `key#gen#i`.
 pub struct Secrets {
     #[cfg(any(not(windows), test))]
     mem: Mutex<HashMap<String, String>>,
+    #[cfg(test)]
+    pub fail_after: Mutex<Option<usize>>,
 }
+const CHUNK: usize = 500;
+const HEAD: &str = "\u{1}CH:";
 #[cfg(all(windows, not(test)))]
 impl Secrets {
     pub fn new() -> Self {
         Secrets {}
     }
-    fn entry(k: &str) -> R<keyring::Entry> {
-        Ok(keyring::Entry::new("MyWorkDesk", k)?)
+    fn raw_get(&self, k: &str) -> Option<String> {
+        keyring::Entry::new("MyWorkDesk", k).ok()?.get_password().ok()
     }
-    pub fn get(&self, k: &str) -> Option<String> {
-        Self::entry(k).ok()?.get_password().ok()
+    fn raw_set(&self, k: &str, v: &str) -> R<()> {
+        Ok(keyring::Entry::new("MyWorkDesk", k)?.set_password(v)?)
     }
-    pub fn set(&self, k: &str, v: &str) -> R<()> {
-        Ok(Self::entry(k)?.set_password(v)?)
-    }
-    pub fn del(&self, k: &str) {
-        if let Ok(e) = Self::entry(k) {
+    fn raw_del(&self, k: &str) {
+        if let Ok(e) = keyring::Entry::new("MyWorkDesk", k) {
             let _ = e.delete_credential();
         }
     }
@@ -113,17 +120,92 @@ impl Secrets {
 #[cfg(any(not(windows), test))]
 impl Secrets {
     pub fn new() -> Self {
-        Secrets { mem: Mutex::new(HashMap::new()) }
+        Secrets {
+            mem: Mutex::new(HashMap::new()),
+            #[cfg(test)]
+            fail_after: Mutex::new(None),
+        }
     }
-    pub fn get(&self, k: &str) -> Option<String> {
+    fn raw_get(&self, k: &str) -> Option<String> {
         self.mem.lock().unwrap().get(k).cloned()
     }
-    pub fn set(&self, k: &str, v: &str) -> R<()> {
+    fn raw_set(&self, k: &str, v: &str) -> R<()> {
+        #[cfg(test)]
+        {
+            if v.encode_utf16().count() * 2 > 2560 {
+                return fail("blob too large");
+            }
+            let mut f = self.fail_after.lock().unwrap();
+            if let Some(n) = f.as_mut() {
+                if *n == 0 {
+                    return fail("injected failure");
+                }
+                *n -= 1;
+            }
+        }
         self.mem.lock().unwrap().insert(k.into(), v.into());
         Ok(())
     }
-    pub fn del(&self, k: &str) {
+    fn raw_del(&self, k: &str) {
         self.mem.lock().unwrap().remove(k);
+    }
+}
+impl Secrets {
+    fn head(&self, k: &str) -> Option<(String, usize)> {
+        let h = self.raw_get(k)?;
+        let r = h.strip_prefix(HEAD)?;
+        let (g, n) = r.split_once(':')?;
+        Some((g.to_string(), n.parse().ok()?))
+    }
+    fn drop_chunks(&self, k: &str, gen: &str, n: usize) {
+        for i in 0..n {
+            self.raw_del(&format!("{k}#{gen}#{i}"));
+        }
+    }
+    pub fn get(&self, k: &str) -> Option<String> {
+        let h = self.raw_get(k)?;
+        let Some((g, n)) = self.head(k) else { return Some(h) };
+        let mut out = String::new();
+        for i in 0..n {
+            out.push_str(&self.raw_get(&format!("{k}#{g}#{i}"))?);
+        }
+        Some(out)
+    }
+    /// New chunks are written first and the head last, so a failed write keeps the old value.
+    pub fn set(&self, k: &str, v: &str) -> R<()> {
+        let old = self.head(k);
+        if v.chars().count() <= CHUNK && !v.starts_with(HEAD) {
+            self.raw_set(k, v)?;
+        } else {
+            let chars: Vec<char> = v.chars().collect();
+            let gen: String = format!("{:08x}", rand::random::<u32>());
+            let parts: Vec<String> = chars.chunks(CHUNK).map(|c| c.iter().collect()).collect();
+            let mut done = 0;
+            let r = (|| -> R<()> {
+                for (i, p) in parts.iter().enumerate() {
+                    self.raw_set(&format!("{k}#{gen}#{i}"), p)?;
+                    done = i + 1;
+                }
+                self.raw_set(k, &format!("{HEAD}{gen}:{}", parts.len()))
+            })();
+            if let Err(e) = r {
+                self.drop_chunks(k, &gen, done);
+                return Err(e);
+            }
+        }
+        if let Some((g, n)) = old {
+            if self.head(k).map(|(ng, _)| ng != g).unwrap_or(true) {
+                self.drop_chunks(k, &g, n);
+            }
+        }
+        Ok(())
+    }
+    pub fn del(&self, k: &str) {
+        let h = self.head(k);
+        self.raw_del(k);
+        if let Some((g, n)) = h {
+            self.drop_chunks(k, &g, n);
+        }
     }
 }
 
@@ -142,6 +224,9 @@ pub struct Core {
     pub sync_lock: tokio::sync::Mutex<()>,
     pub gtasks_lock: tokio::sync::Mutex<()>,
     pub flow_lock: tokio::sync::Mutex<()>,
+    pub http_nr: reqwest::Client,
+    pub cal_busy: Mutex<HashSet<String>>,
+    pub allow_private: bool,
     pub tokens: tokio::sync::Mutex<HashMap<String, (String, Instant)>>,
     pub supa_access: tokio::sync::Mutex<Option<(String, Instant)>>,
     pub status: Mutex<SyncStatus>,
@@ -153,7 +238,7 @@ pub struct Core {
 
 pub const SYNCED: [&str; 6] = ["task", "note", "category", "date", "bookmark", "wallfav"];
 pub const KINDS: [&str; 7] = ["task", "note", "category", "date", "shortcut", "bookmark", "wallfav"];
-const MIGRATIONS: [&str; 1] = [include_str!("../migrations/001_init.sql")];
+const MIGRATIONS: [&str; 2] = [include_str!("../migrations/001_init.sql"), include_str!("../migrations/002_calendars.sql")];
 pub const UA: &str = "MyWorkDesk/1.0 (personal desktop dashboard; wallpaper and weather client; reqwest)";
 
 pub fn now_iso() -> String {
@@ -209,6 +294,9 @@ impl Core {
             sync_lock: Default::default(),
             gtasks_lock: Default::default(),
             flow_lock: Default::default(),
+            http_nr: reqwest::Client::builder().user_agent(UA).timeout(Duration::from_secs(40)).redirect(reqwest::redirect::Policy::none()).build()?,
+            cal_busy: Default::default(),
+            allow_private: false,
             tokens: Default::default(),
             supa_access: Default::default(),
             status: Mutex::new(SyncStatus { state: "off".into(), ..Default::default() }),
@@ -275,5 +363,76 @@ impl Core {
     }
     pub fn cache_dir(&self) -> PathBuf {
         self.dir.join("wallpapers")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn keys(s: &Secrets) -> usize {
+        s.mem.lock().unwrap().len()
+    }
+    #[test]
+    fn long_secrets_are_split_shrink_cleanly_and_survive_failed_writes() {
+        let s = Secrets::new();
+        let long: String = (0..4000).map(|i| char::from(b'a' + (i % 26) as u8)).collect();
+        s.set("k", &long).unwrap(); // a single 4000-char blob would be refused (2560-byte limit)
+        assert_eq!(s.get("k").unwrap(), long);
+        assert_eq!(keys(&s), 9, "head + 8 chunks");
+        let mid = &long[..1200];
+        s.set("k", mid).unwrap();
+        assert_eq!((s.get("k").unwrap(), keys(&s)), (mid.to_string(), 4));
+        s.set("k", "short").unwrap();
+        assert_eq!((s.get("k").unwrap(), keys(&s)), ("short".to_string(), 1));
+        s.set("k", &long).unwrap();
+        let wide: String = "é€😀".repeat(400);
+        s.set("w", &wide).unwrap();
+        assert_eq!(s.get("w").unwrap(), wide);
+        // a write that fails half way keeps the previous value and leaves no stray chunks
+        let n = keys(&s);
+        *s.fail_after.lock().unwrap() = Some(3);
+        assert!(s.set("k", &"Z".repeat(4000)).is_err());
+        *s.fail_after.lock().unwrap() = None;
+        assert_eq!((s.get("k").unwrap(), keys(&s)), (long.clone(), n));
+        *s.fail_after.lock().unwrap() = Some(8);
+        assert!(s.set("k", &"Z".repeat(4000)).is_err());
+        *s.fail_after.lock().unwrap() = None;
+        assert_eq!((s.get("k").unwrap(), keys(&s)), (long, n));
+        s.del("k");
+        s.del("w");
+        assert_eq!(keys(&s), 0);
+        assert!(s.get("k").is_none());
+    }
+    #[test]
+    fn migration_002_keeps_001_data_and_isolates_providers() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("old.sqlite");
+        {
+            let c = Connection::open(&p).unwrap();
+            c.execute_batch(include_str!("../migrations/001_init.sql")).unwrap();
+            c.execute_batch(
+                "PRAGMA user_version=1;
+                 INSERT INTO items(id,kind,data,updated_at,dirty) VALUES('i1','task','{\"title\":\"keep\"}','2030-01-01T00:00:00.000Z',1);
+                 INSERT INTO kv(key,value) VALUES('userName','\"Zed\"');
+                 INSERT INTO accounts(id,email,label,color,status,unread) VALUES('a','a@x.com','Lbl','#fff','reconnect',4);
+                 INSERT INTO events(account_id,id,data,s,e) VALUES('a','e','{}','2030','2030');
+                 INSERT INTO gsync(item_id,ev_sig) VALUES('i1','sig');",
+            )
+            .unwrap();
+        }
+        let c = open_db(&p).unwrap();
+        let n = |q: &str| c.query_row(q, [], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!((n("SELECT count(*) FROM items WHERE id='i1' AND dirty=1"), n("SELECT count(*) FROM kv"), n("SELECT count(*) FROM gsync"), n("PRAGMA user_version")), (1, 1, 1, 2));
+        let (prov, st, unread, cs): (String, String, i64, String) = c.query_row("SELECT provider,status,unread,cal_status FROM accounts WHERE id='a'", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).unwrap();
+        assert_eq!((prov.as_str(), st.as_str(), unread, cs.as_str()), ("google", "reconnect", 4, "ok"));
+        assert_eq!(n("SELECT count(*) FROM events"), 0, "old cache dropped, refilled by the first sync");
+        c.execute("INSERT INTO accounts(id,provider,email,label,color) VALUES('m','microsoft','a@x.com','M','#000')", []).unwrap();
+        assert!(c.execute("INSERT INTO accounts(id,provider,email,label,color) VALUES('g2','google','a@x.com','M','#000')", []).is_err());
+        c.execute("INSERT INTO events(account_id,calendar_id,id,data,s,e) VALUES('a','c','x','{}','1','2')", []).unwrap();
+        c.execute("INSERT INTO events(account_id,calendar_id,id,data,s,e) VALUES('m','c','x','{}','1','2')", []).unwrap();
+        // re-opening an already migrated file is a no-op
+        drop(c);
+        assert_eq!(open_db(&p).unwrap().query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).unwrap(), 2);
     }
 }

@@ -3,7 +3,7 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use rand::Rng;
 use reqwest::Method;
 use rusqlite::params;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::sync::Arc;
@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-pub const SCOPES: [&str; 7] = [
+pub const SCOPES: [&str; 8] = [
     "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/tasks",
@@ -19,13 +19,15 @@ pub const SCOPES: [&str; 7] = [
     "email",
     "profile",
     "https://www.googleapis.com/auth/drive.metadata.readonly",
+    "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
 ];
-const COLORS: [&str; 6] = ["#8b5cf6", "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#ec4899"];
+pub const COLORS: [&str; 6] = ["#8b5cf6", "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#ec4899"];
 
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Account {
     pub id: String,
+    pub provider: String,
     pub email: String,
     pub label: String,
     pub color: String,
@@ -33,6 +35,9 @@ pub struct Account {
     pub status: String,
     pub error: Option<String>,
     pub last_sync: Option<String>,
+    pub cal_status: String,
+    pub cal_error: Option<String>,
+    pub cal_last_sync: Option<String>,
 }
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -47,25 +52,6 @@ pub struct Mail {
     pub unread: bool,
     pub starred: bool,
 }
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(rename_all = "camelCase")]
-pub struct CalEvent {
-    pub id: Option<String>,
-    pub account_id: String,
-    pub title: String,
-    pub start: String,
-    pub end: String,
-    pub all_day: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub location: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub notes: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub link: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub reminder_mins: Option<i64>,
-}
-
 // ---------- HTTP with backoff ----------
 pub async fn send(c: &Core, mk: impl Fn() -> reqwest::RequestBuilder) -> R<reqwest::Response> {
     let mut delay = c.backoff;
@@ -123,9 +109,9 @@ pub fn creds_set(c: &Core, id: &str, secret: &str) -> R<()> {
     c.secrets.set("google_client_secret", secret.trim())
 }
 fn row_acct(r: &rusqlite::Row) -> rusqlite::Result<Account> {
-    Ok(Account { id: r.get(0)?, email: r.get(1)?, label: r.get(2)?, color: r.get(3)?, status: r.get(4)?, error: r.get(5)?, last_sync: r.get(6)?, unread: r.get(7)? })
+    Ok(Account { id: r.get(0)?, provider: r.get(1)?, email: r.get(2)?, label: r.get(3)?, color: r.get(4)?, status: r.get(5)?, error: r.get(6)?, last_sync: r.get(7)?, unread: r.get(8)?, cal_status: r.get(9)?, cal_error: r.get(10)?, cal_last_sync: r.get(11)? })
 }
-const ACOLS: &str = "id,email,label,color,status,error,last_sync,unread";
+const ACOLS: &str = "id,provider,email,label,color,status,error,last_sync,unread,cal_status,cal_error,cal_last_sync";
 pub fn accounts(c: &Core) -> R<Vec<Account>> {
     c.db(|d| {
         let mut s = d.prepare(&format!("SELECT {ACOLS} FROM accounts ORDER BY rowid"))?;
@@ -136,26 +122,42 @@ pub fn accounts(c: &Core) -> R<Vec<Account>> {
 pub fn account(c: &Core, id: &str) -> R<Account> {
     c.db(|d| Ok(d.query_row(&format!("SELECT {ACOLS} FROM accounts WHERE id=?"), [id], row_acct)?)).map_err(|_| AppErr::from("Account not found"))
 }
+/// Gmail, Drive and Tasks only ever talk to Google accounts.
+pub fn google_accounts(c: &Core) -> R<Vec<Account>> {
+    Ok(accounts(c)?.into_iter().filter(|a| a.provider == "google").collect())
+}
 fn usable(c: &Core) -> R<Vec<Account>> {
-    Ok(accounts(c)?.into_iter().filter(|a| a.status != "reconnect").collect())
+    Ok(google_accounts(c)?.into_iter().filter(|a| a.status != "reconnect").collect())
+}
+pub fn google_account(c: &Core, id: &str) -> R<Account> {
+    let a = account(c, id)?;
+    if a.provider != "google" {
+        return fail("This is not a Google account");
+    }
+    Ok(a)
 }
 pub fn account_update(c: &Core, id: &str, label: &str, color: &str) -> R<()> {
     c.db(|d| Ok(d.execute("UPDATE accounts SET label=?,color=? WHERE id=?", params![label.trim(), color, id])?))?;
     c.emit("accounts-changed", json!({}));
     Ok(())
 }
-fn mark_ok(c: &Core, id: &str) {
+pub fn mark_ok(c: &Core, id: &str) {
     let _ = c.db(|d| Ok(d.execute("UPDATE accounts SET status='ok',error=NULL,last_sync=? WHERE id=?", params![now_iso(), id])?));
 }
 pub fn mark_err(c: &Core, id: &str, e: &AppErr) {
     let _ = c.db(|d| Ok(d.execute("UPDATE accounts SET status='error',error=? WHERE id=? AND status!='reconnect'", params![e.msg, id])?));
 }
 pub fn mark_reconnect(c: &Core, id: &str) {
+    mark_reconnect_msg(c, id, None)
+}
+pub fn mark_reconnect_msg(c: &Core, id: &str, why: Option<&str>) {
     let Ok(a) = account(c, id) else { return };
     if a.status == "reconnect" {
         return;
     }
-    let _ = c.db(|d| Ok(d.execute("UPDATE accounts SET status='reconnect',error='Google sign-in expired. Please reconnect.' WHERE id=?", [id])?));
+    let who = if a.provider == "microsoft" { "Microsoft" } else { "Google" };
+    let msg = why.map(String::from).unwrap_or_else(|| format!("{who} sign-in expired. Please reconnect."));
+    let _ = c.db(|d| Ok(d.execute("UPDATE accounts SET status='reconnect',error=? WHERE id=?", params![msg, id])?));
     c.toast("Reconnect needed", &format!("{} must be reconnected in Settings > Accounts.", a.email));
     c.emit("accounts-changed", json!({}));
 }
@@ -190,10 +192,16 @@ pub async fn access_token(c: &Core, id: &str) -> R<String> {
     Ok(t.to_string())
 }
 pub async fn gcall(c: &Core, acct: &str, m: Method, url: &str, q: &[(&str, String)], body: Option<&Value>) -> R<Value> {
+    gcall_h(c, acct, m, url, q, body, &[]).await
+}
+pub async fn gcall_h(c: &Core, acct: &str, m: Method, url: &str, q: &[(&str, String)], body: Option<&Value>, hdr: &[(&str, String)]) -> R<Value> {
     for attempt in 0..2 {
         let tok = access_token(c, acct).await?;
         let r = send(c, || {
             let mut b = c.http.request(m.clone(), url).bearer_auth(&tok).query(q);
+            for (k, v) in hdr {
+                b = b.header(*k, v);
+            }
             if let Some(j) = body {
                 b = b.json(j);
             }
@@ -224,15 +232,26 @@ fn rand_str(n: usize) -> String {
     let mut r = rand::thread_rng();
     (0..n).map(|_| A[r.gen_range(0..A.len())] as char).collect()
 }
-const PAGE: &str = "<!doctype html><meta charset=utf-8><title>My WorkDesk</title><body style=\"font-family:system-ui;background:#111827;color:#fff;display:grid;place-items:center;height:100vh;margin:0\"><div style=\"text-align:center\"><div style=\"font-size:56px\">MSG_ICON</div><h2>MSG_TITLE</h2><p style=\"color:#9ca3af\">You can close this tab and go back to My WorkDesk.</p></div>";
+const PAGE: &str = "<!doctype html><meta charset=utf-8><title>My Desktop Hub</title><body style=\"font-family:system-ui;background:#111827;color:#fff;display:grid;place-items:center;height:100vh;margin:0\"><div style=\"text-align:center\"><div style=\"font-size:56px\">MSG_ICON</div><h2>MSG_TITLE</h2><p style=\"color:#9ca3af\">You can close this tab and go back to My Desktop Hub.</p></div>";
 async fn respond(s: &mut tokio::net::TcpStream, code: &str, body: &str) {
     let _ = s.write_all(format!("HTTP/1.1 {code}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await;
     let _ = s.shutdown().await;
 }
 pub async fn wait_callback(l: TcpListener, state: &str, secs: u64) -> R<String> {
+    wait_callback_on(vec![l], "/oauth", state, secs, "Google").await
+}
+async fn accept_any(ls: &[TcpListener]) -> std::io::Result<tokio::net::TcpStream> {
+    match ls {
+        [a, b] => tokio::select! { r = a.accept() => r.map(|x| x.0), r = b.accept() => r.map(|x| x.0) },
+        [a] => a.accept().await.map(|x| x.0),
+        _ => Err(std::io::Error::other("no listener")),
+    }
+}
+/// Serve the OAuth redirect on one or two loopback listeners (IPv4 + IPv6) and return the `code`.
+pub async fn wait_callback_on(ls: Vec<TcpListener>, path: &str, state: &str, secs: u64, who: &str) -> R<String> {
     let fut = async {
         loop {
-            let (mut s, _) = l.accept().await?;
+            let mut s = accept_any(&ls).await?;
             let mut buf = vec![0u8; 8192];
             let n = tokio::time::timeout(Duration::from_secs(5), s.read(&mut buf)).await.ok().and_then(|r| r.ok()).unwrap_or(0);
             let req = String::from_utf8_lossy(&buf[..n]).to_string();
@@ -241,7 +260,7 @@ pub async fn wait_callback(l: TcpListener, state: &str, secs: u64) -> R<String> 
                 respond(&mut s, "400 Bad Request", "Bad request").await;
                 continue;
             };
-            if u.path() != "/oauth" {
+            if u.path() != path {
                 respond(&mut s, "404 Not Found", "Not found").await;
                 continue;
             }
@@ -252,7 +271,7 @@ pub async fn wait_callback(l: TcpListener, state: &str, secs: u64) -> R<String> 
             }
             if let Some(e) = q.get("error") {
                 respond(&mut s, "200 OK", &PAGE.replace("MSG_ICON", "!").replace("MSG_TITLE", "Sign-in cancelled")).await;
-                return fail(format!("Google sign-in failed: {e}"));
+                return fail(format!("{who} sign-in failed: {e} {}", q.get("error_description").map(|x| x.as_str()).unwrap_or("")).trim().to_string());
             }
             let Some(code) = q.get("code") else {
                 respond(&mut s, "400 Bad Request", "Missing code").await;
@@ -297,7 +316,7 @@ pub async fn run_flow(c: &Core, open: impl Fn(&str) -> R<()>, hint: Option<&str>
             return fail("Some permissions were not granted. Sign in again and tick every permission box.");
         }
     }
-    let (Some(rt), Some(at)) = (v["refresh_token"].as_str(), v["access_token"].as_str()) else { return fail("Google did not return a refresh token. Remove My WorkDesk at myaccount.google.com/permissions and retry.") };
+    let (Some(rt), Some(at)) = (v["refresh_token"].as_str(), v["access_token"].as_str()) else { return fail("Google did not return a refresh token. Remove My Desktop Hub at myaccount.google.com/permissions and retry.") };
     let at = at.to_string();
     let u = parse(send(c, || c.http.get(&c.ep.userinfo).bearer_auth(&at)).await?).await?;
     let email = u["email"].as_str().ok_or_else(|| AppErr::from("Google did not share the email address"))?.to_lowercase();
@@ -310,13 +329,13 @@ async fn store_tokens(c: &Core, id: &str, t: &Tokens) -> R<()> {
 }
 pub async fn account_add(c: &Arc<Core>, open: impl Fn(&str) -> R<()>) -> R<Account> {
     let t = run_flow(c, open, None, 300).await?;
-    let existing = c.db(|d| Ok(d.query_row("SELECT id FROM accounts WHERE email=?", [&t.email], |r| r.get::<_, String>(0)).ok()))?;
+    let existing = c.db(|d| Ok(d.query_row("SELECT id FROM accounts WHERE provider='google' AND email=?", [&t.email], |r| r.get::<_, String>(0)).ok()))?;
     let id = match existing {
         Some(id) => id,
         None => {
             let id = uuid::Uuid::new_v4().to_string();
             let n: i64 = c.db(|d| Ok(d.query_row("SELECT count(*) FROM accounts", [], |r| r.get(0))?))?;
-            c.db(|d| Ok(d.execute("INSERT INTO accounts(id,email,label,color) VALUES(?,?,?,?)", params![id, t.email, t.email, COLORS[n as usize % COLORS.len()]])?))?;
+            c.db(|d| Ok(d.execute("INSERT INTO accounts(id,provider,email,label,color) VALUES(?,'google',?,?,?)", params![id, t.email, t.email, COLORS[n as usize % COLORS.len()]])?))?;
             id
         }
     };
@@ -328,6 +347,11 @@ pub async fn account_add(c: &Arc<Core>, open: impl Fn(&str) -> R<()>) -> R<Accou
 }
 pub async fn account_reconnect(c: &Arc<Core>, id: &str, open: impl Fn(&str) -> R<()>) -> R<Account> {
     let a = account(c, id)?;
+    match a.provider.as_str() {
+        "microsoft" => return crate::msgraph::account_reconnect(c, id, open).await,
+        "google" => {}
+        _ => return fail("Calendar links do not need reconnecting. Remove the link and add it again."),
+    }
     let t = run_flow(c, open, Some(&a.email), 300).await?;
     if t.email != a.email {
         return fail(format!("You signed in as {} but this account is {}. Try again with the right Google account.", t.email, a.email));
@@ -347,13 +371,17 @@ fn spawn_refresh(c: &Arc<Core>, id: &str) {
 }
 pub async fn account_remove(c: &Arc<Core>, id: &str) -> R<()> {
     let a = account(c, id)?;
-    if let Some(rt) = c.secrets.get(&format!("gtoken:{id}")) {
-        let _ = send(c, || c.http.post(&c.ep.revoke).form(&[("token", rt.as_str())])).await;
+    if a.provider == "google" {
+        if let Some(rt) = c.secrets.get(&format!("gtoken:{id}")) {
+            let _ = send(c, || c.http.post(&c.ep.revoke).form(&[("token", rt.as_str())])).await;
+        }
     }
-    c.secrets.del(&format!("gtoken:{id}"));
+    for k in ["gtoken", "mstoken", "icsurl"] {
+        c.secrets.del(&format!("{k}:{id}"));
+    }
     c.tokens.lock().await.remove(id);
     c.db(|d| {
-        for q in ["DELETE FROM mail WHERE account_id=?1", "DELETE FROM events WHERE account_id=?1", "DELETE FROM accounts WHERE id=?1"] {
+        for q in ["DELETE FROM mail WHERE account_id=?1", "DELETE FROM events WHERE account_id=?1", "DELETE FROM calendars WHERE account_id=?1", "DELETE FROM accounts WHERE id=?1"] {
             d.execute(q, [id])?;
         }
         // unlink tasks that pointed at this account; local task content stays
@@ -469,11 +497,10 @@ async fn gmail_refresh_one(c: &Arc<Core>, a: &str) -> R<()> {
     })
 }
 pub async fn refresh_account(c: &Arc<Core>, id: &str) -> R<()> {
+    let a = google_account(c, id)?;
     let r = async {
         gmail_refresh_one(c, id).await?;
         c.emit("mail-changed", json!({}));
-        cal_refresh_one(c, id).await?;
-        c.emit("cal-changed", json!({}));
         Ok::<(), AppErr>(())
     }
     .await;
@@ -483,11 +510,12 @@ pub async fn refresh_account(c: &Arc<Core>, id: &str) -> R<()> {
         Err(e) => mark_err(c, id, e),
     }
     c.emit("accounts-changed", json!({}));
-    r
+    let cr = crate::cal::refresh_account(c, &a, true).await;
+    r.and(cr)
 }
 pub async fn gmail_refresh(c: &Arc<Core>) -> R<Vec<Value>> {
     let mut out = vec![];
-    for a in accounts(c)? {
+    for a in google_accounts(c)? {
         if a.status == "reconnect" {
             out.push(json!({"accountId": a.id, "error": "Reconnect needed"}));
             continue;
@@ -568,127 +596,6 @@ pub fn gmail_url(email: &str, thread: &str) -> String {
     format!("https://mail.google.com/mail/u/{}/#all/{}", enc(email), enc(thread))
 }
 
-// ---------- Calendar ----------
-pub fn ev_from_json(acct: &str, v: &Value) -> Option<(CalEvent, bool, String, String)> {
-    if v["status"] == "cancelled" {
-        return None;
-    }
-    let (s, e) = (&v["start"], &v["end"]);
-    let all_day = s["date"].is_string();
-    let g = |x: &Value| x["date"].as_str().or(x["dateTime"].as_str()).map(String::from);
-    let (start, end) = (g(s)?, g(e).or_else(|| g(s))?);
-    let key = |x: &str, day: bool| if day { format!("{x}T00:00:00.000Z") } else { norm_ts(x) };
-    let ov = v["reminders"]["overrides"].as_array().and_then(|a| a.iter().find(|o| o["method"] == "popup")).and_then(|o| o["minutes"].as_i64());
-    let ev = CalEvent {
-        id: v["id"].as_str().map(String::from),
-        account_id: acct.into(),
-        title: v["summary"].as_str().unwrap_or("(no title)").into(),
-        all_day,
-        location: v["location"].as_str().map(String::from),
-        notes: v["description"].as_str().map(String::from),
-        link: v["htmlLink"].as_str().map(String::from),
-        reminder_mins: ov,
-        start: if all_day { start.clone() } else { norm_ts(&start) },
-        end: if all_day { end.clone() } else { norm_ts(&end) },
-    };
-    let hidden = v["extendedProperties"]["private"]["workdeskTask"].is_string();
-    let (ks, ke) = (key(&start, all_day), key(&end, all_day));
-    Some((ev, hidden, ks, ke))
-}
-pub fn ev_body(e: &CalEvent) -> Value {
-    let t = |x: &str| if e.all_day { json!({"date": x.get(..10).unwrap_or(x)}) } else { json!({"dateTime": x}) };
-    let mut b = json!({"summary": e.title, "start": t(&e.start), "end": t(&e.end), "location": e.location.clone().unwrap_or_default(), "description": e.notes.clone().unwrap_or_default()});
-    if let Some(m) = e.reminder_mins {
-        b["reminders"] = json!({"useDefault": false, "overrides": [{"method": "popup", "minutes": m}]});
-    }
-    b
-}
-fn cache_event(c: &Core, ev: &CalEvent, hidden: bool, s: &str, e: &str) -> R<()> {
-    c.db(|d| {
-        d.execute("INSERT OR REPLACE INTO events(account_id,id,data,s,e,hidden) VALUES(?,?,?,?,?,?)", params![ev.account_id, ev.id, serde_json::to_string(ev)?, s, e, hidden as i64])?;
-        Ok(())
-    })
-}
-async fn cal_refresh_one(c: &Arc<Core>, a: &str) -> R<()> {
-    let now = chrono::Utc::now();
-    let fmt = |d: chrono::DateTime<chrono::Utc>| d.format("%Y-%m-%dT%H:%M:%SZ").to_string();
-    let mut rows = vec![];
-    let mut page: Option<String> = None;
-    for _ in 0..6 {
-        let mut q = vec![("singleEvents", "true".to_string()), ("orderBy", "startTime".into()), ("maxResults", "500".into()), ("timeMin", fmt(now - chrono::Duration::days(30))), ("timeMax", fmt(now + chrono::Duration::days(150)))];
-        if let Some(p) = &page {
-            q.push(("pageToken", p.clone()));
-        }
-        let v = gcall(c, a, Method::GET, &format!("{}/calendars/primary/events", c.ep.cal), &q, None).await?;
-        rows.extend(v["items"].as_array().cloned().unwrap_or_default());
-        match v["nextPageToken"].as_str() {
-            Some(t) => page = Some(t.into()),
-            None => break,
-        }
-    }
-    c.db(|d| {
-        d.execute("DELETE FROM events WHERE account_id=?", [a])?;
-        Ok(())
-    })?;
-    for r in rows {
-        if let Some((ev, hidden, s, e)) = ev_from_json(a, &r) {
-            cache_event(c, &ev, hidden, &s, &e)?;
-        }
-    }
-    Ok(())
-}
-pub async fn cal_refresh(c: &Arc<Core>) -> R<()> {
-    let mut first = None;
-    for a in usable(c)? {
-        match cal_refresh_one(c, &a.id).await {
-            Ok(()) => mark_ok(c, &a.id),
-            Err(e) => {
-                if e.msg != "Reconnect needed" {
-                    mark_err(c, &a.id, &e)
-                }
-                first.get_or_insert(e);
-            }
-        }
-    }
-    c.emit("cal-changed", json!({}));
-    c.emit("accounts-changed", json!({}));
-    first.map_or(Ok(()), Err)
-}
-pub fn cal_list(c: &Core, from: &str, to: &str) -> R<Vec<CalEvent>> {
-    let (f, t) = (norm_ts(from), norm_ts(to));
-    let (f, t) = (if parse_ts(from).is_some() { f } else { format!("{}T00:00:00.000Z", from.get(..10).unwrap_or(from)) }, if parse_ts(to).is_some() { t } else { format!("{}T23:59:59.999Z", to.get(..10).unwrap_or(to)) });
-    c.db(|d| {
-        let mut s = d.prepare("SELECT data FROM events WHERE hidden=0 AND s<?2 AND (e>?1 OR s>=?1) ORDER BY s")?;
-        let v = s.query_map([f, t], |r| r.get::<_, String>(0))?.filter_map(|r| r.ok()).filter_map(|j| serde_json::from_str(&j).ok()).collect();
-        Ok(v)
-    })
-}
-pub async fn cal_save(c: &Arc<Core>, e: CalEvent) -> R<CalEvent> {
-    account(c, &e.account_id)?;
-    if e.title.trim().is_empty() {
-        return fail("Event title is required");
-    }
-    let body = ev_body(&e);
-    let v = match e.id.clone().filter(|i| !i.is_empty()) {
-        Some(id) => gcall(c, &e.account_id, Method::PATCH, &format!("{}/calendars/primary/events/{}", c.ep.cal, enc(&id)), &[], Some(&body)).await?,
-        None => gcall(c, &e.account_id, Method::POST, &format!("{}/calendars/primary/events", c.ep.cal), &[], Some(&body)).await?,
-    };
-    let (ev, hidden, s, en) = ev_from_json(&e.account_id, &v).ok_or_else(|| AppErr::from("Google returned an unreadable event"))?;
-    cache_event(c, &ev, hidden, &s, &en)?;
-    c.emit("cal-changed", json!({}));
-    Ok(ev)
-}
-pub async fn cal_delete(c: &Arc<Core>, acct: &str, id: &str) -> R<()> {
-    match gcall(c, acct, Method::DELETE, &format!("{}/calendars/primary/events/{}", c.ep.cal, enc(id)), &[], None).await {
-        Ok(_) => {}
-        Err(e) if e.status == 404 || e.status == 410 => {}
-        Err(e) => return Err(e),
-    }
-    c.db(|d| Ok(d.execute("DELETE FROM events WHERE account_id=? AND id=?", params![acct, id])?))?;
-    c.emit("cal-changed", json!({}));
-    Ok(())
-}
-
 // ---------- Drive ----------
 pub async fn drive_search(c: &Arc<Core>, q: &str) -> R<Vec<Value>> {
     if q.trim().is_empty() {
@@ -720,7 +627,7 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     fn eps(b: &str) -> Endpoints {
-        Endpoints { auth: format!("{b}/auth"), token: format!("{b}/token"), userinfo: format!("{b}/userinfo"), revoke: format!("{b}/revoke"), gmail: format!("{b}/gmail"), cal: format!("{b}/cal"), tasks: format!("{b}/tasks"), drive: format!("{b}/drive") }
+        Endpoints { auth: format!("{b}/auth"), token: format!("{b}/token"), userinfo: format!("{b}/userinfo"), revoke: format!("{b}/revoke"), gmail: format!("{b}/gmail"), cal: format!("{b}/cal"), tasks: format!("{b}/tasks"), drive: format!("{b}/drive"), ..Default::default() }
     }
     fn bearer(req: &str) -> String {
         req.lines().find_map(|l| l.strip_prefix("authorization: Bearer ").or(l.strip_prefix("Authorization: Bearer "))).unwrap_or("").trim().to_string()
@@ -839,11 +746,6 @@ mod tests {
         assert_eq!((la.iter().filter(|m| m.unread).count(), la[0].from.as_str(), la[0].snippet.as_str()), (1, "Ann", "it's & ok"));
         let (a2, b2) = (account(&c, &a.id).unwrap(), account(&c, &b.id).unwrap());
         assert_eq!((a2.unread, b2.unread), (7, 3));
-        cal_refresh(&c).await.unwrap();
-        let ev = cal_list(&c, "2029-12-31T00:00:00Z", "2030-01-02T00:00:00Z").unwrap();
-        assert_eq!(ev.len(), 2, "task-created events are hidden");
-        assert!(ev.iter().any(|e| e.account_id == a.id && e.title == "meeting a") && ev.iter().any(|e| e.account_id == b.id && e.title == "meeting b"));
-        assert!(cal_list(&c, "2031-01-01", "2031-02-01").unwrap().is_empty());
         // removing A leaves B untouched and deletes A's token + cache
         account_remove(&c, &a.id).await.unwrap();
         assert!(c.secrets.get(&format!("gtoken:{}", a.id)).is_none());
@@ -895,38 +797,7 @@ mod tests {
     }
     #[test]
     fn parsers() {
-        let (e, hidden, s, _) = ev_from_json("a", &json!({"id":"1","summary":"Trip","start":{"date":"2030-02-01"},"end":{"date":"2030-02-03"}})).unwrap();
-        assert!(e.all_day && !hidden && e.start == "2030-02-01" && s.starts_with("2030-02-01T00"));
-        assert!(ev_from_json("a", &json!({"status":"cancelled","id":"1","start":{"date":"x"},"end":{"date":"x"}})).is_none());
-        let body = ev_body(&CalEvent { account_id: "a".into(), title: "T".into(), start: "2030-01-01T10:00:00.000Z".into(), end: "2030-01-01T11:00:00.000Z".into(), reminder_mins: Some(10), ..Default::default() });
-        assert_eq!(body["reminders"]["overrides"][0]["minutes"], 10);
         assert_eq!(gmail_url("a+b@x.com", "t1"), "https://mail.google.com/mail/u/a%2Bb%40x.com/#all/t1");
         assert!(mail_from_msg("a", &json!({"id":"1"})).is_none());
-    }
-    #[tokio::test]
-    async fn event_save_and_delete_roundtrip() {
-        let srv = Srv::start(|req| {
-            let l = req.lines().next().unwrap();
-            if l.starts_with("POST /cal/calendars/primary/events") {
-                (200, json!({"id":"new1","summary":"Lunch","start":{"dateTime":"2030-03-01T12:00:00Z"},"end":{"dateTime":"2030-03-01T13:00:00Z"},"htmlLink":"https://calendar.google.com/x"}).to_string())
-            } else if l.starts_with("POST /token") {
-                (200, json!({"access_token":"at","expires_in":3600}).to_string())
-            } else if l.starts_with("DELETE") {
-                (410, json!({"error":{"message":"Resource has been deleted"}}).to_string())
-            } else {
-                (404, "{}".into())
-            }
-        })
-        .await;
-        let (c, _d, _s) = test_core_ep(eps(&srv.base));
-        creds_set(&c, "i", "s").unwrap();
-        c.db(|d| Ok(d.execute("INSERT INTO accounts(id,email,label,color) VALUES('a','a@x.com','A','#fff')", [])?)).unwrap();
-        c.secrets.set("gtoken:a", "rt-a").unwrap();
-        let ev = cal_save(&c, CalEvent { account_id: "a".into(), title: "Lunch".into(), start: "2030-03-01T12:00:00Z".into(), end: "2030-03-01T13:00:00Z".into(), reminder_mins: Some(15), ..Default::default() }).await.unwrap();
-        assert_eq!((ev.id.as_deref(), ev.link.is_some()), (Some("new1"), true));
-        assert_eq!(cal_list(&c, "2030-03-01T00:00:00Z", "2030-03-02T00:00:00Z").unwrap().len(), 1);
-        cal_delete(&c, "a", "new1").await.unwrap();
-        assert!(cal_list(&c, "2030-03-01T00:00:00Z", "2030-03-02T00:00:00Z").unwrap().is_empty());
-        assert!(cal_save(&c, CalEvent { account_id: "a".into(), ..Default::default() }).await.is_err());
     }
 }

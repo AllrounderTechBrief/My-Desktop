@@ -1,4 +1,4 @@
-# My WorkDesk — Build Plan (for Sonnet)
+# My Desktop Hub — Build Plan (for Sonnet)
 
 Source of truth. Work ONE phase per session. Each phase must leave a working, installable app.
 

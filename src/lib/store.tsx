@@ -7,8 +7,8 @@ export const WIDGETS:{id:string;name:string;on:boolean}[]=[
  {id:'mail',name:'Mail (all accounts)',on:true},{id:'calendar',name:'Calendar & reminders',on:true},{id:'tasks',name:'Tasks',on:true},
  {id:'dock',name:'Shortcuts dock',on:true},{id:'notes',name:'Quick notes',on:true},{id:'actions',name:'Quick actions',on:true},{id:'wallpapers',name:'Wallpaper strip',on:true},
  {id:'focus',name:'Focus timer',on:false},{id:'dates',name:'Important dates',on:false},{id:'bookmarks',name:'Bookmarks',on:false},{id:'recent',name:'Recent files',on:false},{id:'clipboard',name:'Clipboard history',on:false},{id:'drive',name:'Drive search',on:false}]
-export const DEFAULT_BG:WallItem={provider:'builtin',url:'/wallpapers/sunset-lake.jpg',thumb:'/wallpapers/sunset-lake.jpg',title:'Sunset lake'}
-export const BUILTIN:WallItem[]=[['sunset-lake','Sunset lake'],['alpine-dawn','Alpine dawn'],['lavender','Lavender fields'],['ocean-cliffs','Ocean cliffs'],['autumn','Autumn road'],['snow-peaks','Snow peaks'],['aurora','Aurora']].map(([f,t])=>({provider:'builtin' as const,url:`/wallpapers/${f}.jpg`,thumb:`/wallpapers/${f}.jpg`,title:t}))
+export const DEFAULT_BG:WallItem={provider:'builtin',url:import.meta.env.BASE_URL+'wallpapers/sunset-lake.jpg',thumb:import.meta.env.BASE_URL+'wallpapers/sunset-lake.jpg',title:'Sunset lake'}
+export const BUILTIN:WallItem[]=[['sunset-lake','Sunset lake'],['alpine-dawn','Alpine dawn'],['lavender','Lavender fields'],['ocean-cliffs','Ocean cliffs'],['autumn','Autumn road'],['snow-peaks','Snow peaks'],['aurora','Aurora']].map(([f,t])=>({provider:'builtin' as const,url:`${import.meta.env.BASE_URL}wallpapers/${f}.jpg`,thumb:`${import.meta.env.BASE_URL}wallpapers/${f}.jpg`,title:t}))
 interface Ctx{
  ready:boolean;settings:Settings;set:(k:string,v:any)=>void
  tasks:Item<Task>[];notes:Item<Note>[];cats:Item<Category>[];dates:Item<ImportantDate>[];shortcuts:Item<Shortcut>[];bookmarks:Item<Bookmark>[];wallfavs:Item<WallItem>[]

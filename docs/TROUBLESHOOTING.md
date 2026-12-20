@@ -8,7 +8,7 @@ While your Google app is in Testing mode, the connection ends after 7 days. Open
 
 ## Google shows "Access blocked" or "not verified"
 - Check your email is listed under **Test users** (SETUP-GOOGLE.md, Part 3).
-- On the warning screen click **Advanced**, then **Go to My WorkDesk (unsafe)**.
+- On the warning screen click **Advanced**, then **Go to My Desktop Hub (unsafe)**.
 
 ## Phone sync says "Sync problem" or does not update
 1. Tap the chip at the top of the phone app. It shows the exact message.
@@ -22,7 +22,7 @@ The installed app (Home Screen icon) has separate storage from Safari. Add to Ho
 
 ## No reminders or pop-up alerts
 - **Phone**: allow notifications for Google Calendar and Google Tasks in the phone's Settings. On iPhone also check Focus and Do Not Disturb.
-- **Desktop**: in Windows open Settings, System, Notifications, make sure My WorkDesk is on and Focus assist is off. Also check Settings, Notifications inside the app.
+- **Desktop**: in Windows open Settings, System, Notifications, make sure My Desktop Hub is on and Focus assist is off. Also check Settings, Notifications inside the app.
 - A task only gets a phone alert if it has a **time**, not just a date.
 
 ## Still stuck

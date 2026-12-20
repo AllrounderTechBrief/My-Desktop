@@ -211,7 +211,7 @@ pub fn backup_to(core: &Core, path: &str) -> R<()> {
     core.db(|c| Ok(c.execute("VACUUM INTO ?", [path]).map(|_| ())?))?;
     // Strip everything account-bound: caches and internal state. Tokens never live in the db.
     let b = Connection::open(p)?;
-    b.execute_batch("DELETE FROM accounts; DELETE FROM mail; DELETE FROM events; DELETE FROM reminded; DELETE FROM gsync; DELETE FROM meta WHERE key!='app'; DELETE FROM kv WHERE key IN ('supabaseUrl','supabaseAnonKey'); VACUUM;")?;
+    b.execute_batch("DELETE FROM accounts; DELETE FROM calendars; DELETE FROM mail; DELETE FROM events; DELETE FROM reminded; DELETE FROM gsync; DELETE FROM meta WHERE key!='app'; DELETE FROM kv WHERE key IN ('supabaseUrl','supabaseAnonKey'); VACUUM;")?;
     Ok(())
 }
 pub fn restore_from(core: &Core, path: &str) -> R<()> {
@@ -225,7 +225,7 @@ pub fn restore_from(core: &Core, path: &str) -> R<()> {
             && b.prepare("SELECT id,kind,data,updated_at,deleted_at FROM items LIMIT 1").is_ok()
             && b.prepare("SELECT key,value FROM kv LIMIT 1").is_ok();
         if !ok {
-            return fail("This file is not a My WorkDesk backup");
+            return fail("This file is not a My Desktop Hub backup");
         }
     }
     let bak = core.dir.join("workdesk.sqlite.bak");
@@ -359,5 +359,33 @@ mod tests {
         drop(other);
         assert!(restore_from(&c2, d.path().join("o.sqlite").to_str().unwrap()).is_err());
         assert_eq!(list(&c2, "note").unwrap().len(), 1);
+    }
+    #[test]
+    fn restores_a_1x_backup_and_strips_calendar_state_from_new_ones() {
+        let (c, d) = test_core();
+        let old = d.path().join("old-backup.sqlite");
+        {
+            let b = Connection::open(&old).unwrap();
+            b.execute_batch(include_str!("../migrations/001_init.sql")).unwrap();
+            b.execute_batch("PRAGMA user_version=1; INSERT INTO meta VALUES('app','workdesk'); INSERT INTO kv VALUES('userName','\"Old\"'); INSERT INTO items(id,kind,data,updated_at) VALUES('n1','note','{\"title\":\"from 1.2\",\"body\":\"\",\"checklist\":[],\"tags\":[],\"pinned\":false}','2030-01-01T00:00:00.000Z');").unwrap();
+        }
+        restore_from(&c, old.to_str().unwrap()).unwrap();
+        assert_eq!(list(&c, "note").unwrap()[0].data["title"], "from 1.2");
+        assert_eq!(c.settings_all().unwrap()["userName"], "Old");
+        c.db(|x| {
+            x.execute("INSERT INTO accounts(id,provider,email,label,color) VALUES('m','microsoft','secret@corp.com','M','#fff')", [])?;
+            x.execute("INSERT INTO calendars(account_id,id,name,sync) VALUES('m','c','Work','https://graph/delta?token=SECRETDELTA')", [])?;
+            x.execute("INSERT INTO events(account_id,calendar_id,id,data,s,e) VALUES('m','c','e','{\"title\":\"private meeting\"}','1','2')", [])?;
+            Ok(())
+        })
+        .unwrap();
+        let f = d.path().join("new-backup.sqlite");
+        backup_to(&c, f.to_str().unwrap()).unwrap();
+        let raw = String::from_utf8_lossy(&std::fs::read(&f).unwrap()).to_string();
+        assert!(!raw.contains("SECRETDELTA") && !raw.contains("secret@corp.com") && !raw.contains("private meeting"));
+        let b = Connection::open(&f).unwrap();
+        assert_eq!(b.query_row("SELECT (SELECT count(*) FROM calendars)+(SELECT count(*) FROM accounts)+(SELECT count(*) FROM events)", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
+        restore_from(&c, f.to_str().unwrap()).unwrap();
+        assert_eq!(list(&c, "note").unwrap().len(), 1);
     }
 }

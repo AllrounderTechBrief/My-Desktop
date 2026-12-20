@@ -35,7 +35,7 @@ public static class U {
 $script:bad = 0
 function Check($name, $ok) { Write-Output "DESK $(if ($ok) {'PASS'} else {'FAIL'}) $name"; if (-not $ok) { $script:bad++ } }
 python -c "import sqlite3,os; c=sqlite3.connect(os.path.join(os.environ['WORKDESK_DATA_DIR'],'workdesk.sqlite')); c.execute('insert or replace into kv(key,value) values(?,?)',('desktopMode','true')); c.commit()"
-$exe = "$env:LOCALAPPDATA\My WorkDesk\my-workdesk.exe"
+$exe = "$env:LOCALAPPDATA\My Desktop Hub\my-workdesk.exe"
 $env:WORKDESK_DESK_LOG = "$env:RUNNER_TEMP\desk.log"
 $p = Start-Process $exe -ArgumentList '--minimized' -PassThru
 Start-Sleep 12

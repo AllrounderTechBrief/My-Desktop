@@ -1,9 +1,13 @@
+mod cal;
 mod core;
 mod desk;
 mod extras;
+mod gcal;
 mod google;
 mod gsync;
+mod ics;
 mod items;
+mod msgraph;
 mod supa;
 mod wp;
 #[cfg(test)]
@@ -144,8 +148,26 @@ async fn accounts_list(s: S<'_>) -> R<Vec<google::Account>> {
     google::accounts(&s)
 }
 #[tauri::command]
-async fn account_add(app: AppHandle, s: S<'_>) -> R<google::Account> {
-    google::account_add(s.inner(), |u| Ok(app.opener().open_url(u, None::<&str>)?)).await
+async fn account_add(app: AppHandle, s: S<'_>, provider: Option<String>) -> R<google::Account> {
+    let open = |u: &str| Ok(app.opener().open_url(u, None::<&str>)?);
+    match provider.as_deref().unwrap_or("google") {
+        "google" => google::account_add(s.inner(), open).await,
+        "microsoft" => msgraph::account_add(s.inner(), open).await,
+        "ics" => fail("Use ics_add for calendar links"),
+        _ => fail("Unknown account type"),
+    }
+}
+#[tauri::command]
+async fn ms_creds_set(s: S<'_>, client_id: String, tenant: Option<String>) -> R<()> {
+    msgraph::creds_set(&s, &client_id, tenant.as_deref())
+}
+#[tauri::command]
+async fn ms_configured(s: S<'_>) -> R<bool> {
+    Ok(msgraph::configured(&s))
+}
+#[tauri::command]
+async fn ics_add(s: S<'_>, url: String, label: String, color: String) -> R<google::Account> {
+    ics::ics_add(s.inner(), &url, &label, &color).await
 }
 #[tauri::command]
 async fn account_update(s: S<'_>, id: String, label: String, color: String) -> R<()> {
@@ -173,25 +195,39 @@ async fn gmail_search(s: S<'_>, q: String, account_id: Option<String>) -> R<Vec<
 }
 #[tauri::command]
 async fn gmail_open(app: AppHandle, s: S<'_>, account_id: String, thread_id: String) -> R<()> {
-    let a = google::account(&s, &account_id)?;
+    let a = google::google_account(&s, &account_id)?;
     app.opener().open_url(google::gmail_url(&a.email, &thread_id), None::<&str>)?;
     Ok(())
 }
 #[tauri::command]
-async fn cal_list(s: S<'_>, from: String, to: String) -> R<Vec<google::CalEvent>> {
-    google::cal_list(&s, &from, &to)
+async fn calendars_list(s: S<'_>) -> R<Vec<cal::CalInfo>> {
+    cal::calendars_list(&s)
 }
 #[tauri::command]
-async fn cal_refresh(s: S<'_>) -> R<()> {
-    google::cal_refresh(s.inner()).await
+async fn calendar_set(s: S<'_>, account_id: String, id: String, patch: cal::CalPatch) -> R<()> {
+    cal::calendar_set(&s, &account_id, &id, patch)
 }
 #[tauri::command]
-async fn cal_save(s: S<'_>, event: google::CalEvent) -> R<google::CalEvent> {
-    google::cal_save(s.inner(), event).await
+async fn cal_list(s: S<'_>, from: String, to: String) -> R<Vec<cal::CalEvent>> {
+    cal::cal_list(&s, &from, &to)
 }
 #[tauri::command]
-async fn cal_delete(s: S<'_>, account_id: String, id: String) -> R<()> {
-    google::cal_delete(s.inner(), &account_id, &id).await
+async fn cal_refresh(s: S<'_>, account_id: Option<String>) -> R<()> {
+    cal::refresh(s.inner(), account_id.as_deref()).await
+}
+#[tauri::command]
+async fn cal_save(s: S<'_>, event: cal::CalEvent, scope: Option<String>) -> R<cal::CalEvent> {
+    cal::save(s.inner(), event, scope.as_deref()).await
+}
+#[tauri::command]
+async fn cal_delete(s: S<'_>, account_id: String, calendar_id: String, id: String, scope: Option<String>) -> R<()> {
+    cal::delete(s.inner(), &account_id, &calendar_id, &id, scope.as_deref()).await
+}
+#[tauri::command]
+async fn join_open(app: AppHandle, url: String) -> R<()> {
+    cal::join_open_ok(&url)?;
+    app.opener().open_url(url, None::<&str>)?;
+    Ok(())
 }
 #[tauri::command]
 async fn gtasks_sync(s: S<'_>) -> R<()> {
@@ -299,7 +335,7 @@ fn start_loops(c: Arc<Core>, app: AppHandle) {
             if last.map(|l| l.elapsed() >= Duration::from_secs(mins * 60)).unwrap_or(true) && google::accounts(&a).map(|v| !v.is_empty()).unwrap_or(false) {
                 last = Some(Instant::now());
                 let _ = google::gmail_refresh(&a).await;
-                let _ = google::cal_refresh(&a).await;
+                let _ = cal::refresh(&a, None).await;
             }
             tokio::time::sleep(Duration::from_secs(15)).await;
         }
@@ -337,14 +373,14 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(app, "open", "Open My WorkDesk", true, None::<&str>)?,
+            &MenuItem::with_id(app, "open", "Open My Desktop Hub", true, None::<&str>)?,
             &MenuItem::with_id(app, "new", "New task", true, None::<&str>)?,
             &MenuItem::with_id(app, "sync", "Sync now", true, None::<&str>)?,
             &MenuItem::with_id(app, "desk", "Use as my desktop (on/off)", true, None::<&str>)?,
             &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
         ],
     )?;
-    let mut b = TrayIconBuilder::with_id("main").tooltip("My WorkDesk").menu(&menu).show_menu_on_left_click(false);
+    let mut b = TrayIconBuilder::with_id("main").tooltip("My Desktop Hub").menu(&menu).show_menu_on_left_click(false);
     if let Some(i) = app.default_window_icon() {
         b = b.icon(i.clone());
     }
@@ -359,7 +395,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 let c = c.inner().clone();
                 tauri::async_runtime::spawn(async move {
                     let _ = google::gmail_refresh(&c).await;
-                    let _ = google::cal_refresh(&c).await;
+                    let _ = cal::refresh(&c, None).await;
                     let _ = cycle(&c).await;
                 });
             }
@@ -462,9 +498,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
-            account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
+            account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from
         ])
         .run(tauri::generate_context!())
-        .expect("error while running My WorkDesk");
+        .expect("error while running My Desktop Hub");
 }

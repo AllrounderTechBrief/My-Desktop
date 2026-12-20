@@ -1,10 +1,10 @@
-# My WorkDesk
+# My Desktop Hub
 
 Your whole day on one Windows screen: mail, calendar, tasks, notes, reminders, shortcuts and wallpapers, kept in step with your iPhone or Android.
 
-**[Download for Windows](https://github.com/AllrounderTechBrief/My-Desktop/releases/latest/download/MyWorkDesk-Setup.exe)** (free, Windows 10 and 11)
+**[Download for Windows](https://github.com/AllrounderTechBrief/My-Desktop/releases/latest/download/MyDesktopHub-Setup.exe)** (free, Windows 10 and 11)
 
-![My WorkDesk dashboard with sample data](docs/img/dashboard.jpg)
+![My Desktop Hub dashboard with sample data](docs/img/dashboard.jpg)
 
 - Type a task the way you say it: `Pay rent tomorrow 5pm !high #home`
 - Several Gmail accounts side by side, read-only

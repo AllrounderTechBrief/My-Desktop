@@ -2,7 +2,7 @@ name: Website and phone app
 on:
   push:
     branches: [main]
-    paths: ["site/**", "mobile/**", "shared/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "mobile/**", "src/**", "public/**", "shared/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
@@ -16,7 +16,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci && npm test && npm run build
         working-directory: mobile
-      - run: mkdir -p out && cp -r site/. out/ && mkdir -p out/app && cp -r mobile/dist/. out/app/
+      - run: npm ci && VITE_MOCK=1 VITE_DEMO=1 npx vite build --base ./ --outDir demo-dist
+      - run: mkdir -p out/demo && cp -r demo-dist/. out/demo/ && cp -r site/. out/ && mkdir -p out/app && cp -r mobile/dist/. out/app/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: out }

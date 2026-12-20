@@ -21,6 +21,7 @@ fn build(dir: std::path::PathBuf, ep: Option<Endpoints>) -> (Arc<Core>, Spy) {
     let mut c = Core::new(dir, Box::new(move |ev, _| e.lock().unwrap().push(ev.to_string())), Box::new(move |a, b| t.lock().unwrap().push((a.into(), b.into())))).unwrap();
     let m = Arc::get_mut(&mut c).unwrap();
     m.backoff = std::time::Duration::from_millis(2);
+    m.allow_private = true;
     if let Some(ep) = ep {
         m.ep = ep;
     }
@@ -79,7 +80,12 @@ impl Srv {
                     let req = String::from_utf8_lossy(&buf).to_string();
                     lg.lock().unwrap().push(req.clone());
                     let (code, body) = h(&req);
-                    let _ = s.write_all(format!("HTTP/1.1 {code} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await;
+                    // a body starting with "@@" carries extra header lines up to a blank line
+                    let (extra, body) = match body.strip_prefix("@@").and_then(|r| r.split_once("\n\n")) {
+                        Some((h, b)) => (h.lines().map(|l| format!("{l}\r\n")).collect::<String>(), b.to_string()),
+                        None => (String::new(), body),
+                    };
+                    let _ = s.write_all(format!("HTTP/1.1 {code} X\r\nContent-Type: application/json\r\n{extra}Content-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await;
                     let _ = s.shutdown().await;
                 });
             }
@@ -89,4 +95,12 @@ impl Srv {
     pub fn count(&self, needle: &str) -> usize {
         self.log.lock().unwrap().iter().filter(|r| r.contains(needle)).count()
     }
+}
+
+pub fn add_account(c: &Core, id: &str, provider: &str, email: &str) -> R<()> {
+    c.db(|d| Ok(d.execute("INSERT INTO accounts(id,provider,email,label,color) VALUES(?,?,?,?,'#3b82f6')", rusqlite::params![id, provider, email, email])?))?;
+    Ok(())
+}
+pub fn req_body(req: &str) -> String {
+    req.split("\r\n\r\n").nth(1).unwrap_or("").to_string()
 }

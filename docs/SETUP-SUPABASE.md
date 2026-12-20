@@ -1,6 +1,6 @@
 # Optional: sync your notes and tasks with a free private online box
 
-**What is Supabase?** A free service that gives you a small private online box (a database). My WorkDesk puts your tasks and notes in it so your computer and phone stay the same. Only your login opens it. You can skip this: Google alone already syncs calendar and tasks to your phone.
+**What is Supabase?** A free service that gives you a small private online box (a database). My Desktop Hub puts your tasks and notes in it so your computer and phone stay the same. Only your login opens it. You can skip this: Google alone already syncs calendar and tasks to your phone.
 
 ## Part 1: Make the box
 1. Open https://supabase.com and click **Start your project**. Sign up (GitHub or email).
@@ -22,7 +22,7 @@ By default Supabase emails you a link when you create an account.
 1. Click **Project Settings** (gear), then **API Keys** (or **Data API**).
 2. Copy the **Project URL** (it starts with `https://`).
 3. Copy the **anon** key, also called **publishable** key. It is meant to be public. Never copy the **service_role** or **secret** key.
-4. In My WorkDesk on the computer open **Settings**, **Phone sync**. Paste both and save.
+4. In My Desktop Hub on the computer open **Settings**, **Phone sync**. Paste both and save.
 5. Click **Create account**, with an email and a password of your choice.
 
 ## Part 5: Lock the door

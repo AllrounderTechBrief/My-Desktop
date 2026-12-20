@@ -74,5 +74,5 @@ input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:#7c3aed
 .link{color:var(--a);min-height:44px;text-align:center}
 .center{min-height:100dvh;display:grid;place-items:center;padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px)}
 .card{width:100%;max-width:420px;border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:14px}.card h1{font-size:26px}.card p{color:var(--mut);font-size:15px}
-.logo{width:56px;height:56px;border-radius:16px;background:var(--acc);display:grid;place-items:center;font-weight:800;font-size:28px;color:#fff}
+.logo{width:56px;height:56px;border-radius:16px;background:var(--acc);display:grid;place-items:center;font-weight:800;font-size:23px;color:#fff}
 .err{color:var(--bad)!important;font-size:14px}.ok{color:var(--good)!important}.hint{font-size:13.5px!important}

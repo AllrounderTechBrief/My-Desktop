@@ -442,7 +442,7 @@ async fn events_pass<A: TasksApi>(c: &Core, api: &A, acct: &str) -> R<bool> {
 pub async fn sync_account(c: &std::sync::Arc<Core>) -> R<()> {
     let _g = c.gtasks_lock.lock().await;
     let Some(acct) = c.setting_str("tasksAccount") else { return fail("Pick a Google account for Tasks in Settings first") };
-    let a = crate::google::account(c, &acct)?;
+    let a = crate::google::google_account(c, &acct)?;
     if a.status == "reconnect" {
         return fail("Reconnect needed");
     }

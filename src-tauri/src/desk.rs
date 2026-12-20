@@ -2,6 +2,7 @@
 use crate::core::*;
 use serde_json::json;
 use std::sync::Arc;
+#[cfg(windows)]
 use std::time::Duration;
 use tauri::{AppHandle, LogicalSize, Manager, WebviewWindow};
 

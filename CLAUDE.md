@@ -1,4 +1,4 @@
-# Rules for this repo (My WorkDesk)
+# Rules for this repo (My Desktop Hub)
 
 - Read `PLAN.md` section 0–2 once, then ONLY the phase you are asked to do. Read `PROGRESS.md` first.
 - Phases 1-5 were built together at the owner's request. `docs/CONTRACT.md` overrides PLAN.md.

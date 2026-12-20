@@ -11,12 +11,12 @@ export function Setup({ onDone }: { onDone: (c: Cfg) => void }) {
   const go = () => { try { const c = parseSetup(code); setCfg(c); onDone(c) } catch (e) { setErr(note(e)) } }
   return (
     <main className="center"><div className="glass card">
-      <div className="logo">W</div><h1>My WorkDesk</h1>
+      <div className="logo">MD</div><h1>My Desktop Hub</h1>
       <p>Connect this phone to your desktop tasks and notes. In the desktop app open <b>Settings, Phone sync</b>, copy the setup code and paste it here.</p>
       <Field label="Setup code"><textarea rows={4} value={code} onChange={(e) => { setCode(e.target.value); setErr('') }} placeholder="Paste the code here" autoCapitalize="off" autoCorrect="off" spellCheck={false} /></Field>
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn primary" disabled={!code.trim()} onClick={go}>Connect</button>
-      <p className="hint"><b>On iPhone:</b> first tap Share, then <b>Add to Home Screen</b>, open My WorkDesk from your Home Screen, and paste the code there. The installed app keeps its own storage, so a code pasted in Safari will not carry over.</p>
+      <p className="hint"><b>On iPhone:</b> first tap Share, then <b>Add to Home Screen</b>, open My Desktop Hub from your Home Screen, and paste the code there. The installed app keeps its own storage, so a code pasted in Safari will not carry over.</p>
     </div></main>
   )
 }
@@ -32,7 +32,7 @@ export function Auth({ cfg, onDone, onReset }: { cfg: Cfg; onDone: () => void; o
   }
   return (
     <main className="center"><form className="glass card" onSubmit={(e) => { e.preventDefault(); void run(false) }}>
-      <div className="logo">W</div><h1>Sign in</h1>
+      <div className="logo">MD</div><h1>Sign in</h1>
       <p>Use the same email and password as on your desktop. New here? Tap Create account.</p>
       <Field label="Email"><input type="email" autoComplete="email" inputMode="email" autoCapitalize="off" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <Field label="Password"><input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>

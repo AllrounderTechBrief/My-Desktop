@@ -89,7 +89,7 @@ export async function installMock(){
       case 'weather':return {temp:14,code:2,isDay:true,high:17,low:9}
       case 'city_search':return [{name:'Springfield',country:'US',lat:39.8,lon:-89.6},{name:'Springfield',country:'GB',lat:51.7,lon:0.5}]
       case 'recent_files':return [{name:'project-outline.docx',path:'C:\\Sample\\project-outline.docx',modified:ago(30)},{name:'budget.xlsx',path:'C:\\Sample\\budget.xlsx',modified:ago(300)}]
-      case 'wp_search':return Array.from({length:8},(_,i)=>({provider:a.provider,url:`/wallpapers/x${i}.jpg`,thumb:`/wallpapers/x${i}.jpg`,title:`Sample ${a.category} ${i+1}`,author:'Sample Author',source:'https://example.com',license:'CC BY'}))
+      case 'wp_search':return Array.from({length:8},(_,i)=>({provider:a.provider,url:`${import.meta.env.BASE_URL}wallpapers/x${i}.jpg`,thumb:`${import.meta.env.BASE_URL}wallpapers/x${i}.jpg`,title:`Sample ${a.category} ${i+1}`,author:'Sample Author',source:'https://example.com',license:'CC BY'}))
       case 'autostart_get':return false
       case 'clipboard_list':return []
       case 'drive_search':return [{accountId:'a1',name:'Sample document',url:'https://example.com',icon:'',modified:ago(100)}]
