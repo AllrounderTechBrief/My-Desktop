@@ -61,6 +61,7 @@ export const api={
   wpDownload:(item:WallItem)=>c<string>('wp_download',{item}),
   wpApply:(item:WallItem)=>c('wp_apply',{item}),
   wpUnsplashKey:(key:string)=>c('wp_unsplash_key',{key}),
+  siteCheck:(url:string)=>c<{status:number;ms:number;error?:string;noframe?:boolean}>('site_check',{url}),
   weather:(lat:number,lon:number)=>c<Weather>('weather',{lat,lon}),
   cities:(q:string)=>c<City[]>('city_search',{q}),
   clips:()=>c<Clip[]>('clipboard_list'),

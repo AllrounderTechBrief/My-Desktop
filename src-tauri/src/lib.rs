@@ -295,6 +295,10 @@ async fn weather(s: S<'_>, lat: f64, lon: f64) -> R<Value> {
     extras::weather(&s, lat, lon).await
 }
 #[tauri::command]
+async fn site_check(s: S<'_>, url: String) -> R<Value> {
+    extras::site_check(&s, &url).await
+}
+#[tauri::command]
 async fn city_search(s: S<'_>, q: String) -> R<Vec<Value>> {
     extras::city_search(&s, &q).await
 }
@@ -499,7 +503,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
-            sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from
+            sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, site_check, city_search, clipboard_list, clipboard_clear, backup_to, restore_from
         ])
         .run(tauri::generate_context!())
         .expect("error while running My Desktop Hub");

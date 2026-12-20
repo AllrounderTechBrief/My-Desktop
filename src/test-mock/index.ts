@@ -86,6 +86,7 @@ export async function installMock(){
       case 'cal_delete':{const i=evs.findIndex(x=>x.id===a.id);if(i>=0)evs.splice(i,1);return}
       case 'sync_status':return {state:'synced',email:'sam.sample@example.com',lastSync:ago(1),pending:0}
       case 'pairing_code':return 'eyJ1IjoiaHR0cHM6Ly9leGFtcGxlLnN1cGFiYXNlLmNvIiwiayI6ImV4YW1wbGUifQ'
+      case 'site_check':return String(a.url).includes('old')?{status:404,ms:90}:{status:200,ms:140}
       case 'weather':return {temp:14,code:2,isDay:true,high:17,low:9}
       case 'city_search':return [{name:'Springfield',country:'US',lat:39.8,lon:-89.6},{name:'Springfield',country:'GB',lat:51.7,lon:0.5}]
       case 'recent_files':return [{name:'project-outline.docx',path:'C:\\Sample\\project-outline.docx',modified:ago(30)},{name:'budget.xlsx',path:'C:\\Sample\\budget.xlsx',modified:ago(300)}]

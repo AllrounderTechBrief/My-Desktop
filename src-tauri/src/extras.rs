@@ -78,6 +78,24 @@ pub fn weather_from(v: &Value) -> R<Value> {
     let (Some(t), Some(code)) = (cur["temperature_2m"].as_f64(), cur["weather_code"].as_i64()) else { return fail("Weather service returned no data") };
     Ok(json!({"temp": t, "code": code, "isDay": cur["is_day"].as_i64().unwrap_or(1) == 1, "high": v["daily"]["temperature_2m_max"][0].as_f64().unwrap_or(t), "low": v["daily"]["temperature_2m_min"][0].as_f64().unwrap_or(t)}))
 }
+/// One quick look at a website the user listed. Any answer counts as reachable; the page decides how to show the code.
+pub async fn site_check(c: &Core, url: &str) -> R<Value> {
+    if !matches!(classify(url)?, Target::Url(_)) {
+        return fail("Enter a web address starting with http:// or https://");
+    }
+    let t = Instant::now();
+    for attempt in 0..2 {
+        match c.http.get(url).header("cache-control", "no-cache").timeout(Duration::from_secs(15)).send().await {
+            Ok(r) => {
+                let csp = r.headers().get_all("content-security-policy").iter().any(|h| h.to_str().is_ok_and(|h| h.contains("frame-ancestors")));
+                return Ok(json!({"status": r.status().as_u16(), "ms": t.elapsed().as_millis() as u64, "noframe": csp || r.headers().contains_key("x-frame-options")}));
+            }
+            Err(e) if attempt == 1 => return Ok(json!({"status": 0, "ms": 0, "error": if e.is_timeout() { "No answer in time" } else { "Cannot reach it" }})),
+            Err(_) => {}
+        }
+    }
+    fail("No answer")
+}
 pub async fn city_search(c: &Core, q: &str) -> R<Vec<Value>> {
     if q.trim().len() < 2 {
         return Ok(vec![]);
@@ -207,6 +225,28 @@ mod tests {
         assert!(classify("/definitely/not/here").is_err());
         assert!(classify("").is_err());
         assert!(matches!(classify(&std::env::temp_dir().to_string_lossy()), Ok(Target::Path(_))));
+    }
+    #[tokio::test]
+    async fn site_check_reports_code_and_unreachable() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (c, _d) = test_core();
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", l.local_addr().unwrap());
+        let h = tokio::spawn(async move {
+            for code in ["200 OK", "404 Not Found"] {
+                let (mut s, _) = l.accept().await.unwrap();
+                let mut b = [0u8; 2048];
+                let _ = s.read(&mut b).await;
+                let _ = s.write_all(format!("HTTP/1.1 {code}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n").as_bytes()).await;
+            }
+        });
+        assert_eq!(site_check(&c, &url).await.unwrap()["status"], 200);
+        assert_eq!(site_check(&c, &url).await.unwrap()["status"], 404);
+        h.await.unwrap();
+        let r = site_check(&c, &url).await.unwrap();
+        assert_eq!(r["status"], 0);
+        assert!(r["error"].is_string());
+        assert!(site_check(&c, "file:///etc/passwd").await.is_err());
     }
     #[test]
     fn weather_and_cities() {

@@ -14,6 +14,7 @@ import {Notes} from './pages/Notes'
 import {Files} from './pages/Files'
 import {Wallpapers} from './pages/Wallpapers'
 import {FocusPage} from './pages/Focus'
+import {SitesPage} from './pages/Sites'
 import {SettingsPage} from './pages/Settings'
 import {colorFor} from './lib/util'
 function Shell(){
@@ -21,7 +22,7 @@ function Shell(){
   useEffect(()=>{const h=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&k==='k'){e.preventDefault();setPalette(!palette)}else if((e.ctrlKey||e.metaKey)&&k==='n'&&!e.shiftKey){e.preventDefault();openNewTask()}};window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[palette])
   useEffect(()=>{focus.setOnDone(m=>{toast(m,'ok');try{new Notification('My Desktop Hub',{body:m})}catch{}})},[])
   const src=wallSrc(bg),attr=bg.provider!=='builtin'&&(bg.author||bg.source)
-  const P={home:Dashboard,mail:MailPage,calendar:Calendar,tasks:Tasks,notes:Notes,files:Files,wallpapers:Wallpapers,focus:FocusPage,settings:SettingsPage}[page]
+  const P={home:Dashboard,mail:MailPage,calendar:Calendar,tasks:Tasks,notes:Notes,files:Files,wallpapers:Wallpapers,focus:FocusPage,sites:SitesPage,settings:SettingsPage}[page]
   const c=colorFor(bg.title||'x')
   return <div className="flex h-full">
    <div className="bg" style={{background:`linear-gradient(135deg,${c},#0f172a)`}}/><div className="bg" style={{backgroundImage:`url("${src}")`}} aria-hidden/><div className="scrim"/>
