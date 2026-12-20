@@ -1,0 +1,19 @@
+# My WorkDesk
+
+Your whole day on one Windows screen: mail, calendar, tasks, notes, reminders, shortcuts and wallpapers, kept in step with your iPhone or Android.
+
+**[Download for Windows](https://github.com/AllrounderTechBrief/My-Desktop/releases/latest/download/MyWorkDesk-Setup.exe)** (free, Windows 10 and 11)
+
+![My WorkDesk dashboard with sample data](docs/img/dashboard.jpg)
+
+- Type a task the way you say it: `Pay rent tomorrow 5pm !high #home`
+- Several Gmail accounts side by side, read-only
+- Calendar and tasks sync both ways through Google
+- "Use as my desktop" keeps it behind your other apps
+- Tasks and notes stay on your PC. Cloud sync is optional.
+
+Windows may show a "protected your PC" box for new apps: choose **More info**, then **Run anyway**.
+
+Guides: [Connect Google](docs/SETUP-GOOGLE.md) · [Phones](docs/SETUP-PHONE.md) · [Help](docs/TROUBLESHOOTING.md)
+
+More from the same maker: [Lazy Reader](https://lazyreader.thestreamic.in/) · [Vault Studio](https://vaultstudio.thestreamic.in/) · [Vista Image Studio](https://vistaimagestudio.thestreamic.in/) · [Vistora](https://vistora.thestreamic.in/)
