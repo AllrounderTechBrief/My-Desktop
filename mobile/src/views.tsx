@@ -156,8 +156,8 @@ export function NoteEditor({ row, onClose }: { row: Row | null; onClose: () => v
       <Field label="Note"><textarea rows={4} value={f.body} onChange={(e) => p({ body: e.target.value })} /></Field>
       <div className="checklist">{f.checklist.map((c, i) => (
         <div className="ci" key={i}>
-          <button className={'check' + (c.done ? ' on' : '')} aria-label="Toggle" onClick={() => p({ checklist: f.checklist.map((x, j) => j === i ? { ...x, done: !x.done } : x) })}>{c.done && <Check size={14} />}</button>
-          <input value={c.text} className={c.done ? 'strike' : ''} onChange={(e) => p({ checklist: f.checklist.map((x, j) => j === i ? { ...x, text: e.target.value } : x) })} />
+          {!c.head && <button className={'check' + (c.done ? ' on' : '')} aria-label="Toggle" onClick={() => p({ checklist: f.checklist.map((x, j) => j === i ? { ...x, done: !x.done } : x) })}>{c.done && <Check size={14} />}</button>}
+          <input value={c.text} style={c.head ? { fontWeight: 700 } : undefined} className={c.done ? 'strike' : ''} onChange={(e) => p({ checklist: f.checklist.map((x, j) => j === i ? { ...x, text: e.target.value } : x) })} />
           <button className="icon" aria-label="Remove item" onClick={() => p({ checklist: f.checklist.filter((_, j) => j !== i) })}><X size={18} /></button>
         </div>))}
         <form className="ci" onSubmit={(e) => { e.preventDefault(); addItem() }}><Plus size={18} /><input placeholder="Add checklist item" value={item} onChange={(e) => setItem(e.target.value)} enterKeyHint="done" /></form>

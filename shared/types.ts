@@ -2,7 +2,7 @@ export type Kind='task'|'note'|'category'|'date'|'shortcut'|'bookmark'|'wallfav'
 export interface Item<T=any>{id:string;kind:Kind;data:T;updated_at:string;deleted_at:string|null}
 /** due: ISO UTC. If hasTime=false it is local date 'YYYY-MM-DD'. */
 export interface Task{title:string;notes?:string;due?:string|null;hasTime?:boolean;priority:'H'|'M'|'L';category?:string;recur?:'daily'|'weekly'|'monthly'|null;done:boolean;doneAt?:string|null;snoozeUntil?:string|null;gtask?:{account:string;id:string;updated?:string}|null;gevent?:{account:string;id:string}|null}
-export interface Note{title:string;body:string;checklist:{text:string;done:boolean}[];tags:string[];pinned:boolean;color?:'yellow'|'blue'|'green'|'pink'|'purple'}
+export interface Note{title:string;body:string;checklist:{text:string;done:boolean;head?:boolean}[];tags:string[];pinned:boolean;color?:'yellow'|'blue'|'green'|'pink'|'purple'}
 export interface Category{name:string;color:string}
 export interface ImportantDate{title:string;date:string;yearly:boolean}
 export interface Shortcut{name:string;target:string;group:string;icon?:string;order?:number}
