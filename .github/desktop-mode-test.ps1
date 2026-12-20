@@ -20,6 +20,13 @@ public static class U {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   public static IntPtr At(int x, int y) { P p; p.x = x; p.y = y; return GetAncestor(WindowFromPoint(p), 2); }
   public static string Cls(IntPtr h) { var s = new StringBuilder(64); GetClassName(h, s, 64); return s.ToString(); }
+  delegate bool E(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(E f, IntPtr l);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+  public static IntPtr Main(uint pid) { IntPtr best = IntPtr.Zero; long a = 0; EnumWindows((h, l) => { uint q; GetWindowThreadProcessId(h, out q); R r; GetWindowRect(h, out r); long z = (long)(r.r - r.l) * (r.b - r.t); if (q == pid && IsWindowVisible(h) && z > a) { a = z; best = h; } return true; }, IntPtr.Zero); return best; }
+  public static string Z() { var s = new StringBuilder(); EnumWindows((h, l) => { if (IsWindowVisible(h)) { R r; GetWindowRect(h, out r); if (r.r - r.l > 300 && r.b - r.t > 200) s.Append(Cls(h) + ((GetWindowLong(h, -20) & 8) != 0 ? "(top) " : " ")); } return true; }, IntPtr.Zero); return s.ToString(); }
   public static void Click(int x, int y) { SetCursorPos(x, y); mouse_event(2,0,0,0,UIntPtr.Zero); mouse_event(4,0,0,0,UIntPtr.Zero); }
   public static void WinD() { keybd_event(0x5B,0,0,UIntPtr.Zero); keybd_event(0x44,0,0,UIntPtr.Zero); keybd_event(0x44,0,2,UIntPtr.Zero); keybd_event(0x5B,0,2,UIntPtr.Zero); }
 }
@@ -31,10 +38,10 @@ python -c "import sqlite3,os; c=sqlite3.connect(os.path.join(os.environ['WORKDES
 $exe = "$env:LOCALAPPDATA\My WorkDesk\my-workdesk.exe"
 $p = Start-Process $exe -ArgumentList '--minimized' -PassThru
 Start-Sleep 12
-$p.Refresh(); $me = $p.MainWindowHandle
+$me = [U]::Main($p.Id)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $r = New-Object U+R; [void][U]::GetWindowRect($me, [ref]$r)
-Write-Output "DESK explorer=$([bool](Get-Process explorer -ErrorAction SilentlyContinue)) work=$wa rect=$($r.l),$($r.t),$($r.r),$($r.b)"
+Write-Output "DESK explorer=$([bool](Get-Process explorer -ErrorAction SilentlyContinue)) work=$wa z=$([U]::Z()) class=$([U]::Cls($me)) rect=$($r.l),$($r.t),$($r.r),$($r.b)"
 Check 'fills the work area' ($r.l -eq $wa.Left -and $r.t -eq $wa.Top -and $r.r -eq $wa.Right -and $r.b -eq $wa.Bottom)
 # a plain window from another process stands in for "any other app"
 $other = Start-Process pwsh -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile','-Command',"Add-Type -AssemblyName System.Windows.Forms; `$f=New-Object Windows.Forms.Form; `$f.Text='OtherApp'; `$f.StartPosition='Manual'; `$f.SetBounds(200,200,400,300); `$f.Add_Shown({`$f.WindowState='Normal';`$f.Activate()}); [Windows.Forms.Application]::Run(`$f)"
@@ -49,7 +56,7 @@ foreach ($way in 'ToggleDesktop', 'Win+D') {
   if ($way -eq 'Win+D') { [U]::WinD() } else { (New-Object -ComObject Shell.Application).ToggleDesktop() }
   Start-Sleep 3
   $h = [U]::At(400, 350)
-  Write-Output "DESK after ${way}: top=$([U]::Cls($h)) fg=$([U]::Cls([U]::GetForegroundWindow())) otherMin=$([U]::IsIconic($o)) meMin=$([U]::IsIconic($me))"
+  Write-Output "DESK after ${way}: top=$([U]::Cls($h)) fg=$([U]::Cls([U]::GetForegroundWindow())) otherMin=$([U]::IsIconic($o)) meMin=$([U]::IsIconic($me)) z=$([U]::Z())"
   Check "$way shows WorkDesk" ($h -eq $me)
   [void][U]::ShowWindow($o, 9); [void][U]::SetForegroundWindow($o); Start-Sleep 3
   Check "other app comes back on top after $way" ([U]::At(400, 350) -eq $o)
