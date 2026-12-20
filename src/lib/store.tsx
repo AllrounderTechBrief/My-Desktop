@@ -2,7 +2,7 @@ import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,t
 import {api,listen,errMsg,type Item,type Kind,type Task,type Note,type Category,type ImportantDate,type Shortcut,type Bookmark,type WallItem,type Account,type Mail,type SyncStatus,type Settings} from './api'
 export type Page='home'|'mail'|'calendar'|'tasks'|'notes'|'files'|'wallpapers'|'focus'|'settings'
 export interface Toast{id:number;msg:string;kind:'ok'|'err'|'info'}
-export interface WidgetCfg{id:string;on:boolean}
+export interface WidgetCfg{id:string;on:boolean;gap?:boolean}
 export const WIDGETS:{id:string;name:string;on:boolean}[]=[
  {id:'mail',name:'Mail (all accounts)',on:true},{id:'calendar',name:'Calendar & reminders',on:true},{id:'tasks',name:'Tasks',on:true},
  {id:'dock',name:'Shortcuts dock',on:true},{id:'notes',name:'Quick notes',on:true},{id:'actions',name:'Quick actions',on:true},{id:'wallpapers',name:'Wallpaper strip',on:true},

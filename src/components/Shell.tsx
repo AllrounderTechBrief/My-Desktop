@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {Home,Mail,CalendarDays,CheckSquare,StickyNote,FolderOpen,Image as Img,Timer,Settings,Search,Bell,Minus,Square,X,Cloud,CloudOff,RefreshCw,AlertTriangle,Check,Plus,Smartphone,Monitor,Sun,Moon,CloudSun,CloudRain,Snowflake,CloudFog,Zap,Command,SlidersHorizontal} from 'lucide-react'
+import {Image as ImageIcon,Home,Mail,CalendarDays,CheckSquare,StickyNote,FolderOpen,Image as Img,Timer,Settings,Search,Bell,Minus,Square,X,Cloud,CloudOff,RefreshCw,AlertTriangle,Check,Plus,Smartphone,Monitor,Sun,Moon,CloudSun,CloudRain,Snowflake,CloudFog,Zap,Command,SlidersHorizontal} from 'lucide-react'
 import {useApp,type Page} from '../lib/store'
 import {api,win,errMsg,type Weather} from '../lib/api'
 import {ago,cn,greeting,fmtDayLong,pad} from '../lib/util'
@@ -43,6 +43,7 @@ export function TopBar({title}:{title?:string}){
   <button className="no-drag glass flex w-[210px] flex-none items-center gap-2 !rounded-full px-4 py-2 text-left max-[1250px]:w-[170px] max-[1000px]:w-[44px] max-[1000px]:justify-center max-[1000px]:px-0" onClick={()=>setPalette(true)} aria-label="Search (Ctrl+K)"><Search size={18}/><span className="t2 flex-1 truncate max-[1000px]:hidden">Search items, run actions...</span><kbd className="t3 text-[11px] max-[1000px]:hidden">Ctrl K</kbd></button>
   <div className="no-drag relative"><button className="ib !h-9 !w-9" aria-label={`Notifications${notifs.length?` (${notifs.length})`:''}`} onClick={()=>setBell(b=>!b)}><Bell size={21}/>{notifs.length>0&&<span className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-red-500"/>}</button>
    {bell&&<BellMenu onClose={()=>setBell(false)}/>}</div>
+  {big&&<button className="ib no-drag !h-9 !w-9" aria-label="Show wallpaper" title="Show only the wallpaper" onClick={()=>window.dispatchEvent(new Event('toggle-clear'))}><ImageIcon size={19}/></button>}
   {big&&<button className="btn no-drag max-[1100px]:!px-2" aria-label="Customize dashboard" onClick={()=>window.dispatchEvent(new Event('toggle-customize'))}><SlidersHorizontal size={16}/><span className="max-[1100px]:hidden">Customize</span></button>}
   <button className="no-drag flex-none max-[1100px]:hidden" aria-label="Open profile settings" onClick={()=>go('settings')}><Avatar name={name||'Me'} color="#6366f1" size={36}/></button>
   <button className="ib no-drag max-[1100px]:hidden" aria-label={theme==='dark'?'Switch to light theme':'Switch to dark theme'} onClick={()=>set('theme',theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={17}/>:<Moon size={17}/>}</button>
