@@ -29,7 +29,8 @@ jobs:
           Start-Process ./old.exe -ArgumentList '/S' -Wait
           $old = "$env:LOCALAPPDATA\My WorkDesk\my-workdesk.exe"
           $o = Start-Process $old -PassThru; Start-Sleep 12
-          python -c "import sqlite3,os; c=sqlite3.connect(os.path.join(os.environ['WORKDESK_DATA_DIR'],'workdesk.sqlite')); c.execute('insert into items(id,kind,data,updated_at,dirty) values(?,?,?,?,1)',('00000000-0000-4000-8000-000000000001','task','{\"title\":\"Keep me\",\"priority\":\"M\",\"done\":false}','2026-12-01T00:00:00.000Z')); c.commit()"
+          python .github/upgrade-check.py seed
+          if ($LASTEXITCODE) { throw 'Seeding failed' }
           $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
           Set-ItemProperty $run 'My WorkDesk' "$old --minimized"
           $s = (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe)[0]
@@ -44,7 +45,7 @@ jobs:
           Start-Sleep 25
           if ($p.HasExited) { throw "App exited with code $($p.ExitCode)" }
           if (-not (Test-Path "$env:WORKDESK_DATA_DIR/workdesk.sqlite")) { throw 'Database was not created' }
-          python -c "import sqlite3,os; c=sqlite3.connect(os.path.join(os.environ['WORKDESK_DATA_DIR'],'workdesk.sqlite')); assert c.execute('select count(*) from items where data like ?',('%Keep me%',)).fetchone()[0]==1; print('UPGRADE data kept, calendars table rows', c.execute('select count(*) from calendars').fetchone())"
+          python .github/upgrade-check.py verify
           if ($LASTEXITCODE) { throw 'Data was lost in the upgrade' }
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
