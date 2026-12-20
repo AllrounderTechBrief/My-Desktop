@@ -1,5 +1,5 @@
 import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
-import {api,listen,errMsg,type Item,type Kind,type Task,type Note,type Category,type ImportantDate,type Shortcut,type Bookmark,type WallItem,type Account,type Mail,type SyncStatus,type Settings} from './api'
+import {api,listen,errMsg,type Item,type Kind,type Task,type Note,type Category,type ImportantDate,type Shortcut,type Bookmark,type WallItem,type Account,type CalInfo,type Mail,type SyncStatus,type Settings} from './api'
 export type Page='home'|'mail'|'calendar'|'tasks'|'notes'|'files'|'wallpapers'|'focus'|'settings'
 export interface Toast{id:number;msg:string;kind:'ok'|'err'|'info'}
 export interface WidgetCfg{id:string;on:boolean;gap?:boolean}
@@ -12,7 +12,8 @@ export const BUILTIN:WallItem[]=[['sunset-lake','Sunset lake'],['alpine-dawn','A
 interface Ctx{
  ready:boolean;settings:Settings;set:(k:string,v:any)=>void
  tasks:Item<Task>[];notes:Item<Note>[];cats:Item<Category>[];dates:Item<ImportantDate>[];shortcuts:Item<Shortcut>[];bookmarks:Item<Bookmark>[];wallfavs:Item<WallItem>[]
- accounts:Account[];mails:Mail[];sync:SyncStatus;gOk:boolean
+ accounts:Account[];gAccounts:Account[];cals:CalInfo[];reloadCals:()=>Promise<void>;mails:Mail[];sync:SyncStatus;gOk:boolean;msOk:boolean
+ settingsTab:string;goSettings:(tab:string)=>void
  reload:(k?:Kind)=>Promise<void>;reloadAccounts:()=>Promise<void>;reloadMail:()=>Promise<void>
  toasts:Toast[];toast:(m:string,k?:Toast['kind'])=>void;dismiss:(id:number)=>void
  run:<T>(p:Promise<T>,okMsg?:string)=>Promise<T|undefined>
@@ -29,7 +30,7 @@ export function mergeWidgets(saved:any):WidgetCfg[]{const s:WidgetCfg[]=Array.is
 export function Provider({children}:{children:ReactNode}){
  const [ready,setReady]=useState(false),[settings,setSettings]=useState<Settings>({})
  const [data,setData]=useState<Record<string,Item[]>>({})
- const [accounts,setAccounts]=useState<Account[]>([]),[mails,setMails]=useState<Mail[]>([]),[gOk,setGOk]=useState(false)
+ const [accounts,setAccounts]=useState<Account[]>([]),[mails,setMails]=useState<Mail[]>([]),[gOk,setGOk]=useState(false),[msOk,setMsOk]=useState(false),[cals,setCals]=useState<CalInfo[]>([]),[settingsTab,setSettingsTab]=useState('profile')
  const [sync,setSync]=useState<SyncStatus>({state:'off',pending:0})
  const [toasts,setToasts]=useState<Toast[]>([]),[page,setPage]=useState<Page>('home'),[palette,setPalette]=useState(false)
  const [editTask,setEditTask]=useState<string|null|'new'>(null),[newTaskText,setNTT]=useState(''),[openNote,setOpenNote]=useState<string|null>(null)
@@ -38,12 +39,13 @@ export function Provider({children}:{children:ReactNode}){
  const dismiss=useCallback((id:number)=>setToasts(t=>t.filter(x=>x.id!==id)),[])
  const run=useCallback(async<T,>(p:Promise<T>,okMsg?:string)=>{try{const r=await p;if(okMsg)toast(okMsg,'ok');return r}catch(e){toast(errMsg(e),'err')}},[toast])
  const reload=useCallback(async(k?:Kind)=>{for(const kind of k?[k]:KINDS){try{const l=await api.list(kind);setData(d=>({...d,[kind]:l}))}catch(e){toast(errMsg(e),'err')}}},[toast])
- const reloadAccounts=useCallback(async()=>{try{setAccounts(await api.accounts());setGOk(await api.gConfigured())}catch(e){toast(errMsg(e),'err')}},[toast])
+ const reloadAccounts=useCallback(async()=>{try{setAccounts(await api.accounts());setGOk(await api.gConfigured());setMsOk(await api.msConfigured().catch(()=>false))}catch(e){toast(errMsg(e),'err')}},[toast])
+ const reloadCals=useCallback(async()=>{try{setCals(await api.calendars())}catch(e){toast(errMsg(e),'err')}},[toast])
  const reloadMail=useCallback(async()=>{try{setMails(await api.mails(null))}catch(e){toast(errMsg(e),'err')}},[toast])
  const set=useCallback((k:string,v:any)=>{setSettings(s=>({...s,[k]:v}));api.set(k,v).catch(e=>toast(errMsg(e),'err'))},[toast])
  useEffect(()=>{(async()=>{try{setSettings(await api.settings())}catch(e){toast(errMsg(e),'err')}
-  await Promise.all([reload(),reloadAccounts(),reloadMail()]);api.syncStatus().then(setSync).catch(()=>{});setReady(true)})()
-  const offs=[listen('items-changed',e=>reload(e?.kind)),listen('mail-changed',()=>{reloadMail();reloadAccounts()}),listen('accounts-changed',reloadAccounts),listen('sync-status',setSync),
+  await Promise.all([reload(),reloadAccounts(),reloadMail(),reloadCals()]);api.syncStatus().then(setSync).catch(()=>{});setReady(true)})()
+  const offs=[listen('items-changed',e=>reload(e?.kind)),listen('mail-changed',()=>{reloadMail();reloadAccounts()}),listen('accounts-changed',()=>{reloadAccounts();reloadCals()}),listen('cal-changed',reloadCals),listen('sync-status',setSync),
    listen('wallpaper-changed',w=>setSettings(s=>({...s,background:w}))),listen('open-item',e=>{if(e?.kind==='task'){setPage('tasks');setEditTask(e.id)}else if(e?.kind==='note'){setPage('notes');setOpenNote(e.id)}}),listen('desktop-mode',v=>setSettings(s=>({...s,desktopMode:v}))),listen('tray-new-task',()=>{setNTT('');setEditTask('new')})]
   return()=>offs.forEach(o=>o())},[])// eslint-disable-line
  const theme:'dark'|'light'=settings.theme==='light'?'light':'dark'
@@ -54,10 +56,11 @@ export function Provider({children}:{children:ReactNode}){
   const od=tasks.filter(t=>!t.data.done&&t.data.due&&(t.data.hasTime?new Date(t.data.due)<now:t.data.due.slice(0,10)<`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`))
   if(od.length)out.push({id:'od',msg:`${od.length} overdue task${od.length>1?'s':''}`,go:'tasks'})
   for(const a of accounts){if(a.status==='reconnect')out.push({id:'rc'+a.id,msg:`${a.label||a.email}: reconnect needed`,go:'settings'});else if(a.status==='error')out.push({id:'er'+a.id,msg:`${a.label||a.email}: ${a.error||'sync error'}`,go:'settings'})}
+  for(const a of accounts){const n=a.label||a.email;if(a.calStatus==='consent')out.push({id:'cc'+a.id,msg:`${n}: needs administrator approval`,go:'settings'});else if(a.calStatus==='reconnect'&&a.status!=='reconnect')out.push({id:'cr'+a.id,msg:`${n}: calendar needs reconnecting`,go:'settings'});else if(a.calStatus==='error')out.push({id:'ce'+a.id,msg:`${n}: ${a.calError||'calendar sync error'}`,go:'settings'})}
   if(sync.state==='failed')out.push({id:'sync',msg:`Sync failed: ${sync.error??'unknown error'}`,go:'settings'})
   return out},[tasks,accounts,sync])
  const v:Ctx={ready,settings,set,tasks,notes:(data.note??[]) as any,cats:(data.category??[]) as any,dates:(data.date??[]) as any,shortcuts:(data.shortcut??[]) as any,bookmarks:(data.bookmark??[]) as any,wallfavs:(data.wallfav??[]) as any,
-  accounts,mails,sync,gOk,reload,reloadAccounts,reloadMail,toasts,toast,dismiss,run,page,go:setPage,palette,setPalette,editTask,setEditTask,newTaskText,openNewTask:t=>{setNTT(t??'');setEditTask('new')},openNote,setOpenNote,
+  accounts,gAccounts:useMemo(()=>accounts.filter(a=>a.provider==='google'),[accounts]),cals,reloadCals,msOk,settingsTab,goSettings:t=>{setSettingsTab(t);setPage('settings')},mails,sync,gOk,reload,reloadAccounts,reloadMail,toasts,toast,dismiss,run,page,go:setPage,palette,setPalette,editTask,setEditTask,newTaskText,openNewTask:t=>{setNTT(t??'');setEditTask('new')},openNote,setOpenNote,
   theme,bg:(settings.background as WallItem)||DEFAULT_BG,widgets,setWidgets:w=>set('widgets',w),notifs}
  return <C.Provider value={v}>{children}</C.Provider>
 }

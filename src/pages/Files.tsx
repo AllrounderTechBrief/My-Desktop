@@ -6,7 +6,7 @@ import {Modal,Field,Empty,Confirm} from '../components/ui'
 import {SIcon,ICONS} from '../components/SIcon'
 import {ago} from '../lib/util'
 export function Files(){
-  const {shortcuts,run,reload,go,accounts,toast}=useApp();const [edit,setEdit]=useState<Item<Shortcut>|'new'|null>(null),[drag,setDrag]=useState<string|null>(null),[dq,setDq]=useState(''),[dr,setDr]=useState<DriveFile[]|null>(null),[rec,setRec]=useState<RecentFile[]|null>(null),[del,setDel]=useState<Item<Shortcut>|null>(null)
+  const {shortcuts,run,reload,go,gAccounts:accounts,toast}=useApp();const [edit,setEdit]=useState<Item<Shortcut>|'new'|null>(null),[drag,setDrag]=useState<string|null>(null),[dq,setDq]=useState(''),[dr,setDr]=useState<DriveFile[]|null>(null),[rec,setRec]=useState<RecentFile[]|null>(null),[del,setDel]=useState<Item<Shortcut>|null>(null)
   const groups=useMemo(()=>{const m=new Map<string,Item<Shortcut>[]>();[...shortcuts].sort((a,b)=>(a.data.order??0)-(b.data.order??0)).forEach(s=>{const g=s.data.group||'General';m.set(g,[...(m.get(g)??[]),s])});return[...m]},[shortcuts])
   const loadRec=()=>api.recent().then(setRec).catch(e=>{setRec([]);toast(errMsg(e),'err')});useEffect(()=>{loadRec()},[])
   const drop=async(to:Item<Shortcut>)=>{const from=shortcuts.find(s=>s.id===drag);setDrag(null);if(!from||from.id===to.id)return;const g=to.data.group;const l=groups.find(x=>x[0]===(g||'General'))![1].filter(s=>s.id!==from.id);l.splice(l.findIndex(s=>s.id===to.id),0,from);await Promise.all(l.map((s,i)=>run(api.save('shortcut',{...s.data,group:g,order:i},s.id))));reload('shortcut')}

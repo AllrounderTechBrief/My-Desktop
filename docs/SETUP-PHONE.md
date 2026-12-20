@@ -17,6 +17,11 @@ Your tasks and calendar events already sync through your Google account. You onl
 
 That is all. A task with a time also shows up in Calendar with a reminder, so your phone alerts you.
 
+## A2. iPhone: Apple Calendar instead of Google Calendar
+You can see your Google and Microsoft calendars in Apple's own Calendar app. Steps are in SETUP-APPLE.md, part B. Events you create in My WorkDesk are saved with the original provider, so they appear there too.
+
+**Be clear about Reminders:** Apple Reminders cannot be reached from Windows. Google Tasks and Microsoft To Do do not sync into Apple Reminders. A task with a time arrives on the iPhone as a Calendar alert. To use Reminders, add tasks in the Reminders app yourself.
+
 ## B. Optional: the My WorkDesk web app (notes, dates and tasks without Google)
 You need to have done SETUP-SUPABASE.md first.
 1. On your computer open My WorkDesk, then **Settings**, then **Phone sync**. Copy the setup code.

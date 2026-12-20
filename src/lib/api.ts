@@ -2,7 +2,7 @@ import {invoke, convertFileSrc} from '@tauri-apps/api/core'
 import {listen as tlisten} from '@tauri-apps/api/event'
 import {getCurrentWindow} from '@tauri-apps/api/window'
 import {open as dlgOpen, save as dlgSave} from '@tauri-apps/plugin-dialog'
-import type {Item,Kind,Task,Account,Mail,CalEvent,SyncStatus,WallItem} from '../../shared/types'
+import type {Item,Kind,Task,Account,Mail,CalEvent,CalInfo,Provider,SyncStatus,WallItem} from '../../shared/types'
 export type * from '../../shared/types'
 export type Settings=Record<string,any>
 export interface Hit{id:string;kind:Kind;title:string;snippet:string}
@@ -30,7 +30,10 @@ export const api={
   gCredsSet:(clientId:string,clientSecret:string)=>c('google_creds_set',{clientId,clientSecret}),
   gConfigured:()=>c<boolean>('google_configured'),
   accounts:()=>c<Account[]>('accounts_list'),
-  accountAdd:()=>c<Account>('account_add'),
+  msCredsSet:(clientId:string,tenant?:string)=>c('ms_creds_set',{clientId,tenant:tenant||null}),
+  msConfigured:()=>c<boolean>('ms_configured'),
+  accountAdd:(provider:Provider='google')=>c<Account>('account_add',{provider}),
+  icsAdd:(url:string,label:string,color:string)=>c<Account>('ics_add',{url,label,color}),
   accountUpdate:(id:string,label:string,color:string)=>c('account_update',{id,label,color}),
   accountReconnect:(id:string)=>c('account_reconnect',{id}),
   accountRemove:(id:string)=>c('account_remove',{id}),
@@ -39,9 +42,12 @@ export const api={
   mailSearch:(q:string,accountId:string|null)=>c<Mail[]>('gmail_search',{q,accountId}),
   mailOpen:(accountId:string,threadId:string)=>c('gmail_open',{accountId,threadId}),
   cal:(from:string,to:string)=>c<CalEvent[]>('cal_list',{from,to}),
-  calRefresh:()=>c('cal_refresh'),
-  calSave:(event:CalEvent)=>c<CalEvent>('cal_save',{event}),
-  calDelete:(accountId:string,id:string)=>c('cal_delete',{accountId,id}),
+  calendars:()=>c<CalInfo[]>('calendars_list'),
+  calendarSet:(accountId:string,id:string,patch:{visible?:boolean;color?:string})=>c('calendar_set',{accountId,id,patch}),
+  calRefresh:(accountId?:string)=>c('cal_refresh',{accountId:accountId??null}),
+  calSave:(event:CalEvent,scope:'one'|'all'='one')=>c<CalEvent>('cal_save',{event,scope}),
+  calDelete:(accountId:string,calendarId:string,id:string,scope:'one'|'all'='one')=>c('cal_delete',{accountId,calendarId,id,scope}),
+  joinOpen:(url:string)=>c('join_open',{url}),
   gtasksSync:()=>c('gtasks_sync'),
   drive:(q:string)=>c<DriveFile[]>('drive_search',{q}),
   syncConfig:(url:string,anonKey:string)=>c('sync_config',{url,anonKey}),

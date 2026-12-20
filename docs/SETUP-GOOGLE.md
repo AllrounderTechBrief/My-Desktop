@@ -26,6 +26,12 @@ Google needs to know that My WorkDesk is allowed to read your Gmail, Calendar, T
 2. Application type: **Desktop app**. Name: `My WorkDesk`. Click **Create**.
 3. A box shows a **Client ID** and a **Client secret**. Keep it open, or click **Download JSON** and keep that file private.
 
+## Part 4b: Calendar list permission (new)
+My WorkDesk now shows all your calendars (shared, holidays, other people's) next to each other, read-only ones included. Google needs one extra permission for that, so connect each account again once.
+1. In the app click **Reconnect** next to each Google account (Settings, Accounts, Connected accounts).
+2. On Google's page tick every box, including **See the list of Google calendars you can access**, then **Continue**.
+3. If a box is missing, in Google Cloud open **Data Access** (or **Scopes**), add `https://www.googleapis.com/auth/calendar.calendarlist.readonly`, save, then reconnect.
+
 ## Part 5: Give the key to the app
 1. Open My WorkDesk on your computer, then **Settings**, then **Accounts**.
 2. Paste the **Client ID** and the **Client secret**, then save.

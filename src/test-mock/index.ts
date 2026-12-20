@@ -1,6 +1,7 @@
 // In-browser IPC mock for screenshots/tests. Only loaded when VITE_MOCK is set. All data is fictional.
 import {mockIPC} from '@tauri-apps/api/mocks'
 import {emit} from '@tauri-apps/api/event'
+import {ymdOf,addYmd,fromWall,weekStart} from '../lib/tz'
 const now=new Date(),pad=(n:number)=>String(n).padStart(2,'0')
 const ymd=(d:Date)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const at=(dd:number,h:number,m=0)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+dd,h,m);return d.toISOString()}
@@ -22,12 +23,44 @@ add('note',{title:'Packing',body:'',checklist:[{text:'Passport',done:true},{text
 add('date',{title:'Sam birthday',date:ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+9)),yearly:true})
 add('bookmark',{title:'Example docs',url:'https://example.com/docs'})
 ;[['Work','folder','work'],['Projects','code','work'],['Video','video','work'],['Photos','image','Personal'],['Travel','plane','Personal'],['Backup','cloud','Tools'],['Tools','wrench','Tools']].forEach(([name,icon,group],i)=>add('shortcut',{name,icon,group:group==='work'?'Work':group,target:'C:\\Sample\\'+name,order:i}))
-let settings:Record<string,any>={userName:'Sam',theme:'dark',welcomed:!!new URLSearchParams(location.search).get('welcomed')||!new URLSearchParams(location.search).has('welcome'),city:{name:'Springfield, US',lat:39.8,lon:-89.6},clipboardOn:false}
+let settings:Record<string,any>={userName:'Sam',theme:'dark',welcomed:!!new URLSearchParams(location.search).get('welcomed')||!new URLSearchParams(location.search).has('welcome'),calTz:'Europe/Dublin',city:{name:'Springfield, US',lat:39.8,lon:-89.6},clipboardOn:false}
 const th=new URLSearchParams(location.search).get('theme');if(th)settings.theme=th
-const accounts=[{id:'a1',email:'sam.sample@example.com',label:'Personal',color:'#ef4444',unread:8,status:'ok',lastSync:ago(2)},{id:'a2',email:'sam.work@example.org',label:'Work',color:'#3b82f6',unread:14,status:'ok',lastSync:ago(2)},{id:'a3',email:'sam.news@example.net',label:'Newsletter',color:'#f59e0b',unread:10,status:'reconnect',lastSync:ago(9000)}]
+const accounts:any[]=[{id:'a1',provider:'google',email:'sam.sample@example.com',label:'Personal',color:'#ef4444',unread:8,status:'ok',lastSync:ago(2),calStatus:'ok',calLastSync:ago(2)},{id:'a2',provider:'google',email:'sam.work@example.org',label:'Project',color:'#10b981',unread:14,status:'ok',lastSync:ago(2),calStatus:'ok',calLastSync:ago(4)},{id:'a3',provider:'microsoft',email:'sam@contoso-example.com',label:'Work (M365)',color:'#3b82f6',unread:0,status:'ok',calStatus:'ok',calLastSync:ago(1)},{id:'a4',provider:'ics',email:'iCloud family link',label:'Family (iCloud)',color:'#f59e0b',unread:0,status:'ok',calStatus:'ok',calLastSync:ago(35)},{id:'a5',provider:'microsoft',email:'sam@fabrikam-example.net',label:'Client B',color:'#8b5cf6',unread:0,status:'ok',calStatus:'consent',calLastSync:null}]
+const cals:any[]=[{accountId:'a1',id:'c1',provider:'google',name:'Sam (primary)',editable:true,visible:true,primary:true},{accountId:'a1',id:'c1b',provider:'google',name:'Holidays',editable:false,visible:true,primary:false},{accountId:'a2',id:'c2',provider:'google',name:'Project Atlas',editable:true,visible:true,primary:true},{accountId:'a3',id:'c3',provider:'microsoft',name:'Calendar',editable:true,visible:true,primary:true},{accountId:'a4',id:'c4',provider:'ics',name:'Family',editable:false,visible:true,primary:true},{accountId:'a5',id:'c5',provider:'microsoft',name:'Calendar',editable:true,visible:false,primary:true}].map(c=>({...c,color:accounts.find(a=>a.id===c.accountId).color}))
 const M=(a:string,from:string,subject:string,snippet:string,min:number,unread=true)=>({id:id(),threadId:id(),accountId:a,from,subject,snippet,date:ago(min),unread,starred:false})
-const mails=[M('a1','Northwind Tools <hello@example.com>','Release notes for version 2.4','New features are ready to try',40),M('a2','Lena Park <lena@example.org>','Planning meeting notes','Attached are the notes from today',95),M('a1','City Library <noreply@example.net>','Your books are due soon','Three items are due on Friday',160,false),M('a2','Ravi Kumar <ravi@example.org>','Design review feedback','Thanks for the quick turnaround on the mockups',240),M('a3','Weekly Digest <digest@example.net>','Top stories this week','Ten articles you may have missed',330),M('a2','Build Bot <ci@example.org>','Build #482 passed','All checks completed successfully',420,false)]
-const evs=[{id:'e1',accountId:'a1',title:'Team stand-up',start:at(0,9,30),end:at(0,10),allDay:false},{id:'e2',accountId:'a2',title:'Review draft with Lena',start:at(0,15),end:at(0,16),allDay:false,location:'Room 2'},{id:'e3',accountId:'a1',title:'Gym',start:at(0,19),end:at(0,20),allDay:false},{id:'e4',accountId:'a2',title:'Prepare travel pack',start:at(1,10),end:at(1,11),allDay:false},{id:'e5',accountId:'a1',title:'Dentist',start:at(3,14),end:at(3,15),allDay:false},{id:'e6',accountId:'a2',title:'Conference',start:ymd(new Date(now.getTime()+5*864e5)),end:ymd(new Date(now.getTime()+7*864e5)),allDay:true}]
+const mails=[M('a1','Northwind Tools <hello@example.com>','Release notes for version 2.4','New features are ready to try',40),M('a2','Lena Park <lena@example.org>','Planning meeting notes','Attached are the notes from today',95),M('a1','City Library <noreply@example.net>','Your books are due soon','Three items are due on Friday',160,false),M('a2','Ravi Kumar <ravi@example.org>','Design review feedback','Thanks for the quick turnaround on the mockups',240),M('a1','Weekly Digest <digest@example.net>','Top stories this week','Ten articles you may have missed',330),M('a2','Build Bot <ci@example.org>','Build #482 passed','All checks completed successfully',420,false)]
+const TZ='Europe/Dublin',td=ymdOf(Date.now(),TZ),mon=weekStart(td)
+const hmS=(h:number,m:number)=>`${pad(h)}:${pad(m)}`
+const W=(dd:number,h:number,m=0)=>fromWall(addYmd(mon,dd),hmS(h,m),TZ).toISOString()
+const T=(dd:number,h:number,m=0)=>fromWall(addYmd(td,dd),hmS(h,m),TZ).toISOString()
+const E=(o:any)=>({categories:[],editable:true,recurring:false,also:[],tz:TZ,calendarId:o.accountId==='a1'?'c1':o.accountId==='a2'?'c2':o.accountId==='a3'?'c3':o.accountId==='a4'?'c4':'c5',provider:accounts.find(a=>a.id===o.accountId).provider,...o})
+const TEAMS='https://teams.microsoft.com/l/meetup-join/example'
+const soon=new Date(Date.now()+5*6e4),soonEnd=new Date(Date.now()+35*6e4)
+const evs:any[]=[
+ E({id:'e1',accountId:'a3',title:'Team stand-up',start:W(0,9,30),end:W(0,9,45),recurring:true,recur:'weekdays',joinUrl:TEAMS,joinKind:'teams',categories:['Meetings'],organizer:'Lena Park',also:[{accountId:'a1',calendarId:'c1'}]}),
+ E({id:'e1b',accountId:'a3',title:'Team stand-up',start:W(1,9,30),end:W(1,9,45),recurring:true,recur:'weekdays',joinUrl:TEAMS,joinKind:'teams',categories:['Meetings']}),
+ E({id:'e1c',accountId:'a3',title:'Team stand-up',start:W(2,9,30),end:W(2,9,45),recurring:true,recur:'weekdays',joinUrl:TEAMS,joinKind:'teams',categories:['Meetings']}),
+ E({id:'e1d',accountId:'a3',title:'Team stand-up',start:W(3,9,30),end:W(3,9,45),recurring:true,recur:'weekdays',joinUrl:TEAMS,joinKind:'teams',categories:['Meetings']}),
+ E({id:'e1e',accountId:'a3',title:'Team stand-up',start:W(4,9,30),end:W(4,9,45),recurring:true,recur:'weekdays',joinUrl:TEAMS,joinKind:'teams',categories:['Meetings']}),
+ E({id:'e2',accountId:'a3',title:'Quarterly planning',start:W(1,10),end:W(1,11,30),joinUrl:TEAMS,joinKind:'teams',categories:['Meetings','Planning'],organizer:'Ravi Kumar',location:'Microsoft Teams Meeting',notes:'<p>Agenda:</p><p>1. Roadmap</p><p>2. Budget</p>',status:'tentative',editable:false,readOnlyReason:'You are not the organiser of this meeting'}),
+ E({id:'e3',accountId:'a2',title:'Design review',start:W(1,10,30),end:W(1,11,15),joinUrl:'https://meet.google.com/abc-defg-hij',joinKind:'meet',categories:['Project'],location:'Room 2'}),
+ E({id:'e4',accountId:'a1',title:'Dentist',start:W(1,10,45),end:W(1,11,45),location:'High Street Dental'}),
+ E({id:'e5',accountId:'a2',title:'Write launch post',start:W(2,13),end:W(2,15),categories:['Project'],reminderMins:30}),
+ E({id:'e6',accountId:'a4',title:'School concert',start:W(2,18),end:W(2,19,30),editable:false,readOnlyReason:'Calendar links are read-only',location:'Town hall'}),
+ E({id:'e7',accountId:'a1',title:'Gym',start:W(3,18),end:W(3,19),recurring:true,recur:'weekly',categories:['Personal']}),
+ E({id:'e8',accountId:'a3',title:'Customer call (declined)',start:W(3,14),end:W(3,15),joinUrl:'https://zoom.us/j/1234567890',joinKind:'zoom',status:'declined',categories:['Meetings']}),
+ E({id:'e9',accountId:'a1',title:'Conference',start:addYmd(mon,4),end:addYmd(mon,6),allDay:true,categories:['Travel']}),
+ E({id:'e10',accountId:'a4',title:'Sam birthday',start:addYmd(mon,5),end:addYmd(mon,6),allDay:true,editable:false,readOnlyReason:'Calendar links are read-only'}),
+ E({id:'e11',accountId:'a2',title:'Weekend hike',start:W(5,10),end:W(5,14),categories:['Personal']}),
+ E({id:'e12',accountId:'a1',title:'Review notes with Sam',start:T(0,15),end:T(0,16),location:'Cafe',categories:['Project']}),
+ E({id:'e13',accountId:'a3',title:'1:1 with Lena',start:soon.toISOString(),end:soonEnd.toISOString(),joinUrl:TEAMS,joinKind:'teams',categories:['Meetings'],organizer:'Lena Park'}),
+ E({id:'e14',accountId:'a2',title:'Prepare travel pack',start:T(1,10),end:T(1,11),categories:['Project']}),
+ E({id:'e15',accountId:'a4',title:'Parents evening',start:T(1,17),end:T(1,18),editable:false,readOnlyReason:'Calendar links are read-only'}),
+ E({id:'e16',accountId:'a3',title:'Sprint demo',start:W(8,11),end:W(8,12),joinUrl:TEAMS,joinKind:'teams',categories:['Meetings']}),
+ E({id:'e17',accountId:'a1',title:'Hair appointment',start:W(10,12),end:W(10,13)}),
+ E({id:'e18',accountId:'a2',title:'Release day',start:W(-4,10),end:W(-4,11),categories:['Project']}),
+ E({id:'e19',accountId:'a1',title:'Book club',start:W(-2,19),end:W(-2,21),recurring:true,recur:'monthly'}),
+ E({id:'e20',accountId:'a4',title:'Bank holiday',start:addYmd(mon,17),end:addYmd(mon,18),allDay:true,editable:false,readOnlyReason:'Calendar links are read-only'})]
 const BUILT=['sunset-lake','alpine-dawn'];void BUILT
 export async function installMock(){
   mockIPC((cmd,a:any)=>{
@@ -43,8 +76,12 @@ export async function installMock(){
       case 'google_configured':return true
       case 'gmail_list':return a.accountId?mails.filter(m=>m.accountId===a.accountId):mails
       case 'gmail_search':return mails.filter(m=>(m.subject+m.from).toLowerCase().includes(a.q.toLowerCase()))
-      case 'gmail_refresh':return [{accountId:'a3',error:'Google sign-in expired. Please reconnect.'}]
-      case 'cal_list':return evs
+      case 'gmail_refresh':return []
+      case 'cal_list':return evs.filter(e=>cals.find(c=>c.accountId===e.accountId&&c.id===e.calendarId)?.visible!==false)
+      case 'calendars_list':return cals
+      case 'calendar_set':{const c=cals.find(x=>x.accountId===a.accountId&&x.id===a.id);if(c)Object.assign(c,a.patch);return}
+      case 'cal_refresh':return
+      case 'ms_configured':return true
       case 'cal_save':{const e={...a.event,id:a.event.id??id()};const i=evs.findIndex(x=>x.id===e.id);i>=0?evs[i]=e:evs.push(e);return e}
       case 'cal_delete':{const i=evs.findIndex(x=>x.id===a.id);if(i>=0)evs.splice(i,1);return}
       case 'sync_status':return {state:'synced',email:'sam.sample@example.com',lastSync:ago(1),pending:0}

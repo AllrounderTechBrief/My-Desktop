@@ -6,7 +6,7 @@ import {MailTabs} from '../widgets/Mail'
 import {MailList} from '../components/MailList'
 import {Empty} from '../components/ui'
 export function MailPage(){
-  const {accounts,mails,go,gOk,run,toast,reloadMail,reloadAccounts}=useApp();const [sel,setSel]=useState<string|null>(null),[q,setQ]=useState(''),[res,setRes]=useState<Mail[]|null>(null),[busy,setBusy]=useState(false)
+  const {gAccounts:accounts,mails,go,gOk,run,toast,reloadMail,reloadAccounts}=useApp();const [sel,setSel]=useState<string|null>(null),[q,setQ]=useState(''),[res,setRes]=useState<Mail[]|null>(null),[busy,setBusy]=useState(false)
   const refresh=async()=>{setBusy(true);try{const r=await api.mailRefresh();r.filter(x=>x.error).forEach(x=>toast(`${accounts.find(a=>a.id===x.accountId)?.email??'Account'}: ${x.error}`,'err'));await reloadMail();await reloadAccounts()}catch(e){toast(errMsg(e),'err')}setBusy(false)}
   const search=async()=>{if(!q.trim()){setRes(null);return}setBusy(true);try{setRes(await api.mailSearch(q.trim(),sel))}catch(e){toast(errMsg(e),'err')}setBusy(false)}
   const list=res??(sel?mails.filter(m=>m.accountId===sel):mails)
