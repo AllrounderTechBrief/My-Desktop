@@ -72,6 +72,6 @@ export const listen=(ev:string,fn:(p:any)=>void)=>{let off=()=>{},dead=false;tli
 export const win={min:()=>getCurrentWindow().minimize(),max:()=>getCurrentWindow().toggleMaximize(),close:()=>getCurrentWindow().close()}
 export const pickFile=(opts:{directory?:boolean;title?:string;filters?:{name:string;extensions:string[]}[]})=>dlgOpen({multiple:false,...opts}) as Promise<string|null>
 export const pickSave=(name:string)=>dlgSave({defaultPath:name,filters:[{name:'Backup',extensions:['zip','db','bak']}]})
-export const fileSrc=(p:string)=>/^(https?:|data:|\/)/.test(p)?p:convertFileSrc(p)
+export const fileSrc=(p:string)=>/^(https?:|data:|\.?\/)/.test(p)?p:convertFileSrc(p)
 export const wallSrc=(w:{provider:string;url:string;thumb?:string},thumb=false)=>fileSrc(thumb&&w.thumb?w.thumb:w.url)
 export const errMsg=(e:unknown)=>typeof e==='string'?e:(e as any)?.message??String(e)

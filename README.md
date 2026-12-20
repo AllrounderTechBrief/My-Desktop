@@ -4,9 +4,12 @@ Your whole day on one Windows screen: mail, calendar, tasks, notes, reminders, s
 
 **[Download for Windows](https://github.com/AllrounderTechBrief/My-Desktop/releases/latest/download/MyDesktopHub-Setup.exe)** (free, Windows 10 and 11)
 
+[How to use it, with pictures](https://mydesktophub.thestreamic.in/guide.html) · [Try it in your browser](https://mydesktophub.thestreamic.in/demo/)
+
 ![My Desktop Hub dashboard with sample data](docs/img/dashboard.jpg)
 
 - Type a task the way you say it: `Pay rent tomorrow 5pm !high #home`
+- Google, Microsoft 365 (Teams) and iCloud-link calendars in one view
 - Several Gmail accounts side by side, read-only
 - Calendar and tasks sync both ways through Google
 - "Use as my desktop" keeps it behind your other apps
@@ -14,6 +17,6 @@ Your whole day on one Windows screen: mail, calendar, tasks, notes, reminders, s
 
 Windows may show a "protected your PC" box for new apps: choose **More info**, then **Run anyway**.
 
-Guides: [Connect Google](docs/SETUP-GOOGLE.md) · [Phones](docs/SETUP-PHONE.md) · [Help](docs/TROUBLESHOOTING.md)
+Guides: [Connect Google](docs/SETUP-GOOGLE.md) · [Connect Microsoft 365](docs/SETUP-MICROSOFT.md) · [Apple](docs/SETUP-APPLE.md) · [Phones](docs/SETUP-PHONE.md) · [Help](docs/TROUBLESHOOTING.md)
 
 More from the same maker: [Lazy Reader](https://lazyreader.thestreamic.in/) · [Vault Studio](https://vaultstudio.thestreamic.in/) · [Vista Image Studio](https://vistaimagestudio.thestreamic.in/) · [Vistora](https://vistora.thestreamic.in/)
