@@ -59,70 +59,112 @@ pub fn set(app: &AppHandle, c: &Arc<Core>, on: bool) -> R<()> {
 
 /// Win+D minimises windows or lifts the empty Windows desktop over them. While that lasts we sit on top of it,
 /// and drop back behind as soon as another app is used.
+#[cfg(windows)]
 pub async fn watch(app: AppHandle, c: Arc<Core>) {
-    let (mut raised, mut n) = (false, 0u32);
+    let log = std::env::var("WORKDESK_DESK_LOG").ok();
+    let (mut raised, mut n) = (0u32, 0u32);
     loop {
-        tokio::time::sleep(Duration::from_millis(250)).await;
+        tokio::time::sleep(Duration::from_millis(200)).await;
         n = n.wrapping_add(1);
+        let Some(w) = app.get_webview_window("main") else { continue };
+        let Ok(h) = w.hwnd().map(|h| h.0 as isize) else { continue };
         if !is_on(&c) {
-            raised = false;
+            if raised > 0 {
+                win::lower(h);
+                raised = 0;
+            }
             continue;
         }
-        let Some(w) = app.get_webview_window("main") else { continue };
-        if n % 8 == 0 {
+        if n % 10 == 0 {
             let _ = fill(&w);
         }
-        let want = shell_state(&w, raised);
-        if want != raised && is_on(&c) {
-            raised = want;
-            if raised {
+        let (calm, over) = win::look(h);
+        let mut note = String::new();
+        if calm && over {
+            if raised == 0 {
                 let _ = w.set_always_on_bottom(false);
-                let _ = w.set_always_on_top(true);
-            } else {
-                let _ = w.set_always_on_top(false);
-                let _ = w.set_always_on_bottom(true);
+                tokio::time::sleep(Duration::from_millis(30)).await;
+            }
+            raised += 1;
+            note = win::raise(h, raised);
+        } else if !calm && raised > 0 {
+            win::lower(h);
+            let _ = w.set_always_on_bottom(true);
+            raised = 0;
+            note = "lowered".into();
+        }
+        if let (Some(f), false) = (&log, note.is_empty()) {
+            use std::io::Write;
+            if let Ok(mut f) = std::fs::OpenOptions::new().append(true).create(true).open(f) {
+                let _ = writeln!(f, "tick={n} raised={raised} {note}");
             }
         }
-    }
-}
-#[cfg(windows)]
-fn shell_state(w: &WebviewWindow, raised: bool) -> bool {
-    use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::*};
-    let Ok(h) = w.hwnd() else { return raised };
-    let me = HWND(h.0 as _);
-    let class = |h: HWND| {
-        let mut b = [0u16; 64];
-        let n = unsafe { GetClassNameW(h, &mut b) }.max(0) as usize;
-        String::from_utf16_lossy(&b[..n])
-    };
-    let desk = |s: &str| s == "WorkerW" || s == "Progman";
-    unsafe {
-        if !IsWindowVisible(me).as_bool() {
-            return false;
-        }
-        if IsIconic(me).as_bool() {
-            let _ = ShowWindow(me, SW_SHOWNOACTIVATE);
-        }
-        let fg = GetForegroundWindow();
-        let fc = class(fg);
-        let calm = fg.is_invalid() || fg == me || desk(&fc) || fc == "Shell_TrayWnd";
-        if raised || !calm {
-            return raised && calm;
-        }
-        let mut p = GetWindow(me, GW_HWNDPREV);
-        while let Ok(h) = p {
-            if h.is_invalid() {
-                break;
-            }
-            if IsWindowVisible(h).as_bool() && desk(&class(h)) {
-                return true;
-            }
-            p = GetWindow(h, GW_HWNDPREV);
-        }
-        false
     }
 }
 #[cfg(not(windows))]
-fn shell_state(_w: &WebviewWindow, raised: bool) -> bool {
-    raised
+pub async fn watch(_app: AppHandle, _c: Arc<Core>) {}
+
+#[cfg(windows)]
+mod win {
+    use windows::core::w;
+    use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::*};
+
+    fn class(h: HWND) -> String {
+        let mut b = [0u16; 64];
+        let n = unsafe { GetClassNameW(h, &mut b) }.max(0) as usize;
+        String::from_utf16_lossy(&b[..n])
+    }
+    fn desk(s: &str) -> bool {
+        s == "WorkerW" || s == "Progman"
+    }
+    fn hw(h: isize) -> HWND {
+        HWND(h as *mut _)
+    }
+    /// (no other app is in use, the Windows desktop covers us)
+    pub fn look(me: isize) -> (bool, bool) {
+        let me = hw(me);
+        unsafe {
+            if !IsWindowVisible(me).as_bool() {
+                return (false, false);
+            }
+            if IsIconic(me).as_bool() {
+                let _ = ShowWindow(me, SW_SHOWNOACTIVATE);
+            }
+            let fg = GetForegroundWindow();
+            let fc = class(fg);
+            let calm = fg.is_invalid() || fg == me || desk(&fc) || fc == "Shell_TrayWnd";
+            let mut p = GetWindow(me, GW_HWNDPREV);
+            while let Ok(h) = p {
+                if h.is_invalid() {
+                    break;
+                }
+                if IsWindowVisible(h).as_bool() && desk(&class(h)) {
+                    return (calm, true);
+                }
+                p = GetWindow(h, GW_HWNDPREV);
+            }
+            (calm, false)
+        }
+    }
+    /// Topmost first; if Windows refuses, borrow the desktop window as owner, since owned windows stay above their owner.
+    pub fn raise(me: isize, attempt: u32) -> String {
+        let f = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+        unsafe {
+            let mut own = 0;
+            if attempt > 3 {
+                if let Ok(d) = FindWindowW(w!("Progman"), None) {
+                    own = SetWindowLongPtrW(hw(me), GWLP_HWNDPARENT, d.0 as isize);
+                }
+            }
+            let r = SetWindowPos(hw(me), HWND_TOPMOST, 0, 0, 0, 0, f);
+            let ex = GetWindowLongPtrW(hw(me), GWL_EXSTYLE);
+            format!("raise {attempt} own={own} {r:?} topmost={} covered={}", ex & 8 != 0, look(me).1)
+        }
+    }
+    pub fn lower(me: isize) {
+        unsafe {
+            SetWindowLongPtrW(hw(me), GWLP_HWNDPARENT, 0);
+            let _ = SetWindowPos(hw(me), HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+    }
 }
