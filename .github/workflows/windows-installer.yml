@@ -40,6 +40,11 @@ jobs:
           $i.Save("$pwd/smoke.png")
           Write-Output "Running: $($exe.FullName), title '$((Get-Process -Id $p.Id).MainWindowTitle)'"
           Stop-Process -Id $p.Id -Force
+      - name: Desktop mode check
+        shell: pwsh
+        timeout-minutes: 5
+        env: { WORKDESK_DATA_DIR: "${{ runner.temp }}\\wd" }
+        run: ./.github/desktop-mode-test.ps1
       - uses: actions/upload-artifact@v4
         with: { name: smoke, path: smoke.png }
       - uses: actions/upload-artifact@v4

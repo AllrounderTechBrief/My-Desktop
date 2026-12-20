@@ -1,4 +1,5 @@
 mod core;
+mod desk;
 mod extras;
 mod google;
 mod gsync;
@@ -79,6 +80,9 @@ async fn settings_get(s: S<'_>) -> R<Value> {
 async fn setting_set(app: AppHandle, s: S<'_>, key: String, value: Value) -> R<()> {
     if key.is_empty() {
         return fail("Setting key is required");
+    }
+    if key == "desktopMode" {
+        return desk::set(&app, s.inner(), value.as_bool().unwrap_or(false));
     }
     s.set_setting(&key, &value)?;
     if key == "wpLocalFolder" {
@@ -336,6 +340,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             &MenuItem::with_id(app, "open", "Open My WorkDesk", true, None::<&str>)?,
             &MenuItem::with_id(app, "new", "New task", true, None::<&str>)?,
             &MenuItem::with_id(app, "sync", "Sync now", true, None::<&str>)?,
+            &MenuItem::with_id(app, "desk", "Use as my desktop (on/off)", true, None::<&str>)?,
             &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
         ],
     )?;
@@ -357,6 +362,14 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                     let _ = google::cal_refresh(&c).await;
                     let _ = cycle(&c).await;
                 });
+            }
+        }
+        "desk" => {
+            if let Some(c) = app.try_state::<Arc<Core>>() {
+                let on = !desk::is_on(&c);
+                if desk::set(app, c.inner(), on).is_ok() {
+                    let _ = app.emit("desktop-mode", on);
+                }
             }
         }
         "quit" => app.exit(0),
@@ -405,11 +418,16 @@ pub fn run() {
             supa::idle_status(&core);
             app.manage(core.clone());
             build_tray(app.handle())?;
-            if std::env::args().any(|a| a == "--minimized") {
+            if desk::is_on(&core) {
+                if let Err(e) = desk::apply(app.handle(), true) {
+                    eprintln!("desktop mode: {}", e.msg);
+                }
+            } else if std::env::args().any(|a| a == "--minimized") {
                 if let Some(w) = app.get_webview_window("main") {
                     let _ = w.hide();
                 }
             }
+            tauri::async_runtime::spawn(desk::watch(app.handle().clone(), core.clone()));
             start_loops(core, app.handle().clone());
             Ok(())
         })
@@ -420,7 +438,9 @@ pub fn run() {
             let Some(c) = w.try_state::<Arc<Core>>() else { return };
             match e {
                 tauri::WindowEvent::CloseRequested { api, .. } => {
-                    if c.setting("minimizeToTray").and_then(|v| v.as_bool()).unwrap_or(true) {
+                    if desk::is_on(&c) {
+                        api.prevent_close();
+                    } else if c.setting("minimizeToTray").and_then(|v| v.as_bool()).unwrap_or(true) {
                         api.prevent_close();
                         let _ = w.hide();
                     }

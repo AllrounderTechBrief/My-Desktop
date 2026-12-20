@@ -34,7 +34,7 @@ export function TopBar({title}:{title?:string}){
  const {page,settings,setPalette,notifs,go,theme,set}=useApp();const now=useNow();const big=page==='home'&&!title
  const name=((settings.userName as string)||'').trim()
  const [bell,setBell]=useState(false)
- return <header data-theme="dark" className="drag-region relative flex flex-none items-center px-6 pt-3 pb-2 pr-3 gap-3 max-[1100px]:gap-3 max-[1100px]:px-4" style={{minHeight:big?96:56,background:'linear-gradient(180deg,rgba(5,8,20,.5),rgba(5,8,20,0))',color:'var(--tx)'}}>
+ return <header data-theme="dark" className={`${settings.desktopMode?'':'drag-region'} relative flex flex-none items-center px-6 pt-3 pb-2 pr-3 gap-3 max-[1100px]:gap-3 max-[1100px]:px-4`} style={{minHeight:big?96:56,background:'linear-gradient(180deg,rgba(5,8,20,.5),rgba(5,8,20,0))',color:'var(--tx)'}}>
   {big?<><div className="flex flex-none items-center gap-5"><div className="leading-none"><div className="text-[52px] font-semibold tracking-tight max-[1100px]:text-[40px]" style={{textShadow:'0 2px 12px rgba(0,0,0,.35)'}}>{pad(now.getHours())}:{pad(now.getMinutes())}</div><div className="t2 mt-1 text-[16px]">{fmtDayLong(now)}</div></div>
    <div className="h-14 w-px max-[1100px]:hidden" style={{background:'var(--bd)'}}/></div>
    <div className="min-w-0 shrink max-[900px]:hidden"><div className="truncate text-[22px] font-semibold max-[1100px]:text-[17px]">{greeting()}{name?`, ${name}`:''}</div><div className="t2 truncate text-[15px] max-[1100px]:hidden">{name?'Here is your day at a glance':'Set your name in Settings'}</div></div></>
@@ -46,7 +46,7 @@ export function TopBar({title}:{title?:string}){
   {big&&<button className="btn no-drag max-[1100px]:!px-2" aria-label="Customize dashboard" onClick={()=>window.dispatchEvent(new Event('toggle-customize'))}><SlidersHorizontal size={16}/><span className="max-[1100px]:hidden">Customize</span></button>}
   <button className="no-drag flex-none max-[1100px]:hidden" aria-label="Open profile settings" onClick={()=>go('settings')}><Avatar name={name||'Me'} color="#6366f1" size={36}/></button>
   <button className="ib no-drag max-[1100px]:hidden" aria-label={theme==='dark'?'Switch to light theme':'Switch to dark theme'} onClick={()=>set('theme',theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={17}/>:<Moon size={17}/>}</button>
-  <div className="no-drag flex flex-none items-center gap-0.5 self-start"><button className="ib" aria-label="Minimize" onClick={()=>win.min()}><Minus size={16}/></button><button className="ib" aria-label="Maximize" onClick={()=>win.max()}><Square size={13}/></button><button className="ib hover:!bg-red-600 hover:!text-white" aria-label="Close" onClick={()=>win.close()}><X size={17}/></button></div>
+  {!settings.desktopMode&&<div className="no-drag flex flex-none items-center gap-0.5 self-start"><button className="ib" aria-label="Minimize" onClick={()=>win.min()}><Minus size={16}/></button><button className="ib" aria-label="Maximize" onClick={()=>win.max()}><Square size={13}/></button><button className="ib hover:!bg-red-600 hover:!text-white" aria-label="Close" onClick={()=>win.close()}><X size={17}/></button></div>}
  </header>}
 function BellMenu({onClose}:{onClose:()=>void}){const {notifs,go}=useApp();useEsc(onClose)
  return <><div className="fixed inset-0 z-30" onClick={onClose}/><div className="solid pop absolute right-0 z-40 mt-2 w-[320px] p-2" role="menu"><div className="px-2 py-1 text-[13px] font-semibold">Notifications</div>

@@ -44,7 +44,7 @@ export function Provider({children}:{children:ReactNode}){
  useEffect(()=>{(async()=>{try{setSettings(await api.settings())}catch(e){toast(errMsg(e),'err')}
   await Promise.all([reload(),reloadAccounts(),reloadMail()]);api.syncStatus().then(setSync).catch(()=>{});setReady(true)})()
   const offs=[listen('items-changed',e=>reload(e?.kind)),listen('mail-changed',()=>{reloadMail();reloadAccounts()}),listen('accounts-changed',reloadAccounts),listen('sync-status',setSync),
-   listen('wallpaper-changed',w=>setSettings(s=>({...s,background:w}))),listen('open-item',e=>{if(e?.kind==='task'){setPage('tasks');setEditTask(e.id)}else if(e?.kind==='note'){setPage('notes');setOpenNote(e.id)}}),listen('tray-new-task',()=>{setNTT('');setEditTask('new')})]
+   listen('wallpaper-changed',w=>setSettings(s=>({...s,background:w}))),listen('open-item',e=>{if(e?.kind==='task'){setPage('tasks');setEditTask(e.id)}else if(e?.kind==='note'){setPage('notes');setOpenNote(e.id)}}),listen('desktop-mode',v=>setSettings(s=>({...s,desktopMode:v}))),listen('tray-new-task',()=>{setNTT('');setEditTask('new')})]
   return()=>offs.forEach(o=>o())},[])// eslint-disable-line
  const theme:'dark'|'light'=settings.theme==='light'?'light':'dark'
  useEffect(()=>{document.documentElement.dataset.theme=theme},[theme])
