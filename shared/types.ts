@@ -8,7 +8,10 @@ export interface ImportantDate{title:string;date:string;yearly:boolean}
 export interface Shortcut{name:string;target:string;group:string;icon?:string;order?:number}
 export interface Bookmark{title:string;url:string}
 export interface WallItem{provider:'builtin'|'local'|'wikimedia'|'unsplash'|'bing';url:string;thumb:string;title:string;author?:string;source?:string;license?:string;licenseUrl?:string}
-export interface Account{id:string;email:string;label:string;color:string;unread:number;status:'ok'|'reconnect'|'error';error?:string|null;lastSync?:string|null}
+export type Provider='google'|'microsoft'|'ics'
+export interface Account{id:string;provider:Provider;email:string;label:string;color:string;unread:number;status:'ok'|'reconnect'|'error';error?:string|null;lastSync?:string|null;calStatus:'ok'|'syncing'|'offline'|'reconnect'|'consent'|'error';calError?:string|null;calLastSync?:string|null}
+export interface CalInfo{accountId:string;id:string;provider:Provider;name:string;color:string;editable:boolean;visible:boolean;primary:boolean;lastSync?:string|null;error?:string|null}
 export interface Mail{id:string;threadId:string;accountId:string;from:string;subject:string;snippet:string;date:string;unread:boolean;starred:boolean}
-export interface CalEvent{id?:string;accountId:string;title:string;start:string;end:string;allDay:boolean;location?:string;notes?:string;link?:string;reminderMins?:number|null}
+/** Timed: start/end RFC3339 UTC. allDay: 'YYYY-MM-DD', end exclusive. */
+export interface CalEvent{id?:string;accountId:string;calendarId:string;provider:Provider;title:string;start:string;end:string;allDay:boolean;tz?:string|null;location?:string|null;notes?:string|null;link?:string|null;joinUrl?:string|null;joinKind?:'teams'|'meet'|'zoom'|'other'|null;reminderMins?:number|null;categories:string[];editable:boolean;readOnlyReason?:string|null;recurring:boolean;seriesId?:string|null;recur?:'daily'|'weekdays'|'weekly'|'monthly'|'yearly'|null;recurUntil?:string|null;status?:'confirmed'|'tentative'|'declined'|'free'|null;organizer?:string|null;etag?:string|null;also:{accountId:string;calendarId:string}[]}
 export interface SyncStatus{state:'off'|'signedout'|'syncing'|'synced'|'offline'|'failed';email?:string|null;error?:string|null;lastSync?:string|null;pending:number}

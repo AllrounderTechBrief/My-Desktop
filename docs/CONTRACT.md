@@ -23,3 +23,15 @@ Extras: `weather(lat,lon)->{temp,code,isDay,high,low}`, `city_search(q)->{name,c
 Events to UI: `items-changed` {kind}, `mail-changed`, `cal-changed`, `accounts-changed`, `sync-status` SyncStatus, `wallpaper-changed` WallItem, `open-item` {id,kind}, `tray-new-task`
 Env `WORKDESK_DATA_DIR` overrides the data folder (tests, demo).
 Built-in wallpapers are static files `/wallpapers/{sunset-lake,alpine-dawn,lavender,ocean-cliffs,autumn,snow-peaks,aurora}.jpg` (provider 'builtin', url = that path; backend resolves as bundled resource `wallpapers/`).
+
+# Unified calendar (v1.3, overrides the older calendar lines above)
+Providers: `google` (many accounts), `microsoft` (Microsoft 365/Exchange/Outlook.com via Graph), `ics` (read-only private calendar link: iCloud, or a published Outlook link when the employer blocks Graph). No Outlook mail UI, ever. Account ids are unique across providers; email is unique per provider only.
+Types: `Account` gains `provider`, `calLastSync`, `calError`, `calStatus('ok'|'syncing'|'offline'|'reconnect'|'consent'|'error')`.
+`CalInfo {accountId,id,provider,name,color,editable,visible,primary,lastSync?,error?}`
+`CalEvent {id?,accountId,calendarId,provider,title,start,end,allDay,tz?,location?,notes?,link?,joinUrl?,joinKind?('teams'|'meet'|'zoom'|'other'),reminderMins?,categories:string[],editable,readOnlyReason?,recurring,seriesId?,recur?('daily'|'weekdays'|'weekly'|'monthly'|'yearly'),recurUntil?,status?('confirmed'|'tentative'|'declined'|'free'),organizer?,etag?,also:{accountId,calendarId}[]}`
+start/end: RFC3339 UTC when timed; `YYYY-MM-DD` when allDay, with `end` EXCLUSIVE. Outgoing timed events carry an IANA zone (settings `calTz`; default: Europe/Dublin if weather city is in Ireland, else the system zone).
+Commands: `ms_creds_set(clientId,tenant?)` (public client, no secret; tenant default 'common'), `ms_configured()`, `account_add(provider?='google')`, `ics_add(url,label,color)`, existing account_* work for every provider.
+`calendars_list()->CalInfo[]`, `calendar_set(accountId,id,{visible?,color?})`, `cal_list(from,to)->CalEvent[]` (visible calendars, deduplicated), `cal_refresh(accountId?)`, `cal_save(event,scope?='one'|'all')`, `cal_delete(accountId,calendarId,id,scope?)`, `join_open(url)` (https, known meeting hosts only).
+Dedupe: same iCalUID + same start (or same joinUrl + same start) across calendars is ONE event; prefer the editable copy, then organiser's, the rest in `also`.
+Safety: update/delete only if calendar is writable AND the user organises the event (or guests may modify); send If-Match etag, 412 => "This event was changed elsewhere. Refreshed, please try again." Never touch any event the user didn't explicitly edit, except task-reminder events the app itself created.
+Sync: Google events.list with syncToken (singleEvents=true, window -30..+180 days at full sync, 410 => full resync); Graph /me/calendars/{id}/calendarView/delta with deltaLink (410/syncStateNotFound => full resync), weekly full resync to roll the window. Offline keeps the cache and says offline.
