@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live downloads</title><meta name="robots" content="noindex,nofollow"><link rel="icon" href="../img/icon.png"><style>
+@font-face{font-family:HG;src:url(../img/hanken.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f3f4fa,#0d1226);--ink:light-dark(#0d1226,#eef1ff);--mute:light-dark(#555d7a,#a9b2d3);--line:light-dark(#0d122622,#ffffff26);--blue:light-dark(#2457d6,#7fa4ff);--new:light-dark(#0b6b3a,#7be0a6)}
+*{box-sizing:border-box}body{margin:0;font:400 17px/1.5 HG,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}.w{max-width:980px;margin:auto;padding:32px 24px 60px}
+h1{font-size:34px;line-height:1.1;margin:0;letter-spacing:-.02em}:focus-visible{outline:3px solid #ffd04a;outline-offset:3px}a{color:var(--blue);text-underline-offset:3px;overflow-wrap:anywhere}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}button{font:inherit;font-weight:600;color:inherit;background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 18px;cursor:pointer}
+#sum{font-size:19px;margin:20px 0 6px}#st{color:var(--mute);margin:0 0 22px;font-size:15px}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;border-top:1px solid var(--line);padding:18px 0}.r h2{font-size:21px;margin:0}.n{font-size:34px;font-weight:700;line-height:1.1;text-align:right;font-variant-numeric:tabular-nums}.n small{display:block;font-size:14px;font-weight:600;color:var(--new);margin-top:4px}
+details{grid-column:1/-1;font-size:15px;color:var(--mute)}summary{cursor:pointer;padding:6px 0}table{border-collapse:collapse;width:100%}td{padding:5px 12px 5px 0;overflow-wrap:anywhere}td:last-child{text-align:right;padding-right:0;font-variant-numeric:tabular-nums}.f{color:var(--mute);font-size:15px;border-top:1px solid var(--line);padding-top:18px;max-width:72ch}
+</style></head><body><main class="w"><div class="top"><h1>Live downloads</h1><button id="go" type="button">Count again</button></div><p id="sum" role="status">Counting...</p><p id="st"></p><div id="list"></div>
+<p class="f">Read live from GitHub each time this page opens, and every 10 minutes while it stays open. GitHub counts every download of a file, also one made directly on GitHub, and never shows who it was. This page collects nothing about visitors.</p></main><script>
+const APPS=[['My Desktop Hub','mydesktophub.thestreamic.in','AllrounderTechBrief/My-Desktop'],['Media Vault','mobile-vault.thestreamic.in','AllrounderTechBrief/Mobile-AutoCopy'],['Vistora','vistora.thestreamic.in','Thestreamic/vistora'],['Vault Studio','vaultstudio.thestreamic.in','AllrounderTechBrief/EditPilot'],['AssetVista','thestreamic.in','Thestreamic/AssetVista']]
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},num=n=>n.toLocaleString('en-IE')
+const load=()=>{try{return JSON.parse(localStorage.getItem('dl'))||{}}catch{return{}}},keep=s=>{try{localStorage.setItem('dl',JSON.stringify(s))}catch{}}
+const today=()=>new Date().toLocaleDateString('sv-SE'),nice=d=>new Date(d+'T12:00').toLocaleDateString('en-IE',{day:'numeric',month:'short'})
+let busy=false
+async function count(){if(busy)return;busy=true;$('go').disabled=true;const s=load(),failed=[]
+  await Promise.all(APPS.map(async([app,,repo])=>{const o=s[app]||{days:{}}
+    try{const r=await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`,{cache:'no-store'});if(r.status===404){delete s[app];return}if(!r.ok)throw 0
+      o.files=(await r.json()).flatMap(v=>v.assets.filter(a=>/\.(exe|msi|msix|appx|apk|zip|dmg)$/i.test(a.name)).map(a=>({v:v.tag_name,f:a.name,n:a.download_count,d:v.published_at.slice(0,10)})))
+      o.total=o.files.reduce((a,x)=>a+x.n,0);o.at=Date.now();o.days[today()]=o.total;o.days=Object.fromEntries(Object.entries(o.days).sort().slice(-60));s[app]=o}catch{failed.push(app);if(o.files)s[app]=o}}))
+  keep(s);draw(s,failed);busy=false;$('go').disabled=false}
+function draw(s,failed){const l=APPS.filter(([a])=>s[a]&&s[a].files&&s[a].files.length).sort((a,b)=>s[b[0]].total-s[a[0]].total),time=new Date().toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit'})
+  $('sum').textContent=l.length?`${num(l.reduce((a,[x])=>a+s[x].total,0))} downloads of ${l.length} app${l.length>1?'s':''}`:failed.length?'GitHub did not answer. Try again in a few minutes.':'No downloads to count yet.'
+  $('st').textContent=failed.length?`Could not count now: ${failed.join(', ')}.${failed.some(a=>s[a])?' The last known number is shown.':''}`:`Counted today at ${time}`
+  $('list').replaceChildren(...l.map(([app,site])=>{const o=s[app],r=el('section',null,'r'),a=el('div'),k=el('a',site),n=el('div',num(o.total),'n'),prev=Object.keys(o.days).filter(d=>d<today()).pop()
+    k.href=`https://${site}/`;k.target='_blank';k.rel='noopener';a.append(el('h2',app),k);if(prev){const x=o.total-o.days[prev];if(x>0)n.append(el('small',`+${num(x)} since ${nice(prev)}`))}
+    const d=el('details'),t=el('table');d.append(el('summary','By version'),t);o.files.forEach(f=>{const q=el('tr');q.append(el('td',f.v),el('td',f.f),el('td',nice(f.d)),el('td',num(f.n)));t.append(q)});r.append(a,n,d);return r}))}
+$('go').onclick=count;count();setInterval(count,600000)
+</script></body></html>
