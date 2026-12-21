@@ -1,23 +1,24 @@
 import {useEffect,useState,type ReactNode} from 'react'
 import QRCode from 'qrcode'
-import {BookOpen,AlertTriangle,User,Link2,Smartphone,LayoutGrid,Bell,Shield,Archive,Plus,Trash2,RefreshCw,Copy,GripVertical,Check} from 'lucide-react'
+import {BookOpen,AlertTriangle,User,Link2,Smartphone,LayoutGrid,Bell,Shield,Archive,Plus,Trash2,RefreshCw,Copy,GripVertical,Check,Mic,Download,CheckCircle2} from 'lucide-react'
 import {useApp,WIDGETS,mergeWidgets} from '../lib/store'
-import {api,pickFile,pickSave,errMsg,type City} from '../lib/api'
+import {api,listen,pickFile,pickSave,errMsg,type City,type VoiceModel,type MicStatus,type AiStatus,type WakeStatus} from '../lib/api'
 import {Field,Switch,Confirm,Avatar} from '../components/ui'
+import {VoiceCheckModal} from '../components/Voice'
 import {COLORS,ago,cn} from '../lib/util'
 import {zoneList,defaultTz,validTz} from '../lib/tz'
 import {PROV} from '../lib/calx'
 import {acctStatus} from './Calendar'
 import schemaSql from '../../supabase/schema.sql?raw'
 const PWA='https://allroundertechbrief.github.io/My-Desktop/app/#setup='
-const TABS:[string,string,any][]=[['profile','Profile','User'],['accounts','Accounts','Link2'],['phone','Phone sync','Smartphone'],['widgets','Widgets','LayoutGrid'],['general','Notifications & startup','Bell'],['privacy','Privacy','Shield'],['backup','Backup','Archive']]
-const IC:Record<string,any>={User,Link2,Smartphone,LayoutGrid,Bell,Shield,Archive}
+const TABS:[string,string,any][]=[['profile','Profile','User'],['accounts','Accounts','Link2'],['voice','Voice','Mic'],['phone','Phone sync','Smartphone'],['widgets','Widgets','LayoutGrid'],['general','Notifications & startup','Bell'],['privacy','Privacy','Shield'],['backup','Backup','Archive']]
+const IC:Record<string,any>={User,Link2,Mic,Smartphone,LayoutGrid,Bell,Shield,Archive}
 const Steps=({s}:{s:ReactNode[]})=><ol className="t2 m-0 mb-3 list-decimal space-y-1.5 pl-5 text-[13.5px]">{s.map((x,i)=><li key={i}>{x}</li>)}</ol>
 const Sec=({t,children,sub}:{t:string;children:ReactNode;sub?:string}):ReactNode=><section className="glass mb-3 p-4" aria-label={t}><h3 className="m-0 text-[16px] font-semibold">{t}</h3>{sub&&<p className="t2 mt-1 mb-3 text-[13px]">{sub}</p>}<div className={sub?'':'mt-3'}>{children}</div></section>
 export function SettingsPage(){
   const {settingsTab,run}=useApp();const [tab,setTab]=useState(TABS.some(t=>t[0]===settingsTab)?settingsTab:'profile');useEffect(()=>{if(TABS.some(t=>t[0]===settingsTab))setTab(settingsTab)},[settingsTab])
   return <div className="flex min-h-0 flex-1 gap-4 px-6 pb-4 max-[1100px]:flex-col max-[1100px]:px-4"><div className="flex flex-none flex-col gap-1 min-[1100px]:w-[200px] max-[1100px]:flex-row max-[1100px]:flex-wrap" role="tablist" aria-orientation="vertical">{TABS.map(([id,l,ic])=>{const I=IC[ic];return <button key={id} role="tab" aria-selected={tab===id} className={cn('nav !py-2 max-[1100px]:!w-auto',tab===id&&'on')} onClick={()=>setTab(id)}><I size={16}/>{l}</button>})}<button className="nav !py-2 max-[1100px]:!w-auto" onClick={()=>run(api.open('https://allroundertechbrief.github.io/My-Desktop/guide.html'))}><BookOpen size={16}/>How to use</button></div>
-   <div className="scroll min-h-0 flex-1 pr-1">{tab==='profile'&&<Profile/>}{tab==='accounts'&&<Accounts/>}{tab==='phone'&&<Phone/>}{tab==='widgets'&&<WidgetsTab/>}{tab==='general'&&<General/>}{tab==='privacy'&&<Privacy/>}{tab==='backup'&&<Backup/>}</div></div>}
+   <div className="scroll min-h-0 flex-1 pr-1">{tab==='profile'&&<Profile/>}{tab==='accounts'&&<Accounts/>}{tab==='voice'&&<VoiceTab/>}{tab==='phone'&&<Phone/>}{tab==='widgets'&&<WidgetsTab/>}{tab==='general'&&<General/>}{tab==='privacy'&&<Privacy/>}{tab==='backup'&&<Backup/>}</div></div>}
 function Profile(){
   const {settings,set,toast,theme}=useApp();const [name,setName]=useState(settings.userName??''),[q,setQ]=useState(''),[res,setRes]=useState<City[]>([]);const city=settings.city as {name:string}|undefined
   useEffect(()=>{if(q.trim().length<2){setRes([]);return}const t=setTimeout(()=>api.cities(q).then(setRes).catch(e=>toast(errMsg(e),'err')),300);return()=>clearTimeout(t)},[q])
@@ -105,3 +106,88 @@ function Backup(){
   const rp=async()=>{try{const p=await pickFile({title:'Choose a backup file',filters:[{name:'Backup',extensions:['zip','db','bak']}]});if(p)setRs(p)}catch(e){toast(errMsg(e),'err')}}
   return <><Sec t="Backup and restore" sub="Saves your tasks, notes, shortcuts and settings to one file. Sign-in keys are not included, so you reconnect accounts after restoring on a new PC."><div className="flex gap-2"><button className="btn btn-p" onClick={bk}><Archive size={15}/>Back up now...</button><button className="btn" onClick={rp}>Restore from file...</button></div></Sec>
    {rs&&<Confirm yes="Restore" msg="Restoring replaces your current data with the backup. This cannot be undone." onNo={()=>setRs(null)} onYes={async()=>{const p=rs;setRs(null);if(await run(api.restore(p),'Backup restored')!==undefined){reload();reloadAccounts()}}}/>}</>}
+function VoiceTab(){
+  const {settings,set,run,toast}=useApp()
+  const [mic,setMic]=useState<MicStatus|null>(null)
+  const [models,setModels]=useState<VoiceModel[]>([])
+  const [sc,setSc]=useState<string>(settings.voiceShortcut??'Ctrl+Shift+Space')
+  const [dl,setDl]=useState<Record<string,number>>({})
+  const [aiDl,setAiDl]=useState<Record<string,number>>({})
+  const [ai,setAi]=useState<AiStatus|null>(null)
+  const [wake,setWake]=useState<WakeStatus|null>(null)
+  const [phrase,setPhrase]=useState<string>(settings.voiceWakePhrase??'Hey Hub')
+  const [recSample,setRecSample]=useState(false)
+  const [checkOpen,setCheckOpen]=useState(false)
+  const loadModels=()=>api.voiceModels().then(setModels).catch(e=>toast(errMsg(e),'err'))
+  const loadAi=()=>api.voiceAiStatus().then(setAi).catch(()=>{})
+  const loadWake=()=>api.voiceWakeStatus().then(setWake).catch(()=>{})
+  const checkMic=()=>api.voiceMicStatus().then(setMic).catch(e=>toast(errMsg(e),'err'))
+  useEffect(()=>{
+    loadModels();checkMic();loadAi();loadWake()
+    const o1=listen('voice-download-progress',e=>{if(!e?.id)return;if(e.done){setDl(d=>{const n={...d};delete n[e.id];return n});loadModels()}else if(e.total){setDl(d=>({...d,[e.id]:Math.round((e.got/e.total)*100)}))}})
+    const o2=listen('voice-ai-download',e=>{if(!e?.id)return;if(e.done){setAiDl(d=>{const n={...d};delete n[e.id];return n});loadAi()}else if(e.total){setAiDl(d=>({...d,[e.id]:Math.round((e.got/e.total)*100)}))}})
+    return()=>{o1();o2()}
+  },[])
+  const dlModel=async(id:string)=>{setDl(d=>({...d,[id]:0}));const r=await run(api.voiceModelDownload(id),'Speech model downloaded and verified');if(r===undefined)setDl(d=>{const n={...d};delete n[id];return n});loadModels()}
+  const delModel=async(id:string)=>{await run(api.voiceModelDelete(id),'Speech model removed');loadModels()}
+  const saveSc=()=>run(api.voiceShortcutSet(sc.trim()),'Shortcut updated').then(r=>{if(r!==undefined)set('voiceShortcut',sc.trim())})
+  const startSample=async()=>{if(recSample)return;try{await api.voiceStart();setRecSample(true)}catch(e){toast(errMsg(e),'err')}}
+  const stopSample=async()=>{if(!recSample)return;setRecSample(false);try{const n=await api.voiceWakeSampleStop();loadWake();toast(`Saved sample ${n} of 3`,'ok')}catch(e){toast(errMsg(e),'err')}}
+  const finishWake=async()=>{const r=await run(api.voiceWakeFinish(phrase.trim()||'Hey Hub'),'Wake word ready!');if(r!==undefined){set('voiceWakePhrase',phrase.trim()||'Hey Hub');loadWake()}}
+  const toggleAlways=async(on:boolean)=>{const r=await run(api.voiceWakeSetEnabled(on),on?'Always listening started':'Always listening stopped');if(r){setWake(r);set('voiceAlwaysListen',on)}}
+  const dlAi=async(id:string)=>{setAiDl(d=>({...d,[id]:0}));const r=await run(api.voiceAiDownload(id),'Downloaded and verified');if(r===undefined)setAiDl(d=>{const n={...d};delete n[id];return n});loadAi()}
+  return <>
+    <Sec t="Offline voice commands" sub="Press and hold your shortcut (or the Voice button on the dock), speak a command, and release to run it. Say 'Open Gmail', 'Show overdue tasks', 'Create a task...' and more.">
+      <div className="row !px-0"><div className="flex-1"><div>Push-to-talk shortcut</div><div className="t3 text-[12px]">Hold to listen, release to run. Default: Ctrl+Shift+Space.</div></div><div className="flex gap-2"><input className="input !w-[180px]" aria-label="Push-to-talk shortcut" value={sc} onChange={e=>setSc(e.target.value)}/><button className="btn" onClick={saveSc}>Save</button></div></div>
+      <div className="row !px-0"><div className="flex-1"><div>Spoken replies</div><div className="t3 text-[12px]">Uses built-in Windows speech synthesis (offline, free).</div></div><Switch on={settings.voiceSpeak!==false} label="Spoken replies" onChange={v=>set('voiceSpeak',v)}/></div>
+      <div className="row !px-0"><div className="flex-1"><div>Speech language</div><div className="t3 text-[12px]">Pick English for faster matching or Auto to detect language.</div></div><select className="input !w-auto" aria-label="Speech language" value={settings.voiceLanguage??'en'} onChange={e=>set('voiceLanguage',e.target.value)}><option value="en">English (en)</option><option value="auto">Auto detect</option></select></div>
+    </Sec>
+    <Sec t="Always listening (hands-free wake word)" sub={wake?.sapiAvailable?'Uses built-in Windows Speech Recognition (Microsoft native, zero training required). Just toggle it on and say "Hey Hub".':'Uses rustpotter (Apache-2.0) for your own 3-sample wake word.'}>
+      <div className="row !px-0"><div className="flex-1"><div>Always listen when desktop is on</div><div className="t3 text-[12px]">{wake?.listening?`Actively listening (${wake.engine==='windows_sapi'?'Windows Speech':'Custom wake word'})`:wake?.sapiAvailable?'Ready right away — say "Hey Hub", "Ok Hub" or "Hey Assistant"':'Record 3 samples below first'}</div></div><Switch on={!!wake?.enabled} label="Always listen" onChange={toggleAlways}/></div>
+      <div className="mt-2 rounded-xl p-3 space-y-2.5" style={{background:'var(--card2)'}}>
+        <div className="flex flex-wrap items-center gap-2"><span className="t2 text-[12.5px]">Wake phrase:</span><input className="input !w-[160px] !py-1" value={phrase} onChange={e=>setPhrase(e.target.value)} onBlur={()=>set('voiceWakePhrase',phrase.trim()||'Hey Hub')} aria-label="Wake phrase"/>
+          <span className="chip">{wake?.sapiAvailable?'Windows built-in ready':wake?.enrolled?'Custom enrolled':`Samples: ${wake?.sampleCount??0} / 3`}</span>
+          {wake?.enrolled&&!wake?.sapiAvailable&&<button className="btn !py-1" onClick={()=>run(api.voiceWakeClear(),'Wake word cleared').then(()=>{set('voiceAlwaysListen',false);loadWake()})}>Reset</button>}
+        </div>
+        {!wake?.sapiAvailable&&<div className="flex flex-wrap items-center gap-2">
+          <button className={cn('btn',recSample?'bg-red-500 text-white':'btn-p')} onPointerDown={startSample} onPointerUp={stopSample} onPointerLeave={()=>{if(recSample)stopSample()}}><Mic size={14}/>{recSample?`Say "${phrase}"… release`:`Hold to record sample (${(wake?.sampleCount??0)+1}/3)`}</button>
+          {(wake?.sampleCount??0)>=3&&<button className="btn btn-p" onClick={finishWake}><Check size={14}/>Save wake word</button>}
+        </div>}
+      </div>
+    </Sec>
+    <Sec t="Personal AI assistant (local Ollama + offline fallback)" sub="Ollama is preferred when it is running and has a local model. Deterministic commands, Whisper speech recognition and Windows speech remain local even when Ollama is unavailable. The bundled Phi-4-mini fallback is optional.">
+      <div className="row !px-0"><div className="flex-1"><div>Enable conversational AI</div><div className="t3 text-[12px]">{ai?.ollamaAvailable?`Ollama connected${ai.ollamaModel?` · ${ai.ollamaModel}`:''}`:ai?.ready?(ai.running?'Bundled local AI engine warm and running':'Bundled fallback ready'):'No conversational model is ready yet'}</div></div><Switch on={!!settings.voiceAiEnabled} label="Enable conversational AI" onChange={v=>{set('voiceAiEnabled',v);if(v)api.voiceAiWarm().then(loadAi).catch(()=>{})}}/></div>
+      <div className="row !px-0"><div className="flex-1"><div>Conversation provider</div><div className="t3 text-[12px]">Auto uses Ollama first, then the bundled fallback. Ollama never receives data outside this PC.</div></div><select className="input !w-auto" aria-label="Conversation provider" value={settings.voiceAiProvider??'auto'} onChange={e=>set('voiceAiProvider',e.target.value)}><option value="auto">Auto</option><option value="ollama">Ollama only</option><option value="bundled">Bundled fallback only</option></select></div>
+      {ai?.ollamaAvailable&&<div className="row !px-0"><div className="flex-1"><div>Ollama model</div><div className="t3 text-[12px]">Choose one of the models already installed in Ollama.</div></div><select className="input !w-auto" aria-label="Ollama model" value={settings.voiceOllamaModel??ai.ollamaModel??''} onChange={e=>set('voiceOllamaModel',e.target.value)}>{(ai.ollamaModels??[]).map(m=><option key={m} value={m}>{m}</option>)}</select></div>}
+      <div className="mt-2 space-y-2">{(ai?.assets??[]).map(a=><div key={a.id} className="rounded-xl p-3" style={{background:'var(--card2)'}}>
+        <div className="flex flex-wrap items-center gap-2"><div className="min-w-[180px] flex-1"><div className="font-semibold">{a.name} <span className="t3 text-[12px] font-normal">· {a.sizeLabel} · {a.license}</span></div></div>
+          {!a.installed&&aiDl[a.id]===undefined&&<button className="btn btn-p" onClick={()=>dlAi(a.id)}><Download size={14}/>Download ({a.sizeLabel})</button>}
+          {aiDl[a.id]!==undefined&&<span className="chip">Downloading {aiDl[a.id]}%</span>}
+          {a.installed&&<><span className="chip text-emerald-400"><Check size={13}/>Verified</span><button className="ib" aria-label={`Delete ${a.name}`} onClick={()=>run(api.voiceAiDelete(a.id),'Removed').then(loadAi)}><Trash2 size={15}/></button></>}
+        </div>
+        {aiDl[a.id]!==undefined&&<div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/25"><div className="h-full bg-blue-500 transition-[width]" style={{width:`${aiDl[a.id]}%`}}/></div>}
+      </div>)}</div>
+      {ai?.ready&&!ai?.running&&<button className="btn mt-2" onClick={()=>run(api.voiceAiWarm(),'Local AI warmed up').then(loadAi)}>Start AI engine now</button>}
+      {ai?.running&&<button className="btn mt-2" onClick={()=>run(api.voiceAiStop(),'Stopped local AI').then(loadAi)}>Stop AI engine (free RAM)</button>}
+    </Sec>
+    <Sec t="Microphone" sub="Audio is captured in Windows directly (16 kHz mono) and discarded from memory right after transcription.">
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        {mic?<span className={cn('chip',mic.available?'text-emerald-400':'text-amber-400')}>{mic.available?<CheckCircle2 size={14}/>:<AlertTriangle size={14}/>}{mic.message}{mic.name?` (${mic.name})`:''}</span>:<span className="t3">Checking microphone…</span>}
+        <button className="btn" onClick={checkMic}><RefreshCw size={14}/>Check again</button>
+        <button className="btn" onClick={()=>run(api.voiceOpenMicSettings())}>Windows Microphone Settings</button>
+      </div>
+      <p className="t3 mt-2 mb-0 text-[12px]">Note for a future Microsoft Store package: the <code>microphone</code> device capability must be declared in the package manifest.</p>
+    </Sec>
+    <Sec t="Speech models (Whisper · MIT · SHA-256 verified)" sub="Models download from the official whisper.cpp repository and are verified with a pinned SHA-256 hash before they can ever be loaded.">
+      <div className="space-y-2">{models.map(m=><div key={m.id} className="rounded-xl p-3" style={{background:'var(--card2)',border:m.active?'1px solid #3b82f6':'1px solid transparent'}}>
+        <div className="flex flex-wrap items-center gap-2"><div className="min-w-[180px] flex-1"><div className="font-semibold">{m.name} <span className="t3 text-[12px] font-normal">· {m.sizeLabel}</span>{m.recommended&&<span className="ml-2 rounded-full bg-blue-600/30 px-2 py-0.5 text-[11px] text-blue-300">Default</span>}</div><div className="t2 text-[12.5px]">{m.description}</div></div>
+          {!m.downloaded&&dl[m.id]===undefined&&<button className="btn btn-p" onClick={()=>dlModel(m.id)}><Download size={14}/>Download ({m.sizeLabel})</button>}
+          {dl[m.id]!==undefined&&<span className="chip">Downloading {dl[m.id]}%</span>}
+          {m.downloaded&&<><span className="chip text-emerald-400"><Check size={13}/>{m.verified?'Verified':'Downloaded'}</span>{!m.active&&<button className="btn" onClick={()=>{set('voiceModel',m.id);loadModels()}}>Use</button>}<button className="ib" aria-label={`Delete ${m.name}`} onClick={()=>delModel(m.id)}><Trash2 size={15}/></button></>}
+        </div>
+        {dl[m.id]!==undefined&&<div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/25"><div className="h-full bg-blue-500 transition-[width]" style={{width:`${dl[m.id]}%`}}/></div>}
+      </div>)}</div>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><button className="btn btn-p" onClick={()=>setCheckOpen(true)}><Mic size={14}/>Check my voice (10 commands)</button><button className="btn" onClick={()=>window.dispatchEvent(new Event('voice-open'))}>Try command box</button></div>
+    </Sec>
+    {checkOpen&&<VoiceCheckModal onClose={()=>{setCheckOpen(false);loadModels()}}/>}
+  </>}

@@ -15,6 +15,7 @@
     "core:window:allow-internal-toggle-maximize",
     "dialog:allow-open",
     "dialog:allow-save",
-    "dialog:allow-message"
+    "dialog:allow-message",
+    "global-shortcut:default"
   ]
 }

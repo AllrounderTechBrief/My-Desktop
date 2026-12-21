@@ -12,6 +12,17 @@ export interface DriveFile{accountId:string;name:string;url:string;icon:string;m
 export interface RecentFile{name:string;path:string;modified:string}
 export interface Clip{id:string;text:string;at:string}
 export interface GAcct{accountId:string;error?:string|null}
+export interface MicStatus{available:boolean;name?:string|null;errorKind?:string|null;message:string}
+export interface VoiceModel{id:string;name:string;filename:string;sizeBytes:number;sizeLabel:string;sha256:string;recommended:boolean;description:string;downloaded:boolean;verified:boolean;active:boolean}
+export interface VoiceMatch{id:string;kind:string;title:string;subtitle:string;target?:string|null;score:number}
+export interface VoiceAction{kind:string;intent:string;intentLabel:string;transcript:string;message:string;spoken:string;confirm:boolean;payload:any;candidates:VoiceMatch[]}
+export interface VoiceCheckPrompt{prompt:string;expectedIntent:string}
+export interface VoiceCheckResult{modelId:string;prompt:string;expectedIntent:string;transcript:string;detectedIntent:string;understood:boolean}
+export interface AiAssetInfo{id:string;name:string;sizeLabel:string;sizeBytes:number;sha256:string;license:string;installed:boolean}
+export interface AiStatus{enabled:boolean;running:boolean;ready:boolean;assets:AiAssetInfo[];provider?:string;ollamaAvailable?:boolean;ollamaModels?:string[];ollamaModel?:string}
+export interface WakeStatus{enabled:boolean;listening:boolean;enrolled:boolean;sapiAvailable:boolean;engine:string;sampleCount:number;wakePhrase:string;error?:string|null}
+export interface ExecutedStep{op:string;label:string;page?:string|null;itemId?:string|null;target?:string|null;undo?:any}
+export interface AiTurn{reply:string;steps:ExecutedStep[];navigatePage?:string|null;openTaskId?:string|null;openTargets:string[];startFocusMins?:number|null}
 const c=<T=void>(cmd:string,args?:Record<string,unknown>)=>invoke<T>(cmd,args)
 export const api={
   list:<T=any>(kind:Kind)=>c<Item<T>[]>('items_list',{kind}),
@@ -68,6 +79,33 @@ export const api={
   clipsClear:()=>c('clipboard_clear'),
   backup:(path:string)=>c('backup_to',{path}),
   restore:(path:string)=>c('restore_from',{path}),
+  voiceMicStatus:()=>c<MicStatus>('voice_mic_status'),
+  voiceOpenMicSettings:()=>c('voice_open_mic_settings'),
+  voiceModels:()=>c<VoiceModel[]>('voice_models_list'),
+  voiceModelDownload:(id:string)=>c('voice_model_download',{id}),
+  voiceModelDelete:(id:string)=>c('voice_model_delete',{id}),
+  voiceStart:()=>c('voice_start'),
+  voiceStartVad:()=>c('voice_start_vad'),
+  voiceStopAndResolve:(choosing=false,history?:{role:string;content:string}[])=>c<{cancelled:boolean;transcript:string;choice?:number;action?:VoiceAction}>('voice_stop_and_resolve',{choosing,history:history??null}),
+  voiceStopForCheck:(promptIndex:number,modelIds:string[])=>c<VoiceCheckResult[]>('voice_stop_for_check',{promptIndex,modelIds}),
+  voiceResolveText:(text:string,history?:{role:string;content:string}[])=>c<VoiceAction>('voice_resolve_text',{text,history:history??null}),
+  voiceExecuteConfirmed:(actionKind:string,payload:any)=>c<{ok:boolean;message:string;spoken:string;undo:any;item:any}>('voice_execute_confirmed',{actionKind,payload}),
+  voiceExecuteAction:(actionKind:string,payload:any)=>c<{ok:boolean;message:string;spoken:string;target?:string}>('voice_execute_action',{actionKind,payload}),
+  voiceUndo:(undo:any)=>c<string>('voice_undo',{undo}),
+  voiceCancel:()=>c('voice_cancel'),
+  voiceSpeak:(text:string)=>c('voice_speak',{text}),
+  voiceCheckPrompts:()=>c<VoiceCheckPrompt[]>('voice_check_prompts'),
+  voiceShortcutSet:(shortcut:string)=>c('voice_shortcut_set',{shortcut}),
+  voiceAiStatus:()=>c<AiStatus>('voice_ai_status'),
+  voiceAiDownload:(id:string)=>c('voice_ai_download',{id}),
+  voiceAiDelete:(id:string)=>c('voice_ai_delete',{id}),
+  voiceAiStop:()=>c('voice_ai_stop'),
+  voiceAiWarm:()=>c('voice_ai_warm'),
+  voiceWakeStatus:()=>c<WakeStatus>('voice_wake_status'),
+  voiceWakeSampleStop:()=>c<number>('voice_wake_sample_stop'),
+  voiceWakeFinish:(phrase:string)=>c('voice_wake_finish',{phrase}),
+  voiceWakeClear:()=>c('voice_wake_clear'),
+  voiceWakeSetEnabled:(on:boolean)=>c<WakeStatus>('voice_wake_set_enabled',{on}),
 }
 export const listen=(ev:string,fn:(p:any)=>void)=>{let off=()=>{},dead=false;tlisten(ev,e=>fn(e.payload)).then(u=>{dead?u():off=u}).catch(()=>{});return()=>{dead=true;off()}}
 export const win={min:()=>getCurrentWindow().minimize(),max:()=>getCurrentWindow().toggleMaximize(),close:()=>getCurrentWindow().close()}

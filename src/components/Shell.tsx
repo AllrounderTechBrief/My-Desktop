@@ -1,12 +1,12 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {Image as ImageIcon,Home,Mail,CalendarDays,CheckSquare,StickyNote,FolderOpen,Globe,Image as Img,Timer,Settings,Search,Bell,Minus,Square,X,Cloud,CloudOff,RefreshCw,AlertTriangle,Check,Plus,Smartphone,Monitor,Sun,Moon,CloudSun,CloudRain,Snowflake,CloudFog,Zap,Command,SlidersHorizontal} from 'lucide-react'
+import {Image as ImageIcon,Home,Sparkles,Mail,CalendarDays,CheckSquare,StickyNote,FolderOpen,Image as Img,Timer,Settings,Search,Bell,Minus,Square,X,Cloud,CloudOff,RefreshCw,AlertTriangle,Check,Plus,Smartphone,Monitor,Sun,Moon,CloudSun,CloudRain,Snowflake,CloudFog,Zap,Command,SlidersHorizontal} from 'lucide-react'
 import {useApp,type Page} from '../lib/store'
 import {api,win,errMsg,type Weather} from '../lib/api'
 import {ago,cn,greeting,fmtDayLong,pad} from '../lib/util'
 import {Avatar,useEsc} from './ui'
 export const NAV:{id:Page;label:string;icon:any;color:string}[]=[
- {id:'home',label:'Home',icon:Home,color:'#3b82f6'},{id:'mail',label:'Mail',icon:Mail,color:'#ef4444'},{id:'calendar',label:'Calendar',icon:CalendarDays,color:'#0ea5e9'},{id:'tasks',label:'Tasks',icon:CheckSquare,color:'#2563eb'},
- {id:'notes',label:'Notes',icon:StickyNote,color:'#f59e0b'},{id:'files',label:'Files',icon:FolderOpen,color:'#eab308'},{id:'wallpapers',label:'Wallpapers',icon:Img,color:'#a855f7'},{id:'focus',label:'Focus',icon:Timer,color:'#10b981'},{id:'sites',label:'Websites',icon:Globe,color:'#14b8a6'},{id:'settings',label:'Settings',icon:Settings,color:'#64748b'}]
+ {id:'home',label:'Home',icon:Home,color:'#3b82f6'},{id:'assistant',label:'Assistant',icon:Sparkles,color:'#6366f1'},{id:'mail',label:'Mail',icon:Mail,color:'#ef4444'},{id:'calendar',label:'Calendar',icon:CalendarDays,color:'#0ea5e9'},{id:'tasks',label:'Tasks',icon:CheckSquare,color:'#2563eb'},
+ {id:'notes',label:'Notes',icon:StickyNote,color:'#f59e0b'},{id:'files',label:'Files',icon:FolderOpen,color:'#eab308'},{id:'wallpapers',label:'Wallpapers',icon:Img,color:'#a855f7'},{id:'focus',label:'Focus',icon:Timer,color:'#10b981'},{id:'settings',label:'Settings',icon:Settings,color:'#64748b'}]
 export function Sidebar(){
  const {page,go,sync,run,settings,toast}=useApp()
  const st={off:['Sync: Google only','t3',Cloud],signedout:['Cloud sync: signed out','t3',CloudOff],syncing:['Syncing...','t2',RefreshCw],synced:['Sync: up to date','ok',Check],offline:['Offline','t2',CloudOff],failed:['Sync failed','err',AlertTriangle]}[sync.state] as [string,string,any]
@@ -61,7 +61,7 @@ export function Palette(){
  const acts=useMemo(()=>[
   {l:'New task',f:()=>openNewTask()},{l:'New note',f:()=>{go('notes');setTimeout(()=>window.dispatchEvent(new Event('new-note')),50)}},{l:'New email (opens Gmail)',f:()=>run(api.open('https://mail.google.com/mail/?view=cm'))},
   {l:'New event',f:()=>{go('calendar');setTimeout(()=>window.dispatchEvent(new Event('new-event')),50)}},
-  ...(['home','mail','calendar','tasks','notes','files','wallpapers','focus','settings'] as Page[]).map(p=>({l:`Go to ${p==='home'?'dashboard':p}`,f:()=>go(p)})),
+  ...(['home','assistant','mail','calendar','tasks','notes','files','wallpapers','focus','settings'] as Page[]).map(p=>({l:`Go to ${p==='home'?'dashboard':p}`,f:()=>go(p)})),
   {l:`Switch to ${theme==='dark'?'light':'dark'} theme`,f:()=>set('theme',theme==='dark'?'light':'dark')},{l:'Open Downloads',f:()=>run(api.downloads())},{l:'Search this computer',f:()=>run(api.searchComputer())},
   {l:'Refresh mail & calendar',f:()=>run(Promise.all([api.mailRefresh(),api.calRefresh()]),'Refreshed')},{l:'Sync now',f:()=>run(api.syncNow(),'Sync started')}],[theme])
  const fa=acts.filter(a=>a.l.toLowerCase().includes(q.toLowerCase())).slice(0,q?5:9)

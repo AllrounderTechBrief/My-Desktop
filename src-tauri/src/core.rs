@@ -335,7 +335,7 @@ impl Core {
         })
     }
     pub fn settings_all(&self) -> R<Value> {
-        let mut m = json!({"userName":"","theme":"dark","widgets":[],"refreshMins":5,"notifications":true,"minimizeToTray":true,"clipboardOn":false,"tasksAccount":null,"background":null,"wpLocalFolder":null});
+        let mut m = json!({"userName":"","theme":"dark","widgets":[],"refreshMins":5,"notifications":true,"minimizeToTray":true,"clipboardOn":false,"tasksAccount":null,"background":null,"wpLocalFolder":null,"voiceModel":"tiny_en","voiceLanguage":"en","voiceSpeak":true,"voiceShortcut":"Ctrl+Shift+Space","voiceAlwaysListen":false,"voiceWakePhrase":"Hey Hub","voiceAiEnabled":false,"voiceAiProvider":"auto","voiceOllamaModel":""});
         let rows: Vec<(String, String)> = self.db(|c| {
             let mut s = c.prepare("SELECT key,value FROM kv")?;
             let v = s.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<Vec<_>, _>>()?;

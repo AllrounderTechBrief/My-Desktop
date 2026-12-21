@@ -94,6 +94,47 @@ export async function installMock(){
       case 'autostart_get':return false
       case 'clipboard_list':return []
       case 'drive_search':return [{accountId:'a1',name:'Sample document',url:'https://example.com',icon:'',modified:ago(100)}]
+      case 'voice_mic_status':return {available:true,name:'Sample Microphone',errorKind:null,message:'Microphone is ready.'}
+      case 'voice_models_list':return [
+        {id:'tiny_en',name:'Tiny (English, fastest)',filename:'ggml-tiny.en.bin',sizeBytes:77704715,sizeLabel:'78 MB',sha256:'921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f',recommended:true,description:'Fastest on laptop CPUs (~0.7s). Best for quick commands.',downloaded:true,verified:true,active:(settings.voiceModel??'tiny_en')==='tiny_en'},
+        {id:'base',name:'Base (multilingual)',filename:'ggml-base.bin',sizeBytes:147951465,sizeLabel:'148 MB',sha256:'60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe',recommended:false,description:'Balanced speed and multilingual accuracy.',downloaded:true,verified:true,active:settings.voiceModel==='base'},
+        {id:'small',name:'Small (multilingual, slow on CPU)',filename:'ggml-small.bin',sizeBytes:487601967,sizeLabel:'488 MB',sha256:'1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b',recommended:false,description:'Higher accuracy for accents, slower on laptop CPUs.',downloaded:true,verified:true,active:settings.voiceModel==='small'}
+      ]
+      case 'voice_check_prompts':return [
+        {prompt:'Open my tasks',expectedIntent:'LIST_TASKS'},
+        {prompt:'Show overdue tasks',expectedIntent:'SHOW_OVERDUE_TASKS'},
+        {prompt:'Show my calendar',expectedIntent:'SHOW_CALENDAR'},
+        {prompt:'Open my notes',expectedIntent:'OPEN_NOTES'},
+        {prompt:'Create a task to buy milk tomorrow',expectedIntent:'CREATE_TASK'},
+        {prompt:'Remind me to call home at 5 pm',expectedIntent:'CREATE_REMINDER'},
+        {prompt:'Find the task about the project outline',expectedIntent:'SEARCH_TASK'},
+        {prompt:'Mark send invoice as complete',expectedIntent:'COMPLETE_TASK'},
+        {prompt:'Create a note about packing list',expectedIntent:'CREATE_NOTE'},
+        {prompt:'Cancel that',expectedIntent:'CANCEL_ACTION'}
+      ]
+      case 'voice_resolve_text':{
+        const t=(a.text??'').toLowerCase()
+        if(t.includes('gmail')||t.includes('mail')||t.includes('inbox'))return {kind:'open_mail',intent:'OPEN_MAIL',intentLabel:'Open Mail',transcript:a.text,message:'Opening Gmail.',spoken:'Opening Gmail.',confirm:false,payload:{},candidates:[]}
+        if(t.includes('overdue'))return {kind:'show_overdue',intent:'SHOW_OVERDUE_TASKS',intentLabel:'Show overdue tasks',transcript:a.text,message:'You have 1 overdue task.',spoken:'You have 1 overdue task.',confirm:false,payload:{filter:'overdue'},candidates:[]}
+        if(t.includes('create')&&t.includes('task'))return {kind:'create_task',intent:'CREATE_TASK',intentLabel:'Create task',transcript:a.text,message:`Create task "${a.text}"?`,spoken:'Confirm to create task.',confirm:true,payload:{title:a.text,priority:'M',done:false},candidates:[]}
+        if(t.includes('calendar'))return {kind:'show_calendar',intent:'SHOW_CALENDAR',intentLabel:'Show calendar',transcript:a.text,message:'Opening your calendar.',spoken:'Opening your calendar.',confirm:false,payload:{},candidates:[]}
+        if(t.includes('note'))return {kind:'open_notes',intent:'OPEN_NOTES',intentLabel:'Open notes',transcript:a.text,message:'Opening your notes.',spoken:'Opening your notes.',confirm:false,payload:{},candidates:[]}
+        return {kind:'list_tasks',intent:'LIST_TASKS',intentLabel:'List tasks',transcript:a.text,message:'Opening your tasks.',spoken:'Opening your tasks.',confirm:false,payload:{},candidates:[]}
+      }
+      case 'voice_execute_confirmed':{
+        if(a.actionKind==='create_task'||a.actionKind==='create_reminder'){const it=add('task',a.payload);return {ok:true,message:`Task "${it.data.title}" created.`,spoken:'Task created.',undo:{kind:'delete_item',id:it.id},item:it}}
+        return {ok:true,message:'Done.',spoken:'Done.',undo:null,item:null}
+      }
+      case 'voice_start':return
+      case 'voice_stop_and_resolve':return {cancelled:false,transcript:'Show overdue tasks',action:{kind:'show_overdue',intent:'SHOW_OVERDUE_TASKS',intentLabel:'Show overdue tasks',transcript:'Show overdue tasks',message:'You have 1 overdue task.',spoken:'You have 1 overdue task.',confirm:false,payload:{filter:'overdue'},candidates:[]}}
+      case 'voice_stop_for_check':return (a.modelIds??['base']).map((m:string)=>({modelId:m,prompt:'Sample command',expectedIntent:'LIST_TASKS',transcript:'Sample command',detectedIntent:'LIST_TASKS',understood:true}))
+      case 'voice_cancel':return
+      case 'voice_speak':return
+      case 'voice_undo':return 'Undone.'
+      case 'voice_shortcut_set':settings={...settings,voiceShortcut:a.shortcut};return
+      case 'voice_ai_status':return {enabled:!!settings.voiceAiEnabled,running:false,ready:true,assets:[{id:'llama_runtime',name:'llama.cpp CPU runtime (Windows)',sizeLabel:'27.7 MB',sizeBytes:27739870,sha256:'',license:'MIT',installed:true},{id:'phi4_mini',name:'Phi-4-mini Instruct (Q4_K_M)',sizeLabel:'2.49 GB',sizeBytes:2491874688,sha256:'',license:'MIT',installed:true}]}
+      case 'voice_wake_status':return {enabled:!!settings.voiceAlwaysListen,listening:!!settings.voiceAlwaysListen,enrolled:true,sapiAvailable:true,engine:'windows_sapi',sampleCount:0,wakePhrase:settings.voiceWakePhrase??'Hey Hub',error:null}
+      case 'voice_wake_set_enabled':settings={...settings,voiceAlwaysListen:a.on};return {enabled:a.on,listening:a.on,enrolled:true,sapiAvailable:true,engine:'windows_sapi',sampleCount:0,wakePhrase:settings.voiceWakePhrase??'Hey Hub',error:null}
       case 'sync_status_':return
       default:return null
     }

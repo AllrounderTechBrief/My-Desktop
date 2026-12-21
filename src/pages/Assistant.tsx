@@ -1,0 +1,242 @@
+import {useEffect,useRef,useState} from 'react'
+import {Sparkles,Mic,Send,Volume2,VolumeX,Radio,Settings as Gear,Loader2,Undo2,ExternalLink,ArrowRight,Mail,CheckSquare,CalendarDays,Timer,Sun} from 'lucide-react'
+import {useApp,type Page} from '../lib/store'
+import {api,listen,errMsg,type VoiceAction,type AiStatus,type WakeStatus,type AiTurn} from '../lib/api'
+import {focus} from '../lib/hooks'
+import {cn} from '../lib/util'
+
+export interface ChatMsg{
+  id:string
+  role:'user'|'assistant'
+  text:string
+  action?:VoiceAction
+  undo?:any
+}
+
+const SUGGESTIONS=[
+  {label:'Open Gmail',q:'Open Gmail',icon:Mail},
+  {label:"What's on my day?",q:"What's on my day?",icon:Sun},
+  {label:'Overdue tasks',q:'Show overdue tasks',icon:CheckSquare},
+  {label:'Check latest emails',q:'Check my latest emails',icon:Mail},
+  {label:'Open Calendar',q:'Show my calendar',icon:CalendarDays},
+  {label:'Start 25m Focus',q:'Start focus timer',icon:Timer},
+]
+
+export function AssistantPage(){
+  const {settings,set,go,goSettings,setEditTask,reload,run,toast}=useApp()
+  const [msgs,setMsgs]=useState<ChatMsg[]>(()=>{
+    try{const s=sessionStorage.getItem('mdh_chat');return s?JSON.parse(s):[]}catch{return[]}
+  })
+  const [input,setInput]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [listening,setListening]=useState(false)
+  const [level,setLevel]=useState(0)
+  const [ai,setAi]=useState<AiStatus|null>(null)
+  const [wake,setWake]=useState<WakeStatus|null>(null)
+  const listRef=useRef<HTMLDivElement>(null)
+  const msgsRef=useRef(msgs)
+  msgsRef.current=msgs
+
+  useEffect(()=>{
+    try{sessionStorage.setItem('mdh_chat',JSON.stringify(msgs.slice(-30)))}catch{}
+    listRef.current?.scrollTo({top:listRef.current.scrollHeight,behavior:'smooth'})
+  },[msgs])
+
+  const loadMeta=()=>{
+    api.voiceAiStatus().then(setAi).catch(()=>{})
+    api.voiceWakeStatus().then(setWake).catch(()=>{})
+  }
+  useEffect(()=>{loadMeta()},[])
+
+  const speak=(t:string)=>{if(settings.voiceSpeak!==false&&t)api.voiceSpeak(t).catch(()=>{})}
+
+  const runAction=async(a:VoiceAction)=>{
+    let undo:any=null
+    if(a.kind==='open_mail')go('mail')
+    else if(a.kind==='open_home')go('home')
+    else if(a.kind==='open_files')go('files')
+    else if(a.kind==='open_wallpapers')go('wallpapers')
+    else if(a.kind==='open_focus')go('focus')
+    else if(a.kind==='open_settings')go('settings')
+    else if(a.kind==='open_notes')go('notes')
+    else if(a.kind==='list_tasks'||a.kind==='show_overdue')go('tasks')
+    else if(a.kind==='show_calendar'||a.kind==='find_event')go('calendar')
+    else if(a.kind==='open_task'){go('tasks');if(a.payload?.id)setEditTask(a.payload.id)}
+    else if(a.kind==='start_focus'){focus.start();go('focus')}
+    else if(a.kind==='open_desktop'&&a.payload?.target){await api.voiceExecuteAction(a.kind,a.payload)}
+    else if(a.kind==='open_target'&&a.payload?.target){await run(api.open(a.payload.target))}
+    else if(a.kind==='ai_turn'){
+      const t=a.payload as AiTurn
+      if(t?.openTargets?.length){for(const tg of t.openTargets)await run(api.open(tg))}
+      if(t?.startFocusMins){focus.start();go('focus')}
+      else if(t?.navigatePage)go(t.navigatePage as Page)
+      if(t?.steps?.some(s=>s.op==='create_task'||s.op==='complete_task'))reload('task')
+      if(t?.steps?.some(s=>s.op==='create_note'))reload('note')
+      const firstUndo=t?.steps?.find(s=>s.undo)?.undo
+      if(firstUndo)undo=firstUndo
+    }
+    if(!a.confirm&&a.kind!=='choose')speak(a.spoken)
+    return undo
+  }
+
+  const sendText=async(rawText:string)=>{
+    const text=rawText.trim()
+    if(!text||busy)return
+    setInput('')
+    const userMsg:ChatMsg={id:String(Date.now())+'u',role:'user',text}
+    setMsgs(m=>[...m,userMsg])
+    setBusy(true)
+    try{
+      const hist=msgsRef.current.slice(-6).map(m=>({role:m.role,content:m.text}))
+      const a=await api.voiceResolveText(text,hist)
+      const undo=await runAction(a)
+      setMsgs(m=>[...m,{id:String(Date.now())+'a',role:'assistant',text:a.message,action:a,undo}])
+    }catch(e){
+      const msg=errMsg(e)
+      setMsgs(m=>[...m,{id:String(Date.now())+'e',role:'assistant',text:msg}])
+    }
+    setBusy(false)
+  }
+
+  const finishVadCapture=async()=>{
+    setListening(false);setLevel(0);setBusy(true)
+    try{
+      const hist=msgsRef.current.slice(-6).map(m=>({role:m.role,content:m.text}))
+      const res=await api.voiceStopAndResolve(false,hist)
+      if(!res.cancelled&&res.transcript){
+        const userMsg:ChatMsg={id:String(Date.now())+'u',role:'user',text:res.transcript}
+        if(res.action){
+          const undo=await runAction(res.action)
+          setMsgs(m=>[...m,userMsg,{id:String(Date.now())+'a',role:'assistant',text:res.action!.message,action:res.action,undo}])
+        }else{
+          setMsgs(m=>[...m,userMsg])
+        }
+      }
+    }catch(e){toast(errMsg(e),'err')}
+    setBusy(false)
+  }
+  const finishVadRef=useRef(finishVadCapture)
+  finishVadRef.current=finishVadCapture
+
+  useEffect(()=>{
+    const o1=listen('voice-level',e=>{if(typeof e?.level==='number')setLevel(e.level)})
+    const o2=listen('voice-vad-ready',()=>{finishVadRef.current()})
+    const o3=listen('voice-wake-result',e=>{
+      if(e?.transcript&&e?.action){
+        setMsgs(m=>[...m,{id:String(Date.now())+'wu',role:'user',text:e.transcript},{id:String(Date.now())+'wa',role:'assistant',text:e.action.message,action:e.action}])
+      }
+    })
+    return()=>{o1();o2();o3()}
+  },[])
+
+  const toggleMic=async()=>{
+    if(listening){
+      await finishVadCapture()
+      return
+    }
+    try{
+      await api.voiceStartVad()
+      setListening(true)
+    }catch(e){toast(errMsg(e),'err')}
+  }
+
+  const confirmMsgAction=async(msgId:string,a:VoiceAction)=>{
+    try{
+      const r=await api.voiceExecuteConfirmed(a.kind,a.payload)
+      speak(r.spoken)
+      if(a.kind==='create_note')reload('note')
+      else reload('task')
+      setMsgs(m=>m.map(x=>x.id===msgId?{...x,text:r.message,undo:r.undo,action:{...a,confirm:false,message:r.message}}:x))
+    }catch(e){toast(errMsg(e),'err')}
+  }
+
+  const doUndo=async(msgId:string,undo:any)=>{
+    try{
+      const res=await api.voiceUndo(undo)
+      toast(res,'ok');reload('task');reload('note')
+      setMsgs(m=>m.map(x=>x.id===msgId?{...x,undo:null,text:x.text+' (Undone)'}:x))
+    }catch(e){toast(errMsg(e),'err')}
+  }
+
+  const toggleAlways=async()=>{
+    const next=!wake?.enabled
+    const r=await run(api.voiceWakeSetEnabled(next),next?'Always listening started ("Hey Hub")':'Always listening stopped')
+    if(r){setWake(r);set('voiceAlwaysListen',next)}
+  }
+
+  const speaking=settings.voiceSpeak!==false
+
+  return <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 pb-4 max-[1100px]:px-4">
+    <div className="glass flex flex-none flex-wrap items-center gap-2.5 px-4 py-2.5 text-[13px]">
+      <Sparkles size={18} className="text-indigo-400"/>
+      <span className="font-semibold">Desktop Assistant</span>
+      <button className={cn('chip cursor-pointer',wake?.listening?'!border-emerald-500/60 !bg-emerald-500/20 text-emerald-300':'')} onClick={toggleAlways}>
+        <Radio size={13} className={wake?.listening?'animate-pulse text-emerald-400':''}/>
+        {wake?.listening?`Listening for "${wake.wakePhrase}"`:'Always listen: Off'}
+      </button>
+      <span className={cn('chip',ai?.ready&&ai?.enabled?'text-indigo-300':'t3')}>
+         {ai?.ollamaAvailable&&ai?.enabled?`Ollama: ${ai.ollamaModel||'connected'}`:ai?.ready&&ai?.enabled?(ai.running?'Bundled AI: Active':'Bundled AI: Ready'):'Fast Commands Mode'}
+      </span>
+      <div className="ml-auto flex items-center gap-1.5">
+        <button className="ib" aria-label={speaking?'Mute voice':'Enable voice'} onClick={()=>set('voiceSpeak',!speaking)}>{speaking?<Volume2 size={16}/>:<VolumeX size={16}/>}</button>
+        <button className="btn !py-1 text-[12.5px]" onClick={()=>goSettings('voice')}><Gear size={14}/>Voice & AI setup</button>
+      </div>
+    </div>
+
+    <div ref={listRef} className="glass scroll flex min-h-0 flex-1 flex-col gap-3 p-4">
+      {msgs.length===0&&<div className="m-auto max-w-[560px] text-center">
+        <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-lg"><Sparkles size={24}/></div>
+        <h2 className="m-0 text-[20px] font-semibold">How can I help on your desktop?</h2>
+        <p className="t2 mt-1 mb-4 text-[13.5px]">Type below, click the mic and speak naturally, or say <b>“Hey Hub, open Gmail”</b> hands-free when Always Listen is on.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {SUGGESTIONS.map(s=><button key={s.q} className="row border text-left" style={{borderColor:'var(--bd)',background:'var(--card2)'}} onClick={()=>sendText(s.q)}>
+            <s.icon size={15} className="flex-none text-blue-400"/>
+            <span className="flex-1 truncate text-[13px] font-medium">{s.label}</span>
+            <ArrowRight size={13} className="t3"/>
+          </button>)}
+        </div>
+      </div>}
+
+      {msgs.map(m=><div key={m.id} className={cn('flex flex-col gap-1.5',m.role==='user'?'items-end':'items-start')}>
+        <div className={cn('max-w-[82%] rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed',m.role==='user'?'bg-blue-600 text-white':'')} style={m.role==='assistant'?{background:'var(--card2)',border:'1px solid var(--bd)'}:undefined}>
+          {m.text}
+        </div>
+        {m.action?.kind==='ai_turn'&&(m.action.payload as AiTurn)?.steps?.length>0&&<div className="flex flex-wrap gap-1.5">
+          {(m.action.payload as AiTurn).steps.map((st,i)=><button key={i} className="chip hover:bg-[var(--card3)]" onClick={()=>{if(st.page)go(st.page as Page);else if(st.target)run(api.open(st.target))}}>
+            <span>✓ {st.label}</span>
+            {st.page&&<ArrowRight size={12}/>}
+          </button>)}
+        </div>}
+        {m.action?.candidates&&m.action.candidates.length>0&&<div className="flex w-full max-w-[82%] flex-col gap-1">
+          {m.action.candidates.map((c,i)=><button key={c.id+i} className="row border text-left text-[13px]" style={{borderColor:'var(--bd)',background:'var(--card2)'}} onClick={()=>{
+            if(c.kind==='mail'){const [aid,tid]=c.id.split(':');if(aid&&tid)run(api.mailOpen(aid,tid))}
+            else if(c.kind==='task'){go('tasks');setEditTask(c.id)}
+            else if(c.kind==='shortcut'&&c.target&&window.confirm(`Create a desktop shortcut to ${c.title}?`)){run(api.voiceExecuteConfirmed('create_shortcut',{target:c.target,label:c.title}))}
+            else if(c.target){run(api.open(c.target))}
+          }}>
+            <span className="min-w-0 flex-1"><div className="truncate font-medium">{c.title}</div>{c.subtitle&&<div className="t3 truncate text-[12px]">{c.subtitle}</div>}</span>
+            <ExternalLink size={13} className="t3"/>
+          </button>)}
+        </div>}
+        {m.action?.confirm&&<div className="flex gap-2">
+          <button className="btn btn-p !py-1 text-[12.5px]" onClick={()=>confirmMsgAction(m.id,m.action!)}>Confirm</button>
+        </div>}
+        {m.undo&&<button className="btn !py-1 text-[12px]" onClick={()=>doUndo(m.id,m.undo)}><Undo2 size={13}/>Undo</button>}
+      </div>)}
+
+      {busy&&<div className="flex items-center gap-2 text-[13px] t2"><Loader2 size={15} className="animate-spin"/>Thinking & running…</div>}
+    </div>
+
+    <form className="glass flex flex-none items-center gap-2 p-2.5" onSubmit={e=>{e.preventDefault();sendText(input)}}>
+      <button type="button" className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl border-0 text-white transition',listening?'bg-red-500 animate-pulse':'bg-blue-600 hover:bg-blue-500')} aria-label={listening?'Stop listening':'Click to speak'} title={listening?'Listening… click to stop (or just pause)':'Click to speak (auto-stops when you finish)'} onClick={toggleMic}>
+        <Mic size={18}/>
+      </button>
+      {listening?<div className="flex flex-1 items-center gap-3 px-2">
+        <span className="text-[13px] font-medium text-red-400">Listening… speak naturally</span>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/20"><div className="h-full bg-red-500 transition-[width] duration-75" style={{width:`${Math.max(8,Math.round(level*100))}%`}}/></div>
+      </div>:
+      <input className="w-full border-0 bg-transparent px-2 text-[14px] outline-none" placeholder='Ask anything or give a command (e.g. "Open Gmail", "What is on my day?")…' value={input} onChange={e=>setInput(e.target.value)}/>}
+      <button className="btn btn-p" type="submit" disabled={busy||!input.trim()}><Send size={15}/>Send</button>
+    </form>
+  </div>
+}

@@ -83,6 +83,14 @@ Each phase: implement → `npm run build` + `cargo test` pass → update PROGRES
 ### Phase 5 — Extras (each toggleable, off by default except Weather)
 Weather (Open-Meteo, city setting) · Focus timer (Pomodoro + toast) · Google Drive search/open · Recent files (Windows Recent folder) · Clipboard history (text only, local, clearable) · Bookmarks · Settings for privacy, refresh interval, notifications · Backup/restore SQLite to a file.
 
+### v1.4 — Offline voice command assistant
+- Native Rust mic capture (`cpal`, 16 kHz mono) with plain error messages and link to Windows microphone privacy settings (`ms-settings:privacy-microphone`).
+- Hold-to-talk global shortcut (`Ctrl+Shift+Space`, changeable in Settings) + bottom dock microphone button.
+- Local CPU-only `whisper-rs` (`whisper.cpp`, MIT). On-demand download of `ggml-base.bin` (default, 148 MB) and `ggml-small.bin` (optional, 488 MB) with pinned SHA-256 verification before loading.
+- 16 deterministic intents (`OPEN_TASK`, `SEARCH_TASK`, `LIST_TASKS`, `SHOW_OVERDUE_TASKS`, `CREATE_TASK`, `COMPLETE_TASK`, `SNOOZE_TASK`, `OPEN_WEBSITE`, `OPEN_FOLDER`, `OPEN_APPLICATION`, `SHOW_CALENDAR`, `FIND_CALENDAR_EVENT`, `CREATE_REMINDER`, `OPEN_NOTES`, `CREATE_NOTE`, `CANCEL_ACTION`) with FTS5 + fuzzy matching, ambiguity choice ("one", "two", "three"), confirmation + Undo for changes, and safety blocks against destructive actions and arbitrary URLs.
+- Optional Windows built-in speech replies (`System.Speech`). "Check my voice" screen (10 shown commands) scores each downloaded model and recommends one.
+- Wake word deferred (do not bundle non-commercial pretrained openWakeWord models). No phone intents in 1.4.
+
 ## 4. What the owner must provide
 Nothing in GitHub Secrets. Google and optional Supabase details are typed into the app (docs/SETUP-GOOGLE.md, docs/SETUP-SUPABASE.md).
 Once: repo Settings > Pages > Source = GitHub Actions.

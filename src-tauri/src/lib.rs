@@ -1,5 +1,6 @@
 mod cal;
 mod core;
+mod desktop;
 mod desk;
 mod extras;
 mod gcal;
@@ -9,6 +10,11 @@ mod ics;
 mod items;
 mod msgraph;
 mod supa;
+mod voice;
+mod voice_ai;
+mod voice_intent;
+mod voice_models;
+mod voice_wake;
 mod wp;
 #[cfg(test)]
 mod testutil;
@@ -23,6 +29,31 @@ use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 
 type S<'a> = State<'a, Arc<Core>>;
+type VS<'a> = State<'a, Arc<voice::VoiceState>>;
+type AS<'a> = State<'a, Arc<voice_ai::AssistantState>>;
+type WS<'a> = State<'a, Arc<voice_wake::WakeState>>;
+
+const DEFAULT_VOICE_SHORTCUT: &str = "Ctrl+Shift+Space";
+
+fn register_voice_shortcut(app: &AppHandle, shortcut: &str) -> R<()> {
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+    let gs = app.global_shortcut();
+    let _ = gs.unregister_all();
+    let sc_str = if shortcut.trim().is_empty() { DEFAULT_VOICE_SHORTCUT } else { shortcut.trim() };
+    let sc: Shortcut = sc_str
+        .parse()
+        .map_err(|_| AppErr::from(format!("Could not understand shortcut \"{sc_str}\". Try e.g. Ctrl+Shift+Space.")))?;
+    gs.on_shortcut(sc, |app, _sc, event| match event.state() {
+        ShortcutState::Pressed => {
+            let _ = app.emit("voice-hotkey", json!({"state": "pressed"}));
+        }
+        ShortcutState::Released => {
+            let _ = app.emit("voice-hotkey", json!({"state": "released"}));
+        }
+    })
+    .map_err(|e| AppErr::from(format!("Could not register shortcut \"{sc_str}\": {e}")))?;
+    Ok(())
+}
 
 fn res_dir(app: &AppHandle) -> PathBuf {
     app.path().resource_dir().unwrap_or_default()
@@ -320,6 +351,304 @@ async fn restore_from(s: S<'_>, path: String) -> R<()> {
     items::restore_from(&s, &path)
 }
 
+// ---------- voice ----------
+#[tauri::command]
+async fn voice_mic_status() -> R<voice::MicStatus> {
+    Ok(voice::mic_status())
+}
+#[tauri::command]
+async fn voice_open_mic_settings() -> R<()> {
+    voice::open_mic_settings()
+}
+#[tauri::command]
+async fn voice_models_list(s: S<'_>) -> R<Vec<voice_models::ModelInfo>> {
+    Ok(voice_models::list(&s))
+}
+#[tauri::command]
+async fn voice_model_download(app: AppHandle, s: S<'_>, id: String) -> R<()> {
+    let app_p = app.clone();
+    let id_p = id.clone();
+    voice_models::download(&s, &id, move |got, total| {
+        let _ = app_p.emit("voice-download-progress", json!({"id": id_p, "got": got, "total": total}));
+    })
+    .await?;
+    let _ = app.emit("voice-download-progress", json!({"id": id, "got": 1, "total": 1, "done": true}));
+    Ok(())
+}
+#[tauri::command]
+async fn voice_model_delete(s: S<'_>, vs: VS<'_>, id: String) -> R<()> {
+    voice::unload_model(&vs);
+    voice_models::delete(&s, &id)
+}
+#[tauri::command]
+async fn voice_start(s: S<'_>, vs: VS<'_>) -> R<()> {
+    voice::start_recording(&vs, s.inner().clone())
+}
+#[tauri::command]
+async fn voice_start_vad(s: S<'_>, vs: VS<'_>) -> R<()> {
+    voice::start_recording_vad(&vs, s.inner().clone())
+}
+#[tauri::command]
+async fn voice_stop_and_resolve(app: AppHandle, s: S<'_>, vs: VS<'_>, ast: AS<'_>, choosing: Option<bool>, history: Option<Vec<Value>>) -> R<Value> {
+    let audio = voice::stop_and_capture(&vs)?;
+    if voice::is_cancelled(&vs) {
+        return Ok(json!({"cancelled": true, "transcript": ""}));
+    }
+    let model_id = voice_models::resolve_active_id(&s)?;
+    let lang = s.setting_str("voiceLanguage").unwrap_or_else(|| "en".into());
+    let core_c = s.inner().clone();
+    let vs_c = vs.inner().clone();
+    let _ = app.emit("voice-state", json!({"stage": "transcribing"}));
+    let transcript = tauri::async_runtime::spawn_blocking(move || {
+        voice::transcribe_with_model(&vs_c, &core_c, &model_id, &lang, &audio)
+    })
+    .await
+    .map_err(|e| AppErr::from(e.to_string()))??;
+    if voice::is_cancelled(&vs) {
+        return Ok(json!({"cancelled": true, "transcript": ""}));
+    }
+    if choosing.unwrap_or(false) {
+        if let Some(idx) = voice_intent::parse_choice(&transcript) {
+            return Ok(json!({"cancelled": false, "transcript": transcript, "choice": idx}));
+        }
+        if let Some(cmd) = voice_intent::parse_intent(&transcript) {
+            if cmd.intent == voice_intent::Intent::CancelAction {
+                return Ok(json!({"cancelled": true, "transcript": transcript}));
+            }
+        }
+    }
+    let mut action = voice_intent::resolve_command(&s, &transcript)?;
+    if action.kind == "none" && !transcript.is_empty() && voice_ai::enabled(&s) {
+        let hist = history.unwrap_or_default();
+        match voice_ai::run_assistant_turn(&s, &ast, &transcript, &hist).await {
+            Ok(turn) => {
+                action = voice_intent::VoiceAction {
+                    kind: "ai_turn".into(),
+                    intent: "AI_CHAT".into(),
+                    intent_label: "Assistant".into(),
+                    transcript: transcript.clone(),
+                    message: turn.reply.clone(),
+                    spoken: turn.reply.clone(),
+                    confirm: false,
+                    payload: serde_json::to_value(&turn).unwrap_or(json!({})),
+                    candidates: vec![],
+                };
+            }
+            Err(e) => {
+                action.message = format!("Assistant error: {}", e.msg);
+            }
+        }
+    }
+    Ok(json!({"cancelled": false, "transcript": transcript, "action": action}))
+}
+#[tauri::command]
+async fn voice_stop_for_check(s: S<'_>, vs: VS<'_>, prompt_index: usize, model_ids: Vec<String>) -> R<Vec<voice::CheckResult>> {
+    let _audio = voice::stop_and_capture(&vs)?;
+    let core_c = s.inner().clone();
+    let vs_c = vs.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        voice::check_last_audio(&vs_c, &core_c, prompt_index, &model_ids)
+    })
+    .await
+    .map_err(|e| AppErr::from(e.to_string()))?
+}
+#[tauri::command]
+async fn voice_resolve_text(s: S<'_>, ast: AS<'_>, text: String, history: Option<Vec<Value>>) -> R<voice_intent::VoiceAction> {
+    let mut action = voice_intent::resolve_command(&s, &text)?;
+    if action.kind == "none" && !text.trim().is_empty() && voice_ai::enabled(&s) {
+        let hist = history.unwrap_or_default();
+        match voice_ai::run_assistant_turn(&s, &ast, &text, &hist).await {
+            Ok(turn) => {
+                action = voice_intent::VoiceAction {
+                    kind: "ai_turn".into(),
+                    intent: "AI_CHAT".into(),
+                    intent_label: "Assistant".into(),
+                    transcript: text,
+                    message: turn.reply.clone(),
+                    spoken: turn.reply.clone(),
+                    confirm: false,
+                    payload: serde_json::to_value(&turn).unwrap_or(json!({})),
+                    candidates: vec![],
+                };
+            }
+            Err(e) => {
+                action.message = format!("{} (Assistant error: {})", action.message, e.msg);
+            }
+        }
+    }
+    Ok(action)
+}
+#[tauri::command]
+async fn voice_execute_confirmed(s: S<'_>, action_kind: String, payload: Value) -> R<Value> {
+    voice::execute_confirmed(&s, &action_kind, &payload)
+}
+#[tauri::command]
+async fn voice_execute_action(s: S<'_>, action_kind: String, payload: Value) -> R<Value> {
+    voice::execute_action(&s, &action_kind, &payload)
+}
+#[tauri::command]
+async fn voice_undo(s: S<'_>, undo: Value) -> R<String> {
+    voice::undo_action(&s, &undo)
+}
+#[tauri::command]
+async fn voice_cancel(vs: VS<'_>) -> R<()> {
+    voice::cancel(&vs);
+    Ok(())
+}
+#[tauri::command]
+async fn voice_speak(s: S<'_>, text: String) -> R<()> {
+    if s.setting("voiceSpeak").and_then(|v| v.as_bool()).unwrap_or(true) {
+        voice::speak(&text);
+    }
+    Ok(())
+}
+#[tauri::command]
+async fn voice_check_prompts() -> R<Vec<Value>> {
+    Ok(voice_intent::CHECK_PROMPTS
+        .iter()
+        .map(|(p, i)| json!({"prompt": p, "expectedIntent": i}))
+        .collect())
+}
+#[tauri::command]
+async fn voice_shortcut_set(app: AppHandle, s: S<'_>, shortcut: String) -> R<()> {
+    register_voice_shortcut(&app, &shortcut)?;
+    s.set_setting("voiceShortcut", &json!(shortcut.trim()))?;
+    Ok(())
+}
+
+// ---------- local AI (Phi-4-mini + llama.cpp) & wake word (Windows SAPI + rustpotter) ----------
+fn start_wake_loop(app: &AppHandle, core: &Arc<Core>, vs: &Arc<voice::VoiceState>, ast: &Arc<voice_ai::AssistantState>, ws: &Arc<voice_wake::WakeState>) -> R<()> {
+    let app_c = app.clone();
+    let core_c = core.clone();
+    let vs_c = vs.clone();
+    let ast_c = ast.clone();
+    voice_wake::start_listening(core.clone(), ws, move |audio| {
+        let app_i = app_c.clone();
+        let core_i = core_c.clone();
+        let vs_i = vs_c.clone();
+        let ast_i = ast_c.clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = app_i.emit("voice-state", json!({"stage": "transcribing"}));
+            let model_id = match voice_models::resolve_active_id(&core_i) {
+                Ok(id) => id,
+                Err(e) => {
+                    let _ = app_i.emit("voice-wake-error", json!({"message": e.msg}));
+                    return;
+                }
+            };
+            let lang = core_i.setting_str("voiceLanguage").unwrap_or_else(|| "en".into());
+            let c2 = core_i.clone();
+            let v2 = vs_i.clone();
+            let res = tauri::async_runtime::spawn_blocking(move || {
+                voice::transcribe_with_model(&v2, &c2, &model_id, &lang, &audio)
+            })
+            .await;
+            let transcript = match res {
+                Ok(Ok(t)) => t,
+                Ok(Err(e)) => {
+                    let _ = app_i.emit("voice-wake-error", json!({"message": e.msg}));
+                    return;
+                }
+                Err(e) => {
+                    let _ = app_i.emit("voice-wake-error", json!({"message": e.to_string()}));
+                    return;
+                }
+            };
+            if transcript.is_empty() {
+                let _ = app_i.emit("voice-wake-idle", json!({}));
+                return;
+            }
+            if let Ok(mut action) = voice_intent::resolve_command(&core_i, &transcript) {
+                if action.kind == "none" && voice_ai::enabled(&core_i) {
+                    match voice_ai::run_assistant_turn(&core_i, &ast_i, &transcript, &[]).await {
+                        Ok(turn) => {
+                            action = voice_intent::VoiceAction {
+                                kind: "ai_turn".into(),
+                                intent: "AI_CHAT".into(),
+                                intent_label: "Assistant".into(),
+                                transcript: transcript.clone(),
+                                message: turn.reply.clone(),
+                                spoken: turn.reply.clone(),
+                                confirm: false,
+                                payload: serde_json::to_value(&turn).unwrap_or(json!({})),
+                                candidates: vec![],
+                            };
+                        }
+                        Err(e) => {
+                            let _ = app_i.emit("voice-wake-error", json!({"message": e.msg}));
+                        }
+                    }
+                }
+                let _ = app_i.emit("voice-wake-result", json!({"transcript": transcript, "action": action}));
+            }
+        });
+    })
+}
+
+#[tauri::command]
+async fn voice_ai_status(s: S<'_>, ast: AS<'_>) -> R<voice_ai::AiStatus> {
+    Ok(voice_ai::status_async(&s, &ast).await)
+}
+#[tauri::command]
+async fn voice_ai_download(app: AppHandle, s: S<'_>, id: String) -> R<()> {
+    let app_p = app.clone();
+    let id_p = id.clone();
+    voice_ai::download_asset(&s, &id, move |got, total| {
+        let _ = app_p.emit("voice-ai-download", json!({"id": id_p, "got": got, "total": total}));
+    })
+    .await?;
+    let _ = app.emit("voice-ai-download", json!({"id": id, "got": 1, "total": 1, "done": true}));
+    Ok(())
+}
+#[tauri::command]
+async fn voice_ai_delete(s: S<'_>, ast: AS<'_>, id: String) -> R<()> {
+    voice_ai::delete_asset(&s, &ast, &id)
+}
+#[tauri::command]
+async fn voice_ai_stop(ast: AS<'_>) -> R<()> {
+    voice_ai::stop_server(&ast);
+    Ok(())
+}
+#[tauri::command]
+async fn voice_ai_warm(s: S<'_>, ast: AS<'_>) -> R<()> {
+    let st = voice_ai::status_async(&s, &ast).await;
+    if st.enabled && st.provider != "ollama" && st.ready {
+        let _ = voice_ai::ensure_server(&s, &ast).await?;
+    }
+    Ok(())
+}
+#[tauri::command]
+async fn voice_wake_status(s: S<'_>, ws: WS<'_>) -> R<voice_wake::WakeStatus> {
+    Ok(voice_wake::status(&s, &ws))
+}
+#[tauri::command]
+async fn voice_wake_sample_stop(vs: VS<'_>, ws: WS<'_>) -> R<usize> {
+    let audio = voice::stop_and_capture(&vs)?;
+    voice_wake::add_enrollment_sample(&ws, audio)
+}
+#[tauri::command]
+async fn voice_wake_finish(s: S<'_>, ws: WS<'_>, phrase: String) -> R<()> {
+    voice_wake::build_wakeword_from_samples(&s, &ws, &phrase)?;
+    s.set_setting("voiceWakePhrase", &json!(phrase.trim()))?;
+    Ok(())
+}
+#[tauri::command]
+async fn voice_wake_clear(s: S<'_>, ws: WS<'_>) -> R<()> {
+    s.set_setting("voiceAlwaysListen", &json!(false))?;
+    voice_wake::clear_enrollment(&s, &ws)
+}
+#[tauri::command]
+async fn voice_wake_set_enabled(app: AppHandle, s: S<'_>, vs: VS<'_>, ast: AS<'_>, ws: WS<'_>, on: bool) -> R<voice_wake::WakeStatus> {
+    if on {
+        start_wake_loop(&app, s.inner(), vs.inner(), ast.inner(), ws.inner())?;
+        s.set_setting("voiceAlwaysListen", &json!(true))?;
+    } else {
+        voice_wake::stop_listening(&ws);
+        s.set_setting("voiceAlwaysListen", &json!(false))?;
+    }
+    Ok(voice_wake::status(&s, &ws))
+}
+
 // ---------- background loops ----------
 fn start_loops(c: Arc<Core>, app: AppHandle) {
     let a = c.clone();
@@ -433,6 +762,7 @@ pub fn run() {
     b.plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
         .setup(|app| {
             let dir = match std::env::var("WORKDESK_DATA_DIR") {
@@ -456,7 +786,31 @@ pub fn run() {
                 allow_dir(app.handle(), &f);
             }
             supa::idle_status(&core);
+            let vs = Arc::new(voice::VoiceState::default());
+            let ast = Arc::new(voice_ai::AssistantState::default());
+            let ws = Arc::new(voice_wake::WakeState::default());
             app.manage(core.clone());
+            app.manage(vs.clone());
+            app.manage(ast.clone());
+            app.manage(ws.clone());
+            let sc = core.setting_str("voiceShortcut").unwrap_or_else(|| DEFAULT_VOICE_SHORTCUT.into());
+            if let Err(e) = register_voice_shortcut(app.handle(), &sc) {
+                eprintln!("voice shortcut: {}", e.msg);
+            }
+            if core.setting("voiceAlwaysListen").and_then(|v| v.as_bool()).unwrap_or(false) {
+                if let Err(e) = start_wake_loop(app.handle(), &core, &vs, &ast, &ws) {
+                    eprintln!("always listen: {}", e.msg);
+                }
+            }
+            if core.setting("voiceAiEnabled").and_then(|v| v.as_bool()).unwrap_or(false) {
+                let c_warm = core.clone();
+                let a_warm = ast.clone();
+                tauri::async_runtime::spawn(async move {
+                    if voice_ai::status(&c_warm, &a_warm).ready {
+                        let _ = voice_ai::ensure_server(&c_warm, &a_warm).await;
+                    }
+                });
+            }
             build_tray(app.handle())?;
             if desk::is_on(&core) {
                 if let Err(e) = desk::apply(app.handle(), true) {
@@ -503,7 +857,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
-            sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, site_check, city_search, clipboard_list, clipboard_clear, backup_to, restore_from
+            sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
+            voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,
+            voice_ai_status, voice_ai_download, voice_ai_delete, voice_ai_stop, voice_ai_warm, voice_wake_status, voice_wake_sample_stop, voice_wake_finish, voice_wake_clear, voice_wake_set_enabled
         ])
         .run(tauri::generate_context!())
         .expect("error while running My Desktop Hub");

@@ -1,11 +1,12 @@
 # Progress
-- `site/downloads/`: unlisted page (noindex) with live GitHub download counts of all apps; app list is `APPS` in the page.
-- 1.4: "My websites" box and Websites page with a tab per site (page shows only when the list is not empty; `widgets/Sites.tsx`, `pages/Sites.tsx`, `site_check`): list kept in setting `sites`, checked every 5 min while the box is open.
-- 1.3: renamed to My Desktop Hub (installer replaces "My WorkDesk", same data folder `com.workdesk.desktop`, exe and keyring names unchanged). Unified calendar: `cal.rs`, `gcal.rs`, `msgraph.rs`, `ics.rs`.
+- 1.6 (typed + voice, no AI): Start-menu installed-app lookup (asks when several match), "recent downloads / recent documents", "analyse / how big is <folder>" (size, counts, top 5 files and subfolders; bounded 400k entries / 20 s; no link following), "create a desktop shortcut to <app/site/file/folder>" (confirm, never overwrites, Undo removes only that shortcut). `desktop.rs`, `voice_intent.rs`, `voice.rs`, `Assistant.tsx`. 91 Rust tests pass.
+- Next: P2 AI adapter (Groq first, OpenRouter fallback; key in Credential Manager; model may only pick registered tools; local commands never wait on it). Remove slow local LLM from default path.
+- 1.5: Always-listening wake word (`voice_wake.rs` using `rustpotter` Apache-2.0, 3-sample enrollment, VAD end-of-speech), optional offline conversational AI (`voice_ai.rs` using MIT `Phi-4-mini-instruct` + `llama.cpp` CPU runtime, SHA-256 pinned), and built-in page voice commands (`OPEN_MAIL` for "open Gmail", `OPEN_HOME`, `OPEN_FILES`, `OPEN_WALLPAPERS`, `OPEN_FOCUS`, `OPEN_SETTINGS`).
+- 1.4: Offline voice command assistant (`voice.rs`, `voice_intent.rs`, `voice_models.rs`). Hold `Ctrl+Shift+Space` or bottom-dock mic button; Rust `cpal` 16 kHz mono capture, CPU-only `whisper-rs` (MIT) with SHA-256 pinned `base` / `small` models, SQLite FTS5, confirmation + Undo, optional Windows `System.Speech` replies, and "Check my voice" (10 commands).
+- Phone intents (`CALL_CONTACT`, `TEXT_CONTACT`, `WHATSAPP_CONTACT`) intentionally omitted in 1.4 until Contacts arrives in 1.5.
+- Accent note: installed Windows TTS voices checked locally are `en-US` (David, Zira) and `en-GB` (Hazel). Irish (`en-IE`) and Indian (`en-IN`) voices are not installed; accuracy with real accents has not been measured until the owner runs "Check my voice".
+- Wake word: not bundled (disabled by default; no non-commercial openWakeWord models included). Store note: future Store package requires `microphone` capability.
+- 1.3: renamed to My Desktop Hub (same data folder `com.workdesk.desktop`). Unified calendar: `cal.rs`, `gcal.rs`, `msgraph.rs`, `ics.rs`.
 - Website `site/` (index, guide), browser demo (`VITE_MOCK` + `VITE_DEMO` build at /demo/), phone app at /app/. Domain: mydesktophub.thestreamic.in.
-- 1.2: boxes can be closed and brought back; quick notes lists. 1.1: "Use as my desktop" (`desk.rs`), checked in CI.
-- One `items` table, email+password cloud login, keys typed in the app (none in GitHub). See `docs/CONTRACT.md`.
-- Release: raise the version in package.json and tauri.conf.json, push to main.
+- 1.2: boxes can be closed and brought back; quick notes lists. 1.1: "Use as my desktop" (`desk.rs`).
 - Known: not tested with live Google, Microsoft or Supabase accounts; installer unsigned; repeat rule of an existing event cannot be changed.
-- Owner, once: repo Settings > Pages > Source = GitHub Actions, custom domain, Cloudflare CNAME.
-- Next: Microsoft Store package (needs Partner Center identity).
