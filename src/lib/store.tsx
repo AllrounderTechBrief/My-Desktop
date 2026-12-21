@@ -1,6 +1,6 @@
 import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
 import {api,listen,errMsg,type Item,type Kind,type Task,type Note,type Category,type ImportantDate,type Shortcut,type Bookmark,type WallItem,type Account,type CalInfo,type Mail,type SyncStatus,type Settings} from './api'
-export type Page='home'|'assistant'|'mail'|'calendar'|'tasks'|'notes'|'files'|'wallpapers'|'focus'|'settings'
+export type Page='home'|'assistant'|'mail'|'calendar'|'tasks'|'notes'|'files'|'wallpapers'|'focus'|'sites'|'settings'
 export interface Toast{id:number;msg:string;kind:'ok'|'err'|'info'}
 export interface WidgetCfg{id:string;on:boolean;gap?:boolean}
 export const WIDGETS:{id:string;name:string;on:boolean}[]=[
