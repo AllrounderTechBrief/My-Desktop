@@ -1518,6 +1518,22 @@ pub fn resolve_command(core: &Core, raw: &str) -> R<VoiceAction> {
                     let msg = format!("I found {} apps matching \"{}\". Which one?", candidates.len(), cmd.query);
                     return Ok(VoiceAction { kind: "search_files".into(), intent: cmd.intent.as_str().into(), intent_label: cmd.intent.label().into(), transcript: cmd.raw, spoken: msg.clone(), message: msg, confirm: false, payload: json!({"query": cmd.query}), candidates });
                 }
+                // Store apps (WhatsApp, Spotify, Netflix…) have no Start-menu shortcut file; ask Windows for its Start list.
+                let starts: Vec<(String, std::path::PathBuf)> = desktop::start_apps().into_iter().map(|(n, id)| (n, std::path::PathBuf::from(format!("startapp:{id}")))).collect();
+                let hits = desktop::match_apps(&cmd.query, &starts);
+                if hits.len() == 1 {
+                    let (name, t) = hits[0].clone();
+                    return Ok(VoiceAction { kind: "open_desktop".into(), intent: cmd.intent.as_str().into(), intent_label: cmd.intent.label().into(), transcript: cmd.raw, message: format!("Opening {name}."), spoken: format!("Opening {name}."), confirm: false, payload: json!({"target": t.to_string_lossy(), "targetKind": "application", "label": name}), candidates: vec![] });
+                }
+                if hits.len() > 1 {
+                    let c: Vec<VoiceMatch> = hits.into_iter().map(|(name, t)| VoiceMatch { id: t.to_string_lossy().into_owned(), kind: "app".into(), title: name, subtitle: "Installed app".into(), target: Some(t.to_string_lossy().into_owned()), score: 0.8 }).collect();
+                    return Ok(build_choice_action(&cmd, "open_target", c, json!({})));
+                }
+                if let Some(t @ desktop::DesktopTarget::Url { .. }) = desktop::resolve_website(&cmd.query) {
+                    let label = desktop::target_label(&t).to_string();
+                    let msg = format!("{} app isn't installed, so I'm opening {label}.", cmd.query.trim());
+                    return Ok(VoiceAction { kind: "open_desktop".into(), intent: cmd.intent.as_str().into(), intent_label: cmd.intent.label().into(), transcript: cmd.raw, spoken: format!("Opening {label}."), message: msg, confirm: false, payload: json!({"target": desktop::target_value(&t), "targetKind": "website", "label": label}), candidates: vec![] });
+                }
             }
             if cmd.intent == Intent::OpenApplication {
                 if let Some(target) = desktop::resolve_application(&cmd.query) {
@@ -1572,6 +1588,10 @@ pub fn resolve_command(core: &Core, raw: &str) -> R<VoiceAction> {
             }
             let filter = if cmd.intent == Intent::OpenApplication { None } else { Some(cmd.intent) };
             let mut matches = search_shortcuts(core, &cmd.query, filter)?;
+            if cmd.intent == Intent::OpenApplication {
+                // "Open X" must match the shortcut's own name, never a word in its group or path.
+                matches.retain(|m| score_text_match(&cmd.query, &m.title, "") >= 0.7);
+            }
             if matches.is_empty() && cmd.intent == Intent::OpenFolder {
                 let folders: Vec<VoiceMatch> = desktop::search_files(&cmd.query, true)
                     .into_iter()
@@ -1591,7 +1611,8 @@ pub fn resolve_command(core: &Core, raw: &str) -> R<VoiceAction> {
             }
             // If user said "open my latest travel project" and no shortcut matched, try tasks
             if matches.is_empty() && cmd.intent == Intent::OpenApplication {
-                let tm = search_tasks(core, &cmd.query, None, false, true)?;
+                let mut tm = search_tasks(core, &cmd.query, None, false, true)?;
+                tm.retain(|m| score_text_match(&cmd.query, &m.title, "") >= 0.7);
                 if !tm.is_empty() {
                     if is_ambiguous(&tm) {
                         return Ok(build_choice_action(&cmd, "open_task", tm, json!({})));
@@ -1616,7 +1637,7 @@ pub fn resolve_command(core: &Core, raw: &str) -> R<VoiceAction> {
                     intent: cmd.intent.as_str().into(),
                     intent_label: cmd.intent.label().into(),
                     transcript: cmd.raw,
-                    message: format!("No saved shortcut matched \"{}\". Add it on the Files page first.", cmd.query),
+                    message: if cmd.intent == Intent::OpenApplication { format!("I couldn't find an app called \"{}\" on this PC. Check the name, or add it as a shortcut on the Files page.", cmd.query.trim()) } else { format!("No saved shortcut matched \"{}\". Add it on the Files page first.", cmd.query) },
                     spoken: "I couldn't find that shortcut.".into(),
                     confirm: false,
                     payload: json!({}),

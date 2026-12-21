@@ -212,6 +212,7 @@ export function AssistantPage(){
             if(c.kind==='mail'){const [aid,tid]=c.id.split(':');if(aid&&tid)run(api.mailOpen(aid,tid))}
             else if(c.kind==='task'){go('tasks');setEditTask(c.id)}
             else if(c.kind==='shortcut'&&c.target&&window.confirm(`Create a desktop shortcut to ${c.title}?`)){run(api.voiceExecuteConfirmed('create_shortcut',{target:c.target,label:c.title}))}
+            else if(c.target?.startsWith('startapp:')){run(api.voiceExecuteAction('open_desktop',{target:c.target,label:c.title}))}
             else if(c.target){run(api.open(c.target))}
           }}>
             <span className="min-w-0 flex-1"><div className="truncate font-medium">{c.title}</div>{c.subtitle&&<div className="t3 truncate text-[12px]">{c.subtitle}</div>}</span>

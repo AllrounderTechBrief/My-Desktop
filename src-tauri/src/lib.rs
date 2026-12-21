@@ -859,7 +859,7 @@ pub fn run() {
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,
-            voice_ai_status, voice_ai_download, voice_ai_delete, voice_ai_stop, voice_ai_warm, voice_wake_status, voice_wake_sample_stop, voice_wake_finish, voice_wake_clear, voice_wake_set_enabled
+            voice_ai_status, voice_ai_download, voice_ai_delete, voice_ai_stop, voice_ai_warm, voice_wake_status, voice_wake_sample_stop, voice_wake_finish, voice_wake_clear, voice_wake_set_enabled, site_check
         ])
         .run(tauri::generate_context!())
         .expect("error while running My Desktop Hub");

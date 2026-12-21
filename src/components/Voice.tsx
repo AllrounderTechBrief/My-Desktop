@@ -66,7 +66,8 @@ export function VoiceOverlay(){
         if(a.payload?.target)await api.voiceExecuteAction(a.kind,a.payload)
         setStatusMsg(a.message);speak(a.spoken);break
       case 'open_target':
-        if(a.payload?.target)await run(api.open(a.payload.target))
+        if(String(a.payload?.target??'').startsWith('startapp:'))await api.voiceExecuteAction('open_desktop',{target:a.payload.target,label:a.payload.title})
+        else if(a.payload?.target)await run(api.open(a.payload.target))
         setStatusMsg(a.message);speak(a.spoken);break
       case 'ai_turn':{
         const t=a.payload as AiTurn
@@ -181,7 +182,7 @@ export function VoiceOverlay(){
         return
       }
       if(res.action){
-        setAction(res.action);setStage('result')
+        setStatusMsg('');setAction(res.action);setStage('result')
         if(!res.action.confirm&&res.action.kind!=='choose'){
           await executeDirect(res.action)
         }else if(res.action.kind==='choose'||res.action.confirm){
@@ -199,7 +200,7 @@ export function VoiceOverlay(){
     setTyped('');setOpen(true);setTranscript(t);setErr('');setUndo(null);setStage('transcribing')
     try{
       const a=await api.voiceResolveText(t)
-      setAction(a);setStage('result')
+      setStatusMsg('');setAction(a);setStage('result')
       if(!a.confirm&&a.kind!=='choose')await executeDirect(a)
       else speak(a.spoken)
     }catch(e){setErr(errMsg(e));setStage('error')}
@@ -239,7 +240,7 @@ export function VoiceOverlay(){
       listen('voice-wake-result',e=>{
         setOpen(true);setTranscript(e?.transcript??'')
         if(e?.action){
-          setAction(e.action);setStage('result')
+          setStatusMsg('');setAction(e.action);setStage('result')
           if(!e.action.confirm&&e.action.kind!=='choose')handlersRef.current.executeDirect(e.action)
           else handlersRef.current.speak(e.action.spoken)
         }

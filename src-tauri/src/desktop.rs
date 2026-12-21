@@ -55,6 +55,7 @@ fn website_alias(query: &str) -> Option<(&'static str, &'static str)> {
         "gmail" | "google mail" => Some(("Gmail", "https://mail.google.com/")),
         "google calendar" | "calendar" => Some(("Google Calendar", "https://calendar.google.com/")),
         "youtube" => Some(("YouTube", "https://www.youtube.com/")),
+        "whatsapp" | "whatsapp web" => Some(("WhatsApp Web", "https://web.whatsapp.com/")),
         "teams" | "microsoft teams" => Some(("Microsoft Teams", "https://teams.microsoft.com/")),
         "google drive" | "drive" => Some(("Google Drive", "https://drive.google.com/")),
         "github" => Some(("GitHub", "https://github.com/")),
@@ -226,8 +227,54 @@ fn hidden_command(command: &str) -> std::process::Command {
     c
 }
 
+/// Every app Windows shows in Start (Store apps included), as (name, AppUserModelID). Fixed PowerShell query, cached 10 minutes.
+pub fn start_apps() -> Vec<(String, String)> {
+    #[cfg(windows)]
+    {
+        use std::sync::Mutex;
+        static CACHE: Mutex<Option<(std::time::Instant, Vec<(String, String)>)>> = Mutex::new(None);
+        if let Some((t, v)) = CACHE.lock().ok().and_then(|c| c.clone()) {
+            if t.elapsed().as_secs() < 600 {
+                return v;
+            }
+        }
+        let out = hidden_command("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | ConvertTo-Json -Compress"])
+            .output();
+        let v = out.ok().map(|o| parse_start_apps(&String::from_utf8_lossy(&o.stdout))).unwrap_or_default();
+        if !v.is_empty() {
+            if let Ok(mut c) = CACHE.lock() {
+                *c = Some((std::time::Instant::now(), v.clone()));
+            }
+        }
+        v
+    }
+    #[cfg(not(windows))]
+    {
+        vec![]
+    }
+}
+
+pub fn parse_start_apps(json: &str) -> Vec<(String, String)> {
+    let v: serde_json::Value = serde_json::from_str(json.trim()).unwrap_or(serde_json::Value::Null);
+    let list = if v.is_array() { v.as_array().cloned().unwrap_or_default() } else { vec![v] };
+    list.iter()
+        .filter_map(|a| Some((a["Name"].as_str()?.to_string(), a["AppID"].as_str()?.to_string())))
+        .filter(|(n, id)| !n.is_empty() && !id.is_empty())
+        .collect()
+}
+
 pub fn open_target(value: &str) -> R<String> {
     let value = value.trim();
+    if let Some(id) = value.strip_prefix("startapp:") {
+        // Only IDs Windows itself lists in Start can be launched.
+        let Some((name, _)) = start_apps().into_iter().find(|(_, x)| x == id) else { return fail("That app is no longer installed.") };
+        #[cfg(windows)]
+        {
+            hidden_command("explorer.exe").arg(format!("shell:AppsFolder\\{id}")).spawn()?;
+        }
+        return Ok(name);
+    }
     if let Some(executable) = value.strip_prefix("app:") {
         let allowed = [
             "calc.exe",
@@ -568,6 +615,19 @@ mod pc_tests {
         assert_eq!(match_apps("adobe", &apps).len(), 2);
         assert!(match_apps("excel", &apps).is_empty());
     }
+    #[test]
+    fn finds_store_apps_from_start_list() {
+        let list = parse_start_apps(r#"[{"Name":"WhatsApp","AppID":"5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"},{"Name":"PackMate","AppID":"x"}]"#);
+        assert_eq!(list.len(), 2);
+        assert_eq!(parse_start_apps(r#"{"Name":"Spotify","AppID":"Spotify.exe"}"#).len(), 1);
+        let apps: Vec<(String, PathBuf)> = list.into_iter().map(|(n, id)| (n, PathBuf::from(id))).collect();
+        let hit = match_apps("whatsapp", &apps);
+        assert_eq!(hit.len(), 1);
+        assert_eq!(hit[0].0, "WhatsApp");
+        assert!(crate::voice_intent::score_text_match("whatsapp", "PackMate", "") < 0.7);
+        assert!(open_target("startapp:not-a-real-app").is_err());
+    }
+
     #[test]
     fn analyses_folder_sizes() {
         let d = tmp("size");
