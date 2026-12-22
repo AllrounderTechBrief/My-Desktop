@@ -1,6 +1,6 @@
 [package]
 name = "my-workdesk"
-version = "1.10.1"
+version = "1.11.0"
 edition = "2021"
 description = "My Desktop Hub"
 publish = false
@@ -43,7 +43,7 @@ tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
-windows = { version = "0.58", features = ["Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.58", features = ["Win32_UI_WindowsAndMessaging", "Foundation", "Foundation_Collections", "Graphics_Imaging", "Media_Ocr", "Storage", "Storage_Streams"] }
 
 [profile.release]
 lto = true

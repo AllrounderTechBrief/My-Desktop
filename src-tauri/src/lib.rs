@@ -13,6 +13,7 @@ mod msgraph;
 mod supa;
 mod toolkit;
 mod ai;
+mod attach;
 mod voice;
 mod voice_ai;
 mod voice_intent;
@@ -428,6 +429,14 @@ fn fill_main(app: &AppHandle, core: &Core) {
 async fn app_fill(app: AppHandle, s: S<'_>) -> R<()> {
     fill_main(&app, &s);
     Ok(())
+}
+#[tauri::command]
+async fn attach_read(path: String) -> R<attach::Attached> {
+    tokio::task::spawn_blocking(move || attach::read(&path)).await.map_err(|e| e.to_string())?.map_err(Into::into)
+}
+#[tauri::command]
+async fn attach_save(path: String, text: String) -> R<u64> {
+    attach::save(&path, &text).map_err(Into::into)
 }
 #[tauri::command]
 async fn open_help(app: AppHandle) -> R<()> {
@@ -1009,7 +1018,7 @@ pub fn run() {
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,
-            voice_ai_status, voice_ai_download, voice_ai_delete, voice_ai_stop, voice_ai_warm, voice_wake_status, voice_wake_sample_stop, voice_wake_finish, voice_wake_clear, voice_wake_set_enabled, site_check, win_shell, open_office, windows_list, windows_arrange, windows_undo, start_apps_list, app_window, toolkit_catalog, toolkit_detect, toolkit_install, toolkit_cancel, toolkit_open_url, toolkit_open_store, toolkit_ai_configured, toolkit_ai_key_set, ai_status, ai_models, ai_test, ai_run, ai_quick_add, ai_briefing, app_fill, open_help
+            voice_ai_status, voice_ai_download, voice_ai_delete, voice_ai_stop, voice_ai_warm, voice_wake_status, voice_wake_sample_stop, voice_wake_finish, voice_wake_clear, voice_wake_set_enabled, site_check, win_shell, open_office, windows_list, windows_arrange, windows_undo, start_apps_list, app_window, toolkit_catalog, toolkit_detect, toolkit_install, toolkit_cancel, toolkit_open_url, toolkit_open_store, toolkit_ai_configured, toolkit_ai_key_set, ai_status, ai_models, ai_test, ai_run, ai_quick_add, ai_briefing, app_fill, open_help, attach_read, attach_save
         ])
         .run(tauri::generate_context!())
         .expect("error while running My Desktop Hub");

@@ -1,10 +1,11 @@
 import {useEffect,useRef,useState} from 'react'
-import {Sparkles,Mic,Send,Volume2,VolumeX,Radio,Settings as Gear,Loader2,Undo2,ExternalLink,ArrowRight,Mail,CheckSquare,CalendarDays,Timer,Sun} from 'lucide-react'
+import {Sparkles,Mic,Send,Volume2,VolumeX,Radio,Settings as Gear,Loader2,Undo2,ExternalLink,ArrowRight,Mail,CheckSquare,CalendarDays,Timer,Sun,Pause,Play,Square,Paperclip} from 'lucide-react'
 import {useApp,type Page} from '../lib/store'
 import {api,listen,errMsg,type VoiceAction,type AiStatus,type WakeStatus,type AiTurn} from '../lib/api'
 import {focus} from '../lib/hooks'
 import {cn} from '../lib/util'
 import {AiTools} from '../components/Ai'
+import {AttachPanel} from '../components/Attach'
 
 export interface ChatMsg{
   id:string
@@ -49,7 +50,24 @@ export function AssistantPage(){
   }
   useEffect(()=>{loadMeta()},[])
 
-  const speak=(t:string)=>{if(settings.voiceSpeak!==false&&t)api.voiceSpeak(t).catch(()=>{})}
+  const voiceOn=settings.voiceEnabled!==false
+  const [tts,setTts]=useState<'idle'|'on'|'paused'>('idle')
+  const [att,setAtt]=useState(false)
+  const syn=typeof window!=='undefined'?window.speechSynthesis:undefined
+  const stopTts=()=>{syn?.cancel();setTts('idle')}
+  const speak=(t:string)=>{
+    if(!voiceOn||settings.voiceSpeak===false||!t)return
+    if(!syn){api.voiceSpeak(t).catch(()=>{});return}
+    syn.cancel();const u=new SpeechSynthesisUtterance(t)
+    u.onend=u.onerror=()=>setTts('idle');setTts('on');syn.speak(u)
+  }
+  const setVoice=async(on:boolean)=>{
+    set('voiceEnabled',on)
+    if(on)return
+    stopTts()
+    if(listening){await api.voiceCancel().catch(()=>{});setListening(false)}
+    if(wake?.listening){const r=await api.voiceWakeSetEnabled(false).catch(()=>null);if(r)setWake(r);set('voiceAlwaysListen',false)}
+  }
 
   const runAction=async(a:VoiceAction)=>{
     let undo:any=null
@@ -179,7 +197,13 @@ export function AssistantPage(){
          {ai?.ollamaAvailable&&ai?.enabled?`Ollama: ${ai.ollamaModel||'connected'}`:ai?.ready&&ai?.enabled?(ai.running?'Bundled AI: Active':'Bundled AI: Ready'):'Fast Commands Mode'}
       </span>
       <div className="ml-auto flex items-center gap-1.5">
-        <button className="ib" aria-label={speaking?'Mute voice':'Enable voice'} onClick={()=>set('voiceSpeak',!speaking)}>{speaking?<Volume2 size={16}/>:<VolumeX size={16}/>}</button>
+        <button className={cn('chip cursor-pointer',voiceOn&&'on')} onClick={()=>setVoice(!voiceOn)} title="Voice is in Beta">Voice (Beta): {voiceOn?'On':'Off'}</button>
+        {voiceOn&&<button className="ib" aria-label={speaking?'Mute voice output':'Unmute voice output'} title={speaking?'Mute voice output':'Unmute voice output'} onClick={()=>{if(speaking)stopTts();set('voiceSpeak',!speaking)}}>{speaking?<Volume2 size={16}/>:<VolumeX size={16}/>}</button>}
+        {tts!=='idle'&&<>
+          {tts==='on'?<button className="ib" aria-label="Pause speaking" title="Pause speaking" onClick={()=>{syn?.pause();setTts('paused')}}><Pause size={15}/></button>
+          :<button className="ib" aria-label="Resume speaking" title="Resume speaking" onClick={()=>{syn?.resume();setTts('on')}}><Play size={15}/></button>}
+          <button className="ib" aria-label="Stop speaking" title="Stop speaking" onClick={stopTts}><Square size={14}/></button>
+        </>}
         <button className="btn !py-1 text-[12.5px]" onClick={()=>setTools(true)}><Sparkles size={14}/>AI tools</button>
         <button className="btn !py-1 text-[12.5px]" onClick={()=>goSettings('ai')}><Gear size={14}/>AI setup</button>
       </div>
@@ -231,9 +255,10 @@ export function AssistantPage(){
     </div>
 
     <form className="glass flex flex-none items-center gap-2 p-2.5" onSubmit={e=>{e.preventDefault();sendText(input)}}>
-      <button type="button" className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl border-0 text-white transition',listening?'bg-red-500 animate-pulse':'bg-blue-600 hover:bg-blue-500')} aria-label={listening?'Stop listening':'Click to speak'} title={listening?'Listening… click to stop (or just pause)':'Click to speak (auto-stops when you finish)'} onClick={toggleMic}>
+      <button type="button" className="ib h-10 w-10 flex-none" aria-label="Attach files" title="Attach files (images are read on this PC)" onClick={()=>setAtt(true)}><Paperclip size={18}/></button>
+      {voiceOn&&<button type="button" className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl border-0 text-white transition',listening?'bg-red-500 animate-pulse':'bg-blue-600 hover:bg-blue-500')} aria-label={listening?'Stop listening':'Click to speak'} title={listening?'Listening… click to stop (or just pause)':'Click to speak (auto-stops when you finish)'} onClick={toggleMic}>
         <Mic size={18}/>
-      </button>
+      </button>}
       {listening?<div className="flex flex-1 items-center gap-3 px-2">
         <span className="text-[13px] font-medium text-red-400">Listening… speak naturally</span>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/20"><div className="h-full bg-red-500 transition-[width] duration-75" style={{width:`${Math.max(8,Math.round(level*100))}%`}}/></div>
@@ -242,5 +267,6 @@ export function AssistantPage(){
       <button className="btn btn-p" type="submit" disabled={busy||!input.trim()}><Send size={15}/>Send</button>
     </form>
     {tools&&<AiTools onClose={()=>setTools(false)}/>}
+    {att&&<AttachPanel onClose={()=>setAtt(false)}/>}
   </div>
 }

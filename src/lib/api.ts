@@ -23,6 +23,7 @@ export interface AiStatus{enabled:boolean;running:boolean;ready:boolean;assets:A
 export interface WakeStatus{enabled:boolean;listening:boolean;enrolled:boolean;sapiAvailable:boolean;engine:string;sampleCount:number;wakePhrase:string;error?:string|null}
 export interface ExecutedStep{op:string;label:string;page?:string|null;itemId?:string|null;target?:string|null;undo?:any}
 export interface AiCfg{enabled:boolean;consent:boolean;order:string[];keys:{groq:boolean;openrouter:boolean};models:Record<string,string>}
+export interface Attached{path:string;name:string;size:number;kind:'text'|'image';text:string}
 export interface AiReply{text:string;provider:string;model:string;ms:number;truncated:boolean}
 export interface QuickTask{title:string;date?:string|null;time?:string|null;priority:'H'|'M'|'L';notes:string}
 export interface AiBriefing{overdue:string[];today:string[];summary?:AiReply|null;aiError?:string|null}
@@ -45,6 +46,8 @@ export const api={
   aiStatus:()=>c<AiCfg>('ai_status'),
   aiModels:(provider:string)=>c<string[]>('ai_models',{provider}),
   aiTest:(provider:string)=>c<AiReply>('ai_test',{provider}),
+  attachRead:(path:string)=>c<Attached>('attach_read',{path}),
+  attachSave:(path:string,text:string)=>c<number>('attach_save',{path,text}),
   aiRun:(task:string,text:string,lang?:string)=>c<AiReply>('ai_run',{task,text,lang:lang??null}),
   aiQuickAdd:(text:string)=>c<QuickTask>('ai_quick_add',{text}),
   aiBriefing:(useAi:boolean)=>c<AiBriefing>('ai_briefing',{useAi}),
