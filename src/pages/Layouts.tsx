@@ -26,7 +26,7 @@ export function LayoutsPage(){
  const z=useMemo(()=>zones(kind,r,b),[kind,r,b])
  const matchExes=(ws:Win[],exes:string[])=>{const used=new Set<number>();return exes.map(e=>{if(e?.startsWith('app:'))return e;const w=e&&ws.find(x=>x.exe===e&&!used.has(x.hwnd));if(w){used.add(w.hwnd);return String(w.hwnd)}return ''})}
  const load=async(exes=cur.exes)=>{try{const ws=await api.windowsList();setWins(ws);setPick(matchExes(ws,exes));return ws}catch(e){toast(errMsg(e),'err');return []}}
- useEffect(()=>{load();api.startApps().then(setApps).catch(()=>{})},[])// eslint-disable-line
+ useEffect(()=>{load();api.startApps().then(setApps).catch(()=>{});return()=>{api.appFill().catch(()=>{})}},[])// eslint-disable-line
  const nameOf=(h:string):Win|undefined=>h?.startsWith('app:')?{hwnd:0,title:h.split('|').slice(1).join('|'),exe:h}:wins.find(w=>String(w.hwnd)===h)
  const shown=useMemo(()=>{const k=q.trim().toLowerCase();return apps.filter(a=>!k||a[0].toLowerCase().includes(k)).slice(0,k?80:400)},[apps,q])
  const apply=async(k=kind,rr=r,bb=b,p=pick)=>{const zs=zones(k,rr,bb)
@@ -50,5 +50,5 @@ export function LayoutsPage(){
       <optgroup label="Installed apps (starts it)">{pick[i]?.startsWith('app:')&&!shown.some(a=>pick[i]===`app:${a[1]}|${a[0]}`)&&<option value={pick[i]}>{nameOf(pick[i])?.title}</option>}{shown.map(a=><option key={a[1]} value={`app:${a[1]}|${a[0]}`}>{a[0]}</option>)}</optgroup></select></label>)}
      <p className="t3 m-0 text-[12px]">Pick an open window, or any installed app and it will be started for you. Saved layouts open and place the same apps next time.</p>
      <button className="btn btn-p mt-1 justify-center !py-2.5 text-[14px]" disabled={busy} onClick={()=>apply()}><Play size={16}/>{busy?'Arranging…':'Apply layout'}</button>
-     <button className="btn justify-center" disabled={busy} onClick={async()=>{try{const n=await api.windowsUndo();toast(`Put back ${n} window${n>1?'s':''}`,'ok')}catch(e){toast(errMsg(e),'err')}}}><Undo2 size={15}/>Undo last layout</button>
+     <button className="btn justify-center" disabled={busy} onClick={async()=>{try{const n=await api.windowsUndo();api.appFill().catch(()=>{});toast(`Put back ${n} window${n>1?'s':''}`,'ok')}catch(e){toast(errMsg(e),'err')}}}><Undo2 size={15}/>Undo last layout</button>
      <div className="flex gap-2"><input className="input flex-1" placeholder="Name this layout, e.g. Testing" value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>e.key==='Enter'&&savePreset()}/><button className="btn" onClick={savePreset}><Save size={15}/>Save</button></div></div></Card></div></div>}

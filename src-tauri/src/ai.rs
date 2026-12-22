@@ -111,6 +111,8 @@ async fn call(core: &Core, p: &str, sys: &str, user: &str, max_tokens: u32, json
     if m.is_empty() {
         m = ollama_first_model(core).await.ok_or_else(|| AppErr::from("Ollama is not running or has no models".to_string()))?;
     }
+    // Free cloud models often "think" first; a small limit leaves no room for the answer.
+    let max_tokens = if cloud(p) { max_tokens.max(1500) } else { max_tokens };
     let mut body = json!({"model": m, "temperature": 0.3, "max_tokens": max_tokens,
         "messages": [{"role": "system", "content": sys}, {"role": "user", "content": user}]});
     if json_mode && p != "ollama" {
@@ -137,7 +139,7 @@ async fn call(core: &Core, p: &str, sys: &str, user: &str, max_tokens: u32, json
     }
     let text = v.pointer("/choices/0/message/content").and_then(|x| x.as_str()).map(clean).unwrap_or_default();
     if text.is_empty() {
-        return fail("empty answer");
+        return fail(format!("{m} gave no answer; pick another model in Settings → AI"));
     }
     Ok((text, m))
 }
