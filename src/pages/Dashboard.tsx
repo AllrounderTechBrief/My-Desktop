@@ -1,3 +1,4 @@
+import {OfficeRow} from '../widgets/Office'
 import {useEffect,useMemo,useState,type ReactNode} from 'react'
 import {GripVertical,EyeOff,Plus,Info,X,LayoutGrid} from 'lucide-react'
 import {useApp,WIDGETS,type WidgetCfg} from '../lib/store'
@@ -29,7 +30,7 @@ export function Dashboard(){
   useEffect(()=>{const h=()=>setClear(c=>!c),k=(e:KeyboardEvent)=>{if(e.key==='Escape'){setClear(false);setMenu(false)}};window.addEventListener('toggle-clear',h);window.addEventListener('keydown',k);return()=>{window.removeEventListener('toggle-clear',h);window.removeEventListener('keydown',k)}},[])
   const off=widgets.filter(w=>!w.on),shutN=off.filter(w=>w.gap)
   if(clear)return <div className="flex min-h-0 flex-1 items-end justify-center pb-8"><button className="solid flex items-center gap-2 !rounded-full px-4 py-2 text-[14px] font-medium shadow-lg" onClick={()=>setClear(false)} autoFocus><LayoutGrid size={16}/>Show my boxes</button></div>
-  return <div className="relative flex min-h-0 flex-1 flex-col"><div className="scroll flex min-h-0 flex-1 flex-col gap-3 px-6 pt-2 pb-4 max-[1100px]:px-4">
+  return <div className="relative flex min-h-0 flex-1 flex-col"><div className="scroll flex min-h-0 flex-1 flex-col gap-3 px-6 pt-2 pb-4 max-[1100px]:px-4"><OfficeRow/>
     <div className="grid min-h-[380px] flex-1 gap-3" style={{gridTemplateColumns:n===3?'minmax(0,1.55fr) minmax(0,1fr) minmax(0,1fr)':'minmax(0,1.25fr) minmax(0,1fr)'}}>{cols.map((c,i)=><div key={i} className="flex min-h-0 flex-col gap-3">{c.map(cell)}</div>)}</div>
     {strip&&<div className="relative flex-none" style={{height:128}} draggable={edit} onDragStart={()=>setDrag('wallpapers')} onDragOver={e=>edit&&e.preventDefault()}><WallStrip/>{closeBtn('wallpapers')}{edit&&<button className="solid absolute top-2 right-2 z-10 grid h-7 w-7 place-items-center !rounded-lg" aria-label="Hide wallpaper strip" onClick={()=>toggle('wallpapers',false)}><EyeOff size={15}/></button>}</div>}
     {edit&&<div className="glass flex flex-none flex-wrap items-center gap-2 p-3 text-[13px]"><Info size={15} className="t2"/><span className="t2">Drag cards to reorder. Hidden widgets:</span>{off.length===0&&<span className="t3">none</span>}{off.map(w=><button key={w.id} className="chip" onClick={()=>toggle(w.id,true)}><Plus size={13}/>{name(w.id)}</button>)}{shutN.length>0&&<button className="btn ml-auto" onClick={()=>setWidgets(widgets.map(w=>({id:w.id,on:w.on})))}>Fill the empty space</button>}</div>}

@@ -227,6 +227,59 @@ fn hidden_command(command: &str) -> std::process::Command {
     c
 }
 
+/// Windows shell shortcuts for the top-bar Windows menu. Fixed key chords only.
+pub fn win_shell(action: &str) -> R<()> {
+    let keys: &[u8] = match action {
+        "start" => &[0x5B],
+        "snap" => &[0x5B, 0x5A],
+        "taskview" => &[0x5B, 0x09],
+        "newdesktop" => &[0x5B, 0x11, 0x44],
+        "settings" => &[0x5B, 0x49],
+        _ => return fail("Unknown Windows action"),
+    };
+    #[cfg(windows)]
+    {
+        #[link(name = "user32")]
+        extern "system" {
+            fn keybd_event(vk: u8, scan: u8, flags: u32, extra: usize);
+        }
+        unsafe {
+            for k in keys {
+                keybd_event(*k, 0, 0, 0);
+            }
+            for k in keys.iter().rev() {
+                keybd_event(*k, 0, 2, 0);
+            }
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = keys;
+        fail("Only available on Windows")
+    }
+}
+
+/// Opens the installed Office app (from the Windows Start list) or the official web version.
+pub fn open_office(kind: &str) -> R<String> {
+    let (names, url): (&[&str], &str) = match kind {
+        "word" => (&["Word", "Microsoft Word"], "https://word.new"),
+        "excel" => (&["Excel", "Microsoft Excel"], "https://excel.new"),
+        "powerpoint" => (&["PowerPoint", "Microsoft PowerPoint"], "https://powerpoint.new"),
+        "outlook" => (&["Outlook", "Outlook (new)", "Outlook (classic)", "Microsoft Outlook"], "https://outlook.live.com/mail/"),
+        _ => return fail("Unknown Office app"),
+    };
+    let apps = start_apps();
+    for n in names {
+        if let Some((name, id)) = apps.iter().find(|(a, _)| a.eq_ignore_ascii_case(n)) {
+            open_target(&format!("startapp:{id}"))?;
+            return Ok(name.clone());
+        }
+    }
+    open_target(url)?;
+    Ok(format!("{} on the web", names[0]))
+}
+
 /// Every app Windows shows in Start (Store apps included), as (name, AppUserModelID). Fixed PowerShell query, cached 10 minutes.
 pub fn start_apps() -> Vec<(String, String)> {
     #[cfg(windows)]
@@ -626,6 +679,8 @@ mod pc_tests {
         assert_eq!(hit[0].0, "WhatsApp");
         assert!(crate::voice_intent::score_text_match("whatsapp", "PackMate", "") < 0.7);
         assert!(open_target("startapp:not-a-real-app").is_err());
+        assert!(win_shell("cmd /c calc").is_err());
+        assert!(open_office("notepad").is_err());
     }
 
     #[test]

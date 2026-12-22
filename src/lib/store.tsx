@@ -48,8 +48,10 @@ export function Provider({children}:{children:ReactNode}){
   const offs=[listen('items-changed',e=>reload(e?.kind)),listen('mail-changed',()=>{reloadMail();reloadAccounts()}),listen('accounts-changed',()=>{reloadAccounts();reloadCals()}),listen('cal-changed',reloadCals),listen('sync-status',setSync),
    listen('wallpaper-changed',w=>setSettings(s=>({...s,background:w}))),listen('open-item',e=>{if(e?.kind==='task'){setPage('tasks');setEditTask(e.id)}else if(e?.kind==='note'){setPage('notes');setOpenNote(e.id)}}),listen('desktop-mode',v=>setSettings(s=>({...s,desktopMode:v}))),listen('tray-new-task',()=>{setNTT('');setEditTask('new')})]
   return()=>offs.forEach(o=>o())},[])// eslint-disable-line
- const theme:'dark'|'light'=settings.theme==='light'?'light':'dark'
- useEffect(()=>{document.documentElement.dataset.theme=theme},[theme])
+ const [sysDark,setSysDark]=useState(()=>window.matchMedia?.('(prefers-color-scheme: dark)').matches??true)
+ useEffect(()=>{const m=window.matchMedia?.('(prefers-color-scheme: dark)');if(!m)return;const h=(e:MediaQueryListEvent)=>setSysDark(e.matches);m.addEventListener('change',h);return()=>m.removeEventListener('change',h)},[])
+ const theme:'dark'|'light'=settings.theme==='light'||(settings.theme==='auto'&&!sysDark)?'light':'dark'
+ useEffect(()=>{document.documentElement.dataset.theme=theme;document.documentElement.dataset.tone=settings.theme==='dusk'?'dusk':''},[theme,settings.theme])
  const widgets=useMemo(()=>mergeWidgets(settings.widgets),[settings.widgets])
  const tasks=(data.task??[]) as Item<Task>[]
  const notifs=useMemo(()=>{const out:Ctx['notifs']=[];const now=new Date()

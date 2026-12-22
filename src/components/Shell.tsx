@@ -4,6 +4,7 @@ import {useApp,type Page} from '../lib/store'
 import {api,win,errMsg,type Weather} from '../lib/api'
 import {ago,cn,greeting,fmtDayLong,pad} from '../lib/util'
 import {Avatar,useEsc} from './ui'
+import {WinMenu,ThemeMenu} from './TopMenus'
 export const NAV:{id:Page;label:string;icon:any;color:string}[]=[
  {id:'home',label:'Home',icon:Home,color:'#3b82f6'},{id:'assistant',label:'Assistant',icon:Sparkles,color:'#6366f1'},{id:'mail',label:'Mail',icon:Mail,color:'#ef4444'},{id:'calendar',label:'Calendar',icon:CalendarDays,color:'#0ea5e9'},{id:'tasks',label:'Tasks',icon:CheckSquare,color:'#2563eb'},
  {id:'notes',label:'Notes',icon:StickyNote,color:'#f59e0b'},{id:'files',label:'Files',icon:FolderOpen,color:'#eab308'},{id:'wallpapers',label:'Wallpapers',icon:Img,color:'#a855f7'},{id:'focus',label:'Focus',icon:Timer,color:'#10b981'},{id:'sites',label:'Websites',icon:Globe,color:'#14b8a6'},{id:'settings',label:'Settings',icon:Settings,color:'#64748b'}]
@@ -41,12 +42,13 @@ export function TopBar({title}:{title?:string}){
   :<h1 className="m-0 text-[22px] font-semibold">{title??NAV.find(n=>n.id===page)?.label}</h1>}
   <div className="flex-1"/>{big&&<WeatherBox/>}
   <button className="no-drag glass flex w-[210px] flex-none items-center gap-2 !rounded-full px-4 py-2 text-left max-[1250px]:w-[170px] max-[1000px]:w-[44px] max-[1000px]:justify-center max-[1000px]:px-0" onClick={()=>setPalette(true)} aria-label="Search (Ctrl+K)"><Search size={18}/><span className="t2 flex-1 truncate max-[1000px]:hidden">Search items, run actions...</span><kbd className="t3 text-[11px] max-[1000px]:hidden">Ctrl K</kbd></button>
+  {!import.meta.env.VITE_DEMO&&<WinMenu/>}
   <div className="no-drag relative"><button className="ib !h-9 !w-9" aria-label={`Notifications${notifs.length?` (${notifs.length})`:''}`} onClick={()=>setBell(b=>!b)}><Bell size={21}/>{notifs.length>0&&<span className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-red-500"/>}</button>
    {bell&&<BellMenu onClose={()=>setBell(false)}/>}</div>
   {big&&<button className="ib no-drag !h-9 !w-9" aria-label="Show wallpaper" title="Show only the wallpaper" onClick={()=>window.dispatchEvent(new Event('toggle-clear'))}><ImageIcon size={19}/></button>}
   {big&&<button className="btn no-drag max-[1580px]:!px-2" aria-label="Customize dashboard" title="Customize" onClick={()=>window.dispatchEvent(new Event('toggle-customize'))}><SlidersHorizontal size={16}/><span className="max-[1580px]:hidden">Customize</span></button>}
   <button className="no-drag flex-none max-[1100px]:hidden" aria-label="Open profile settings" onClick={()=>go('settings')}><Avatar name={name||'Me'} color="#6366f1" size={36}/></button>
-  <button className="ib no-drag max-[1100px]:hidden" aria-label={theme==='dark'?'Switch to light theme':'Switch to dark theme'} onClick={()=>set('theme',theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={17}/>:<Moon size={17}/>}</button>
+  <div className="max-[1100px]:hidden"><ThemeMenu/></div>
   {!settings.desktopMode&&!import.meta.env.VITE_DEMO&&<div className="no-drag flex flex-none items-center gap-0.5 self-start"><button className="ib" aria-label="Minimize" onClick={()=>win.min()}><Minus size={16}/></button><button className="ib" aria-label="Maximize" onClick={()=>win.max()}><Square size={13}/></button><button className="ib hover:!bg-red-600 hover:!text-white" aria-label="Close" onClick={()=>win.close()}><X size={17}/></button></div>}
  </header>}
 function BellMenu({onClose}:{onClose:()=>void}){const {notifs,go}=useApp();useEsc(onClose)
