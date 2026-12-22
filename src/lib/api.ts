@@ -23,8 +23,21 @@ export interface AiStatus{enabled:boolean;running:boolean;ready:boolean;assets:A
 export interface WakeStatus{enabled:boolean;listening:boolean;enrolled:boolean;sapiAvailable:boolean;engine:string;sampleCount:number;wakePhrase:string;error?:string|null}
 export interface ExecutedStep{op:string;label:string;page?:string|null;itemId?:string|null;target?:string|null;undo?:any}
 export interface AiTurn{reply:string;steps:ExecutedStep[];navigatePage?:string|null;openTaskId?:string|null;openTargets:string[];startFocusMins?:number|null}
+export interface TkApp{id:string;name:string;category:string;kind:'winget'|'companion'|'ai_provider';wingetId:string|null;msStoreId:string|null;officialUrl:string;license:string;osiApproved:boolean;detectNames:string[];rating:number|null;popularityNote:string|null;description:string;note:string|null}
+export interface TkCat{id:string;name:string;mode:'single'|'multi';collapsed:boolean}
+export interface TkCatalog{version:number;categories:TkCat[];apps:TkApp[]}
+export interface TkDetect{wingetAvailable:boolean;installedIds:string[];msOfficeDetected:boolean}
+export interface TkProgress{appId?:string;status?:string;index?:number;total:number;line?:string;exitCode?:number|null;done?:boolean}
 const c=<T=void>(cmd:string,args?:Record<string,unknown>)=>invoke<T>(cmd,args)
 export const api={
+  tkCatalog:()=>c<TkCatalog>('toolkit_catalog'),
+  tkDetect:()=>c<TkDetect>('toolkit_detect'),
+  tkInstall:(appIds:string[])=>c('toolkit_install',{appIds}),
+  tkCancel:()=>c('toolkit_cancel'),
+  tkOpenUrl:(appId:string)=>c('toolkit_open_url',{appId}),
+  tkOpenStore:(appId:string)=>c('toolkit_open_store',{appId}),
+  tkAiConfigured:()=>c<{groq:boolean;openrouter:boolean}>('toolkit_ai_configured'),
+  tkAiKeySet:(provider:'groq'|'openrouter',apiKey:string|null)=>c('toolkit_ai_key_set',{provider,apiKey}),
   list:<T=any>(kind:Kind)=>c<Item<T>[]>('items_list',{kind}),
   save:<T=any>(kind:Kind,data:T,id?:string)=>c<Item<T>>('item_save',{kind,id:id??null,data}),
   del:(id:string)=>c('item_delete',{id}),

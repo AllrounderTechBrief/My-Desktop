@@ -11,6 +11,7 @@ mod ics;
 mod items;
 mod msgraph;
 mod supa;
+mod toolkit;
 mod voice;
 mod voice_ai;
 mod voice_intent;
@@ -107,6 +108,57 @@ async fn task_complete(s: S<'_>, id: String, done: bool) -> R<Item> {
 #[tauri::command]
 async fn search(s: S<'_>, q: String) -> R<Vec<items::Hit>> {
     items::search(&s, &q)
+}
+#[tauri::command]
+async fn toolkit_catalog() -> R<toolkit::Catalog> {
+    toolkit::catalog()
+}
+#[tauri::command]
+async fn toolkit_detect() -> R<toolkit::Detect> {
+    tauri::async_runtime::spawn_blocking(toolkit::detect).await.map_err(|e| AppErr::from(e.to_string()))?
+}
+#[tauri::command]
+async fn toolkit_install(app: AppHandle, app_ids: Vec<String>) -> R<()> {
+    toolkit::install(app_ids, move |v| {
+        let _ = app.emit("toolkit-progress", v);
+    })
+}
+#[tauri::command]
+async fn toolkit_cancel() -> R<()> {
+    toolkit::cancel();
+    Ok(())
+}
+#[tauri::command]
+async fn toolkit_open_url(app: AppHandle, app_id: String) -> R<()> {
+    let u = toolkit::safe_url(&toolkit::find(&app_id)?.official_url)?;
+    app.opener().open_url(u, None::<&str>)?;
+    Ok(())
+}
+#[tauri::command]
+async fn toolkit_open_store(app: AppHandle, app_id: String) -> R<()> {
+    let a = toolkit::find(&app_id)?;
+    let u = match a.ms_store_id.as_deref() {
+        Some(id) => toolkit::store_uri(id)?,
+        None => toolkit::safe_url(&a.official_url)?,
+    };
+    app.opener().open_url(u, None::<&str>)?;
+    Ok(())
+}
+#[tauri::command]
+async fn toolkit_ai_configured(s: S<'_>) -> R<Value> {
+    Ok(json!({"groq": s.secrets.get("ai:groq").is_some(), "openrouter": s.secrets.get("ai:openrouter").is_some()}))
+}
+#[tauri::command]
+async fn toolkit_ai_key_set(s: S<'_>, provider: String, api_key: Option<String>) -> R<()> {
+    let acct = toolkit::ai_account(&provider)?;
+    match api_key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty()) {
+        Some(k) if k.len() <= 512 && !k.chars().any(char::is_whitespace) => s.secrets.set(acct, &k),
+        Some(_) => fail("That key does not look right"),
+        None => {
+            s.secrets.del(acct);
+            Ok(())
+        }
+    }
 }
 #[tauri::command]
 async fn settings_get(s: S<'_>) -> R<Value> {
@@ -888,7 +940,7 @@ pub fn run() {
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,
-            voice_ai_status, voice_ai_download, voice_ai_delete, voice_ai_stop, voice_ai_warm, voice_wake_status, voice_wake_sample_stop, voice_wake_finish, voice_wake_clear, voice_wake_set_enabled, site_check, win_shell, open_office, windows_list, windows_arrange, windows_undo, start_apps_list, app_window
+            voice_ai_status, voice_ai_download, voice_ai_delete, voice_ai_stop, voice_ai_warm, voice_wake_status, voice_wake_sample_stop, voice_wake_finish, voice_wake_clear, voice_wake_set_enabled, site_check, win_shell, open_office, windows_list, windows_arrange, windows_undo, start_apps_list, app_window, toolkit_catalog, toolkit_detect, toolkit_install, toolkit_cancel, toolkit_open_url, toolkit_open_store, toolkit_ai_configured, toolkit_ai_key_set
         ])
         .run(tauri::generate_context!())
         .expect("error while running My Desktop Hub");
