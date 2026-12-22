@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {Image as ImageIcon,Home,Sparkles,Mail,CalendarDays,CheckSquare,StickyNote,FolderOpen,Image as Img,Timer,Globe,Settings,Search,Bell,Minus,Square,X,Cloud,CloudOff,RefreshCw,AlertTriangle,Check,Plus,Smartphone,Monitor,Sun,Moon,CloudSun,CloudRain,Snowflake,CloudFog,Zap,Command,SlidersHorizontal} from 'lucide-react'
+import {Image as ImageIcon,Home,Sparkles,Mail,CalendarDays,CheckSquare,StickyNote,FolderOpen,Image as Img,Timer,Globe,Settings,Search,Bell,Minus,Square,X,Cloud,CloudOff,RefreshCw,AlertTriangle,Check,Plus,Smartphone,Monitor,Sun,Moon,CloudSun,CloudRain,Snowflake,CloudFog,Zap,Command,SlidersHorizontal,LayoutPanelLeft} from 'lucide-react'
 import {useApp,type Page} from '../lib/store'
 import {api,win,errMsg,type Weather} from '../lib/api'
 import {ago,cn,greeting,fmtDayLong,pad} from '../lib/util'
@@ -7,7 +7,7 @@ import {Avatar,useEsc} from './ui'
 import {WinMenu,ThemeMenu} from './TopMenus'
 export const NAV:{id:Page;label:string;icon:any;color:string}[]=[
  {id:'home',label:'Home',icon:Home,color:'#3b82f6'},{id:'assistant',label:'Assistant',icon:Sparkles,color:'#6366f1'},{id:'mail',label:'Mail',icon:Mail,color:'#ef4444'},{id:'calendar',label:'Calendar',icon:CalendarDays,color:'#0ea5e9'},{id:'tasks',label:'Tasks',icon:CheckSquare,color:'#2563eb'},
- {id:'notes',label:'Notes',icon:StickyNote,color:'#f59e0b'},{id:'files',label:'Files',icon:FolderOpen,color:'#eab308'},{id:'wallpapers',label:'Wallpapers',icon:Img,color:'#a855f7'},{id:'focus',label:'Focus',icon:Timer,color:'#10b981'},{id:'sites',label:'Websites',icon:Globe,color:'#14b8a6'},{id:'settings',label:'Settings',icon:Settings,color:'#64748b'}]
+ {id:'notes',label:'Notes',icon:StickyNote,color:'#f59e0b'},{id:'files',label:'Files',icon:FolderOpen,color:'#eab308'},{id:'wallpapers',label:'Wallpapers',icon:Img,color:'#a855f7'},{id:'focus',label:'Focus',icon:Timer,color:'#10b981'},{id:'layouts',label:'Layouts',icon:LayoutPanelLeft,color:'#0ea5e9'},{id:'sites',label:'Websites',icon:Globe,color:'#14b8a6'},{id:'settings',label:'Settings',icon:Settings,color:'#64748b'}]
 export function Sidebar(){
  const {page,go,sync,run,settings,toast}=useApp()
  const st={off:['Sync: Google only','t3',Cloud],signedout:['Cloud sync: signed out','t3',CloudOff],syncing:['Syncing...','t2',RefreshCw],synced:['Sync: up to date','ok',Check],offline:['Offline','t2',CloudOff],failed:['Sync failed','err',AlertTriangle]}[sync.state] as [string,string,any]
@@ -42,6 +42,7 @@ export function TopBar({title}:{title?:string}){
   :<h1 className="m-0 text-[22px] font-semibold">{title??NAV.find(n=>n.id===page)?.label}</h1>}
   <div className="flex-1"/>{big&&<WeatherBox/>}
   <button className="no-drag glass flex w-[210px] flex-none items-center gap-2 !rounded-full px-4 py-2 text-left max-[1250px]:w-[170px] max-[1000px]:w-[44px] max-[1000px]:justify-center max-[1000px]:px-0" onClick={()=>setPalette(true)} aria-label="Search (Ctrl+K)"><Search size={18}/><span className="t2 flex-1 truncate max-[1000px]:hidden">Search items, run actions...</span><kbd className="t3 text-[11px] max-[1000px]:hidden">Ctrl K</kbd></button>
+  {!import.meta.env.VITE_DEMO&&<button className={`btn no-drag flex-none !rounded-xl ${page==='layouts'?'btn-p':''} max-[1250px]:!px-2`} title="Arrange apps side by side" onClick={()=>go('layouts')}><LayoutPanelLeft size={17}/><span className="max-[1250px]:hidden">Layouts</span></button>}
   {!import.meta.env.VITE_DEMO&&<WinMenu/>}
   <div className="no-drag relative"><button className="ib !h-9 !w-9" aria-label={`Notifications${notifs.length?` (${notifs.length})`:''}`} onClick={()=>setBell(b=>!b)}><Bell size={21}/>{notifs.length>0&&<span className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-red-500"/>}</button>
    {bell&&<BellMenu onClose={()=>setBell(false)}/>}</div>

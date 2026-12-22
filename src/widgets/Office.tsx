@@ -1,4 +1,4 @@
-import {FileText,Sheet,Presentation,Mail,Video,Sparkles} from 'lucide-react'
+import {FileText,Sheet,Presentation,Mail,Video,Sparkles,LayoutPanelLeft} from 'lucide-react'
 import {api,errMsg} from '../lib/api'
 import {useApp} from '../lib/store'
 const OFFICE=[['word','New Document',FileText,'#2b7cd3'],['excel','New Sheet',Sheet,'#21a366'],['powerpoint','New Presentation',Presentation,'#d35230'],['outlook','Open Outlook',Mail,'#0f78d4']] as const
@@ -8,4 +8,5 @@ export function OfficeRow(){const {go,toast}=useApp()
  return <div className="flex flex-none gap-3 max-[1000px]:gap-2" role="toolbar" aria-label="Quick launch">
   {OFFICE.map(([k,l,I,c])=>tile(k,l,I,c,()=>open(k)))}
   {tile('meet','Join Meeting',Video,'#4f52b2',()=>go('calendar'))}
-  {tile('ai','AI Research',Sparkles,'#7c3aed',()=>go('assistant'))}</div>}
+  {tile('ai','AI Research',Sparkles,'#7c3aed',()=>go('assistant'))}
+  {tile('lay','Arrange Apps',LayoutPanelLeft,'#0ea5e9',()=>go('layouts'))}</div>}
