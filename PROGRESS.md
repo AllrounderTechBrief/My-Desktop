@@ -18,3 +18,4 @@
 - Website `site/` (index, guide), browser demo (`VITE_MOCK` + `VITE_DEMO` build at /demo/), phone app at /app/. Domain: mydesktophub.thestreamic.in.
 - 1.2: boxes can be closed and brought back; quick notes lists. 1.1: "Use as my desktop" (`desk.rs`).
 - Known: not tested with live Google, Microsoft or Supabase accounts; installer unsigned; repeat rule of an existing event cannot be changed.
+- 1.12.1: Layouts reuse running apps (exe/title match, no duplicate launch), Launch-missing toggle, per-slot status; one-time Cloud AI consent replaces per-send checkbox.

@@ -451,8 +451,8 @@ async fn start_apps_list() -> Vec<(String, String)> {
     tauri::async_runtime::spawn_blocking(desktop::start_apps).await.unwrap_or_default()
 }
 #[tauri::command]
-async fn app_window(id: String, name: String) -> R<winlayout::OpenWindow> {
-    tauri::async_runtime::spawn_blocking(move || winlayout::launch_and_wait(&id, &name)).await.unwrap_or_else(|_| crate::core::fail("Could not start the app."))
+async fn app_window(id: String, name: String, launch: Option<bool>) -> R<winlayout::OpenWindow> {
+    tauri::async_runtime::spawn_blocking(move || winlayout::launch_and_wait(&id, &name, launch.unwrap_or(true))).await.unwrap_or_else(|_| crate::core::fail("Could not start the app."))
 }
 #[tauri::command]
 fn win_shell(action: String) -> R<()> {

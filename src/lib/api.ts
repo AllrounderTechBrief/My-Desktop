@@ -106,7 +106,7 @@ export const api={
   appFill:()=>c('app_fill'),
   openHelp:()=>c('open_help'),
   startApps:()=>c<[string,string][]>('start_apps_list'),
-  appWindow:(id:string,name:string)=>c<{hwnd:number;title:string;exe:string}>('app_window',{id,name}),
+  appWindow:(id:string,name:string,launch=true)=>c<{hwnd:number;title:string;exe:string}>('app_window',{id,name,launch}),
   siteCheck:(url:string)=>c<{status:number;ms:number;error?:string;noframe?:boolean}>('site_check',{url}),
   weather:(lat:number,lon:number)=>c<Weather>('weather',{lat,lon}),
   cities:(q:string)=>c<City[]>('city_search',{q}),

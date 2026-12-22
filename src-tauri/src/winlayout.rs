@@ -33,6 +33,19 @@ pub fn validate(p: &[Placement]) -> R<()> {
     Ok(())
 }
 
+/// True when an open window belongs to the installed app `name` (by exe name first, then title), so a running app is reused, not started again.
+pub fn matches_app(name: &str, w: &OpenWindow) -> bool {
+    let key = name.to_lowercase();
+    let stem: String = key.chars().filter(|c| c.is_alphanumeric()).collect();
+    let first = key.split_whitespace().next().unwrap_or(&key);
+    let exe = w.exe.to_lowercase();
+    let exe = exe.rsplit(['\\', '/']).next().unwrap_or(&exe).trim_end_matches(".exe").to_string();
+    let title = w.title.to_lowercase();
+    !exe.is_empty() && (exe == stem || (first.len() >= 3 && exe.starts_with(first)))
+        || title.contains(&key)
+        || (first.len() >= 3 && title.starts_with(first))
+}
+
 /// Pixel rectangle for a zone inside the work area (left, top, width, height), with a gap between zones.
 pub fn zone_rect(work: (i32, i32, i32, i32), z: &Placement, gap: i32) -> (i32, i32, i32, i32) {
     let (l, t, w, h) = (work.0 as f64, work.1 as f64, work.2 as f64, work.3 as f64);
@@ -279,20 +292,21 @@ pub fn undo() -> R<usize> {
 }
 /// Use an open window of an installed app, or start it and wait for its new window.
 #[cfg(windows)]
-pub fn launch_and_wait(id: &str, name: &str) -> R<OpenWindow> {
-    let key = name.to_lowercase();
-    let stem = key.replace(' ', "");
-    let hit = |w: &OpenWindow| w.title.to_lowercase().contains(&key) || w.exe.to_lowercase().trim_end_matches(".exe") == stem;
+pub fn launch_and_wait(id: &str, name: &str, launch: bool) -> R<OpenWindow> {
     let before = list();
-    if let Some(w) = before.iter().find(|w| hit(w)) {
+    if let Some(w) = before.iter().find(|w| matches_app(name, w)) {
         return Ok(w.clone());
     }
+    if !launch {
+        return fail(&format!("{name} is not open (Launch missing apps is off)."));
+    }
+    let hit = |w: &OpenWindow| matches_app(name, w);
     crate::desktop::open_target(&format!("startapp:{id}"))?;
     let old: std::collections::HashSet<i64> = before.iter().map(|w| w.hwnd).collect();
     for _ in 0..50 {
         std::thread::sleep(std::time::Duration::from_millis(300));
         let now = list();
-        if let Some(w) = now.iter().find(|w| hit(w)).or_else(|| now.iter().find(|w| !old.contains(&w.hwnd))) {
+        if let Some(w) = now.iter().find(|w| hit(w)).or_else(|| now.iter().find(|w| !old.contains(&w.hwnd) && !before.iter().any(|b| b.exe.eq_ignore_ascii_case(&w.exe)))) {
             std::thread::sleep(std::time::Duration::from_millis(400));
             return Ok(w.clone());
         }
@@ -309,7 +323,7 @@ pub fn undo() -> R<usize> {
     fail("Window layouts are only available on Windows.")
 }
 #[cfg(not(windows))]
-pub fn launch_and_wait(_id: &str, _name: &str) -> R<OpenWindow> {
+pub fn launch_and_wait(_id: &str, _name: &str, _launch: bool) -> R<OpenWindow> {
     fail("Window layouts are only available on Windows.")
 }
 
@@ -348,5 +362,18 @@ mod tests {
         assert!(validate(&[z(1, 0.6, 0.0, 0.6, 1.0)]).is_err());
         assert!(validate(&[]).is_err());
         assert!(validate(&[z(1, f64::NAN, 0.0, 0.5, 1.0)]).is_err());
+    }
+}
+
+#[cfg(test)]
+mod match_tests {
+    use super::*;
+    fn w(t: &str, e: &str) -> OpenWindow { OpenWindow { hwnd: 1, title: t.into(), exe: e.into() } }
+    #[test]
+    fn reuses_running_apps() {
+        assert!(matches_app("OBS Studio", &w("OBS 33.0.3 - Profile: Untitled", "obs64.exe")));
+        assert!(matches_app("CapCut", &w("CapCut", r"C:\x\CapCut.exe")));
+        assert!(matches_app("LazyReader", &w("Doc", "LazyReader.exe")));
+        assert!(!matches_app("CapCut", &w("OBS 33", "obs64.exe")));
     }
 }
