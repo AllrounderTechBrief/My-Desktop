@@ -19,3 +19,4 @@
 - 1.2: boxes can be closed and brought back; quick notes lists. 1.1: "Use as my desktop" (`desk.rs`).
 - Known: not tested with live Google, Microsoft or Supabase accounts; installer unsigned; repeat rule of an existing event cannot be changed.
 - 1.12.1: Layouts reuse running apps (exe/title match, no duplicate launch), Launch-missing toggle, per-slot status; one-time Cloud AI consent replaces per-send checkbox.
+- 1.12.2: Attachments now inline in the Assistant chat (chips, answer in chat, provider·model shown); consent asked once in chat.

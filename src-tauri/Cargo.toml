@@ -1,6 +1,6 @@
 [package]
 name = "my-workdesk"
-version = "1.12.1"
+version = "1.12.2"
 edition = "2021"
 description = "My Desktop Hub"
 publish = false

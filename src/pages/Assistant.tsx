@@ -5,7 +5,8 @@ import {api,listen,errMsg,type VoiceAction,type AiStatus,type WakeStatus,type Ai
 import {focus} from '../lib/hooks'
 import {cn} from '../lib/util'
 import {AiTools} from '../components/Ai'
-import {AttachPanel} from '../components/Attach'
+import {open as pickFiles} from '@tauri-apps/plugin-dialog'
+import type {Attached} from '../lib/api'
 
 export interface ChatMsg{
   id:string
@@ -52,7 +53,22 @@ export function AssistantPage(){
 
   const voiceOn=settings.voiceEnabled!==false
   const [tts,setTts]=useState<'idle'|'on'|'paused'>('idle')
-  const [att,setAtt]=useState(false)
+  const [files,setFiles]=useState<Attached[]>([]),[askC,setAskC]=useState('')
+  const [aicfg,setAicfg]=useState<Awaited<ReturnType<typeof api.aiStatus>>|null>(null)
+  useEffect(()=>{api.aiStatus().then(setAicfg).catch(()=>{})},[])
+  const prov=aicfg?.order.find(p=>p==='ollama'||aicfg.keys[p as 'groq'|'openrouter'])
+  const PN:Record<string,string>={groq:'Groq',openrouter:'OpenRouter',ollama:'Ollama (this PC)'}
+  const cc=settings.cloudConsent as {on?:boolean;provider?:string;model?:string;notice?:number}|undefined
+  const consent=prov==='ollama'||!!(prov&&cc?.on&&cc.provider===prov&&cc.model===(aicfg?.models[prov]||'auto')&&cc.notice===1)
+  const addFiles=async()=>{const sel=await pickFiles({multiple:true,filters:[{name:'Text and images',extensions:['txt','md','csv','png','jpg','jpeg','webp']}]});const ps=Array.isArray(sel)?sel:sel?[sel]:[];for(const p of ps){try{const f=await api.attachRead(p);setFiles(x=>[...x.filter(y=>y.path!==f.path),f])}catch(e){toast(errMsg(e),'err')}}}
+  const askFiles=async(q:string,ok=false)=>{
+    if(!aicfg?.enabled||!prov){toast('AI is not set up. Open Settings → AI to connect.','err');return}
+    if(!consent&&!ok){setAskC(q);return}
+    setInput('');const fs=files;setFiles([]);setAskC('')
+    setMsgs(m=>[...m,{id:String(Date.now())+'u',role:'user',text:(q||'Analyse the attached file(s).')+'\n📎 '+fs.map(f=>f.name).join(', ')}]);setBusy(true)
+    try{const r=await api.aiRun('ask',`${q||'Analyse these and summarise the key points.'}\n\n`+fs.map(f=>`[${f.name}]\n${f.text}`).join('\n\n'));setMsgs(m=>[...m,{id:String(Date.now())+'a',role:'assistant',text:`${r.text}\n\n— ${PN[r.provider]||r.provider} · ${r.model}`}])}
+    catch(e){setMsgs(m=>[...m,{id:String(Date.now())+'e',role:'assistant',text:errMsg(e)}])}
+    setBusy(false)}
   const syn=typeof window!=='undefined'?window.speechSynthesis:undefined
   const stopTts=()=>{syn?.cancel();setTts('idle')}
   const speak=(t:string)=>{
@@ -100,6 +116,7 @@ export function AssistantPage(){
 
   const sendText=async(rawText:string)=>{
     const text=rawText.trim()
+    if(files.length&&!busy)return askFiles(text)
     if(!text||busy)return
     setInput('')
     const userMsg:ChatMsg={id:String(Date.now())+'u',role:'user',text}
@@ -254,8 +271,14 @@ export function AssistantPage(){
       {busy&&<div className="flex items-center gap-2 text-[13px] t2"><Loader2 size={15} className="animate-spin"/>Thinking & running…</div>}
     </div>
 
+    {askC!==''||files.length?<div className="glass flex flex-none flex-wrap items-center gap-1.5 p-2 text-[12.5px]">
+      {files.map(f=><span key={f.path} className="chip on">📎 {f.name}<button className="ml-1" aria-label="Remove" onClick={()=>setFiles(x=>x.filter(y=>y!==f))}>×</button></span>)}
+      {prov&&<span className="t3">→ {consent?'Cloud AI enabled · ':''}{PN[prov]}{aicfg?.models[prov]?` (${aicfg.models[prov]})`:''}</span>}
+      {askC!==''&&!consent&&prov&&<div className="w-full rounded-lg border border-yellow-500/40 bg-yellow-500/10 p-2.5"><b>Enable Cloud AI in WorkDesk?</b> WorkDesk sends only your question and the attached files' text (OCR runs on this PC) to {PN[prov]}.{prov==='openrouter'?' OpenRouter may forward it to another model provider whose retention and training practices can differ.':''} Nothing else on your PC is uploaded. You can turn this off in Settings → AI.
+        <div className="mt-2 flex gap-2"><button className="btn btn-p !py-1 text-[12.5px]" onClick={()=>{set('cloudConsent',{on:true,provider:prov,model:aicfg?.models[prov]||'auto',scope:'question + attached file text',notice:1,at:new Date().toISOString()});askFiles(askC,true)}}>Enable Cloud AI</button><button className="btn !py-1 text-[12.5px]" onClick={()=>setAskC('')}>Keep AI local only</button></div></div>}
+    </div>:null}
     <form className="glass flex flex-none items-center gap-2 p-2.5" onSubmit={e=>{e.preventDefault();sendText(input)}}>
-      <button type="button" className="ib h-10 w-10 flex-none" aria-label="Attach files" title="Attach files (images are read on this PC)" onClick={()=>setAtt(true)}><Paperclip size={18}/></button>
+      <button type="button" className="ib h-10 w-10 flex-none" aria-label="Attach files" title="Attach files (images are read on this PC)" onClick={addFiles}><Paperclip size={18}/></button>
       {voiceOn&&<button type="button" className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl border-0 text-white transition',listening?'bg-red-500 animate-pulse':'bg-blue-600 hover:bg-blue-500')} aria-label={listening?'Stop listening':'Click to speak'} title={listening?'Listening… click to stop (or just pause)':'Click to speak (auto-stops when you finish)'} onClick={toggleMic}>
         <Mic size={18}/>
       </button>}
@@ -267,6 +290,5 @@ export function AssistantPage(){
       <button className="btn btn-p" type="submit" disabled={busy||!input.trim()}><Send size={15}/>Send</button>
     </form>
     {tools&&<AiTools onClose={()=>setTools(false)}/>}
-    {att&&<AttachPanel onClose={()=>setAtt(false)}/>}
   </div>
 }
