@@ -1,7 +1,8 @@
 import {useEffect,useState,type ReactNode} from 'react'
 import {AiSettings} from '../components/Ai'
 import QRCode from 'qrcode'
-import {BookOpen,AlertTriangle,User,Link2,Smartphone,LayoutGrid,Bell,Shield,Archive,Package,Sparkles,Plus,Trash2,RefreshCw,Copy,GripVertical,Check,Mic,Download,CheckCircle2} from 'lucide-react'
+import {BookOpen,AlertTriangle,User,Link2,Smartphone,LayoutGrid,Bell,Shield,Archive,Package,Sparkles,Plus,Trash2,RefreshCw,Copy,GripVertical,Check,Mic,Download,CheckCircle2,Palette} from 'lucide-react'
+import {Wallpapers} from './Wallpapers'
 import {useApp,WIDGETS,mergeWidgets} from '../lib/store'
 import {api,listen,pickFile,pickSave,errMsg,type City,type VoiceModel,type MicStatus,type AiStatus,type WakeStatus} from '../lib/api'
 import {Field,Switch,Confirm,Avatar} from '../components/ui'
@@ -13,14 +14,14 @@ import {PROV} from '../lib/calx'
 import {acctStatus} from './Calendar'
 import schemaSql from '../../supabase/schema.sql?raw'
 const PWA='https://allroundertechbrief.github.io/My-Desktop/app/#setup='
-const TABS:[string,string,any][]=[['profile','Profile','User'],['accounts','Accounts','Link2'],['voice','Voice','Mic'],['phone','Phone sync','Smartphone'],['widgets','Widgets','LayoutGrid'],['general','Notifications & startup','Bell'],['privacy','Privacy','Shield'],['backup','Backup','Archive'],['ai','AI','Sparkles'],['about','Help & About','BookOpen'],['toolkit','App Toolkit','Package']]
-const IC:Record<string,any>={User,Link2,Mic,Smartphone,LayoutGrid,Bell,Shield,Archive,Package,Sparkles,BookOpen}
+const TABS:[string,string,any][]=[['profile','Profile','User'],['appearance','Appearance','Palette'],['accounts','Accounts','Link2'],['voice','Voice','Mic'],['phone','Phone sync','Smartphone'],['widgets','Widgets','LayoutGrid'],['general','Notifications & startup','Bell'],['privacy','Privacy','Shield'],['backup','Backup','Archive'],['ai','AI','Sparkles'],['about','Help & About','BookOpen'],['toolkit','App Toolkit','Package']]
+const IC:Record<string,any>={Palette,User,Link2,Mic,Smartphone,LayoutGrid,Bell,Shield,Archive,Package,Sparkles,BookOpen}
 const Steps=({s}:{s:ReactNode[]})=><ol className="t2 m-0 mb-3 list-decimal space-y-1.5 pl-5 text-[13.5px]">{s.map((x,i)=><li key={i}>{x}</li>)}</ol>
 const Sec=({t,children,sub}:{t:string;children:ReactNode;sub?:string}):ReactNode=><section className="glass mb-3 p-4" aria-label={t}><h3 className="m-0 text-[16px] font-semibold">{t}</h3>{sub&&<p className="t2 mt-1 mb-3 text-[13px]">{sub}</p>}<div className={sub?'':'mt-3'}>{children}</div></section>
 export function SettingsPage(){
   const {settingsTab,run}=useApp();const [tab,setTab]=useState(TABS.some(t=>t[0]===settingsTab)?settingsTab:'profile');useEffect(()=>{if(TABS.some(t=>t[0]===settingsTab))setTab(settingsTab)},[settingsTab])
   return <div className="flex min-h-0 flex-1 gap-4 px-6 pb-4 max-[1100px]:flex-col max-[1100px]:px-4"><div className="flex flex-none flex-col gap-1 min-[1100px]:w-[200px] max-[1100px]:flex-row max-[1100px]:flex-wrap" role="tablist" aria-orientation="vertical">{TABS.map(([id,l,ic])=>{const I=IC[ic];return <button key={id} role="tab" aria-selected={tab===id} className={cn('nav !py-2 max-[1100px]:!w-auto',tab===id&&'on')} onClick={()=>setTab(id)}><I size={16}/>{l}</button>})}<button className="nav !py-2 max-[1100px]:!w-auto" onClick={()=>run(api.open('https://allroundertechbrief.github.io/My-Desktop/guide.html'))}><BookOpen size={16}/>How to use</button></div>
-   <div className="scroll min-h-0 flex-1 pr-1">{tab==='profile'&&<Profile/>}{tab==='about'&&<About/>}{tab==='ai'&&<Sec t="AI" sub="Optional. Writing help, summaries, Quick Add and your daily briefing. You choose the provider."><AiSettings/></Sec>}{tab==='toolkit'&&<Sec t="App Toolkit" sub="Install free open-source apps, set up the LazyReader companion and AI keys."><ToolkitView/></Sec>}{tab==='accounts'&&<Accounts/>}{tab==='voice'&&<VoiceTab/>}{tab==='phone'&&<Phone/>}{tab==='widgets'&&<WidgetsTab/>}{tab==='general'&&<General/>}{tab==='privacy'&&<Privacy/>}{tab==='backup'&&<Backup/>}</div></div>}
+   <div className="scroll min-h-0 flex-1 pr-1">{tab==='profile'&&<Profile/>}{tab==='about'&&<About/>}{tab==='appearance'&&<Appearance/>}{tab==='ai'&&<Sec t="AI" sub="Optional. Writing help, summaries, Quick Add and your daily briefing. You choose the provider."><AiSettings/></Sec>}{tab==='toolkit'&&<Sec t="App Toolkit" sub="Install free open-source apps, set up the LazyReader companion and AI keys."><ToolkitView/></Sec>}{tab==='accounts'&&<Accounts/>}{tab==='voice'&&<VoiceTab/>}{tab==='phone'&&<Phone/>}{tab==='widgets'&&<WidgetsTab/>}{tab==='general'&&<General/>}{tab==='privacy'&&<Privacy/>}{tab==='backup'&&<Backup/>}</div></div>}
 function Profile(){
   const {settings,set,toast,theme}=useApp();const [name,setName]=useState(settings.userName??''),[q,setQ]=useState(''),[res,setRes]=useState<City[]>([]);const city=settings.city as {name:string}|undefined
   useEffect(()=>{if(q.trim().length<2){setRes([]);return}const t=setTimeout(()=>api.cities(q).then(setRes).catch(e=>toast(errMsg(e),'err')),300);return()=>clearTimeout(t)},[q])
@@ -197,3 +198,22 @@ function VoiceTab(){
     </Sec>
     {checkOpen&&<VoiceCheckModal onClose={()=>{setCheckOpen(false);loadModels()}}/>}
   </>}
+
+function Appearance(){
+  const {settings,set,bg}=useApp()
+  const style=settings.bgStyle==='solid'?'solid':bg.title==='Midnight'&&bg.provider==='builtin'?'midnight':'wallpaper'
+  const dim=settings.bgDim??(style==='midnight'?0:.3)
+  return <>
+   <Sec t="Theme"><div className="mt-2 flex gap-2">{([['dark','Dark'],['light','Light'],['auto','System']] as const).map(([k,l])=><button key={k} className={cn('chip',(settings.theme||'dark')===k&&'on')} onClick={()=>set('theme',k)}>{l}</button>)}</div></Sec>
+   <Sec t="Background" sub="Changes only this app, not your Windows desktop.">
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+     <button className={cn('chip',style==='midnight'&&'on')} onClick={()=>{set('bgStyle','wallpaper');set('background',null)}}>Default Midnight</button>
+     <button className={cn('chip',style==='solid'&&'on')} onClick={()=>set('bgStyle','solid')}>Solid colour</button>
+     {style==='solid'&&<input type="color" aria-label="Background colour" value={settings.bgColor||'#0f172a'} onChange={e=>set('bgColor',e.target.value)}/>}
+     <span className={cn('chip',style==='wallpaper'&&'on')}>Wallpaper: pick below</span>
+    </div>
+    <label className="mt-3 flex items-center gap-2 text-[13px]">Dimming<select className="input !w-40" value={dim} onChange={e=>set('bgDim',+e.target.value)}>{[[0,'None'],[.15,'Light'],[.3,'Medium'],[.5,'Strong']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+   </Sec>
+   <Sec t="Wallpapers"><div className="mt-2"><Wallpapers/></div></Sec>
+  </>
+}

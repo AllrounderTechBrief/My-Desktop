@@ -8,7 +8,6 @@ import {TasksWidget} from '../widgets/Tasks'
 import {NotesWidget} from '../widgets/Notes'
 import {ActionsWidget} from '../widgets/Actions'
 import {DockWidget} from '../widgets/Dock'
-import {WallStrip} from '../widgets/WallStrip'
 import {FocusWidget,DatesWidget,BookmarksWidget,RecentWidget,ClipboardWidget,DriveWidget} from '../widgets/Extras'
 import {SitesWidget} from '../widgets/Sites'
 import {cn} from '../lib/util'
@@ -23,7 +22,6 @@ export function Dashboard(){
   const shut=(id:string)=>{setWidgets(widgets.map(w=>w.id===id?{id,on:false,gap:true}:w));toast(`${name(id)} closed. Bring it back with the button at the bottom right.`,'ok')}
   const isGap=(id:string)=>!widgets.find(w=>w.id===id)?.on
   const closeBtn=(id:string)=>!edit&&<button className="solid absolute -top-1.5 -right-1.5 z-10 grid h-[26px] w-[26px] place-items-center !rounded-full opacity-75 transition-opacity hover:opacity-100 focus-visible:opacity-100" aria-label={`Close ${name(id)}`} title={`Close ${name(id)}`} onClick={()=>shut(id)}><X size={15}/></button>
-  const strip=widgets.find(w=>w.id==='wallpapers')?.on
   const cell=(id:string)=>{const R=REG[id];return <div key={id} className={cn('relative min-h-0 transition-[outline]',over===id&&drag!==id&&'drag-over rounded-2xl')} style={R.fixed?{flex:'none',height:R.fixed}:{flex:`${R.w} 1 0`,minHeight:150}} draggable={edit} onDragStart={e=>{setDrag(id);e.dataTransfer.effectAllowed='move'}} onDragOver={e=>{if(edit){e.preventDefault();setOver(id)}}} onDragLeave={()=>setOver(null)} onDrop={e=>{e.preventDefault();drag&&move(drag,id);setDrag(null);setOver(null)}} onDragEnd={()=>{setDrag(null);setOver(null)}}>
     {isGap(id)?<button className="group grid h-full w-full place-items-center rounded-2xl border-2 border-dashed border-transparent bg-transparent p-0 hover:border-white/50 focus-visible:border-white/50" aria-label={`Bring back ${name(id)}`} onClick={()=>toggle(id,true)}><span className="solid flex items-center gap-1.5 !rounded-full px-3 py-1.5 text-[13px] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><Plus size={14}/>{name(id)}</span></button>:<><R.C/>{closeBtn(id)}</>}{edit&&!isGap(id)&&<div className="absolute inset-0 z-10 flex cursor-grab items-start justify-between rounded-2xl bg-black/35 p-2 backdrop-blur-[1px]"><span className="solid flex items-center gap-1.5 !rounded-lg px-2 py-1 text-[12px]"><GripVertical size={15}/>{name(id)}</span><button className="solid grid h-7 w-7 place-items-center !rounded-lg" aria-label={`Hide ${name(id)}`} onClick={()=>toggle(id,false)}><EyeOff size={15}/></button></div>}</div>}
   useEffect(()=>{const h=()=>setEdit(e=>{e&&toast('Layout saved','ok');return!e});window.addEventListener('toggle-customize',h);return()=>window.removeEventListener('toggle-customize',h)},[])
@@ -32,7 +30,6 @@ export function Dashboard(){
   if(clear)return <div className="flex min-h-0 flex-1 items-end justify-center pb-8"><button className="solid flex items-center gap-2 !rounded-full px-4 py-2 text-[14px] font-medium shadow-lg" onClick={()=>setClear(false)} autoFocus><LayoutGrid size={16}/>Show my boxes</button></div>
   return <div className="relative flex min-h-0 flex-1 flex-col"><div className="scroll flex min-h-0 flex-1 flex-col gap-3 px-6 pt-2 pb-4 max-[1100px]:px-4"><OfficeRow/>
     <div className="grid min-h-[380px] flex-1 gap-3" style={{gridTemplateColumns:n===3?'minmax(0,1.55fr) minmax(0,1fr) minmax(0,1fr)':'minmax(0,1.25fr) minmax(0,1fr)'}}>{cols.map((c,i)=><div key={i} className="flex min-h-0 flex-col gap-3">{c.map(cell)}</div>)}</div>
-    {strip&&<div className="relative flex-none" style={{height:128}} draggable={edit} onDragStart={()=>setDrag('wallpapers')} onDragOver={e=>edit&&e.preventDefault()}><WallStrip/>{closeBtn('wallpapers')}{edit&&<button className="solid absolute top-2 right-2 z-10 grid h-7 w-7 place-items-center !rounded-lg" aria-label="Hide wallpaper strip" onClick={()=>toggle('wallpapers',false)}><EyeOff size={15}/></button>}</div>}
     {edit&&<div className="glass flex flex-none flex-wrap items-center gap-2 p-3 text-[13px]"><Info size={15} className="t2"/><span className="t2">Drag cards to reorder. Hidden widgets:</span>{off.length===0&&<span className="t3">none</span>}{off.map(w=><button key={w.id} className="chip" onClick={()=>toggle(w.id,true)}><Plus size={13}/>{name(w.id)}</button>)}{shutN.length>0&&<button className="btn ml-auto" onClick={()=>setWidgets(widgets.map(w=>({id:w.id,on:w.on})))}>Fill the empty space</button>}</div>}
    </div>
    {shutN.length>0&&!edit&&<div className="absolute right-6 bottom-3 z-20 flex flex-col items-end gap-2">

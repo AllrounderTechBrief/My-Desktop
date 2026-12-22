@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 :root{--acc:#3b82f6;--font:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif}
-[data-theme=dark]{--card:rgba(13,19,37,.68);--card2:rgba(255,255,255,.07);--card3:rgba(255,255,255,.12);--bd:rgba(255,255,255,.14);--tx:#f3f6ff;--tx2:rgba(226,233,255,.72);--tx3:rgba(226,233,255,.5);--side:rgba(9,14,30,.78);--scrim:linear-gradient(180deg,rgba(4,7,18,.2),rgba(4,7,18,.36));--sh:0 8px 30px rgba(0,0,0,.35);--solid:#12192e;--inp:rgba(0,0,0,.28);color-scheme:dark}
+[data-theme=dark]{--card:rgba(13,19,37,.86);--card2:rgba(255,255,255,.07);--card3:rgba(255,255,255,.12);--bd:rgba(255,255,255,.14);--tx:#f3f6ff;--tx2:rgba(226,233,255,.72);--tx3:rgba(226,233,255,.5);--side:rgba(9,14,30,.78);--scrim:linear-gradient(180deg,rgba(4,7,18,.2),rgba(4,7,18,.36));--sh:0 8px 30px rgba(0,0,0,.35);--solid:#12192e;--inp:rgba(0,0,0,.28);color-scheme:dark}
 [data-tone=dusk]{--card:rgba(38,22,52,.7);--card2:rgba(255,214,240,.07);--card3:rgba(255,214,240,.13);--side:rgba(30,16,44,.8);--solid:#221532;--inp:rgba(20,6,30,.32)}
 [data-theme=light]{--card:rgba(255,255,255,.78);--card2:rgba(15,23,42,.05);--card3:rgba(15,23,42,.1);--bd:rgba(255,255,255,.85);--tx:#0f172a;--tx2:#475569;--tx3:#64748b;--side:rgba(255,255,255,.82);--scrim:linear-gradient(180deg,rgba(255,255,255,.3),rgba(235,240,250,.42));--sh:0 8px 30px rgba(30,41,80,.16);--solid:#f8fafc;--inp:rgba(255,255,255,.8);color-scheme:light}
 *{box-sizing:border-box}
@@ -12,7 +12,7 @@ input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid #60a5fa;outline-offset:2px;border-radius:8px}
 .bg{position:fixed;inset:0;background-size:cover;background-position:center;transition:opacity .6s}
 .scrim{position:fixed;inset:0;background:var(--scrim);pointer-events:none}
-.glass{background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%)}
+.glass{background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .solid{background:var(--solid);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh)}
 .t2{color:var(--tx2)}.t3{color:var(--tx3)}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:10px;background:var(--card2);border:1px solid var(--bd);transition:background .15s,transform .1s;font-weight:500;white-space:nowrap}

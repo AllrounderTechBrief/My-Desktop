@@ -6,3 +6,4 @@
 5. Tick **I reviewed the text — send it**, then click **Send**.
 6. Click **Save as…** and choose where to save the result (.md or .txt).
 7. Voice: click **Voice (Beta): On/Off** at the top. The speaker icon mutes replies; Pause, Resume and Stop appear while it speaks.
+8. Background: **Settings → Appearance**. Pick Default Midnight, Solid colour or a wallpaper (click it to preview, then **Apply**). **Browse from PC…** uses your own picture. **Restore default** goes back to Midnight.
