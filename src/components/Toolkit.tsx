@@ -3,7 +3,7 @@ import {Package,ChevronDown,ChevronRight,Store,Globe,ExternalLink,X,KeyRound,Che
 import {useApp} from '../lib/store'
 import {api,listen,errMsg,type TkApp,type TkCatalog,type TkDetect,type TkProgress} from '../lib/api'
 
-const PRESETS:[string,string[]][]=[['Home & Office Starter',['libreoffice','sumatrapdf','peazip','vlc']],['Power User Pack',['windirstat','notepadpp','powertoys','keepassxc']],['Creator Pack',['obs','handbrake','gimp','inkscape','sharex']]]
+const PRESETS:[string,string[]][]=[['Home & Office Starter',['onlyoffice','sumatrapdf','peazip','vlc']],['Power User Pack',['windirstat','notepadpp','powertoys','keepassxc']],['Creator Pack',['obs','handbrake','gimp','inkscape','sharex']]]
 const ST:Record<string,[string,string]>={queued:['Waiting','#64748b'],running:['Installing…','#2563eb'],installed:['Installed','#059669'],already_installed:['Already installed','#0891b2'],failed:['Failed','#dc2626'],cancelled:['Cancelled','#64748b']}
 const Pill=({t,c='#1d4ed8'}:{t:string;c?:string})=><span className="rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap" style={{background:c+'22',color:c,border:`1px solid ${c}55`}}>{t}</span>
 

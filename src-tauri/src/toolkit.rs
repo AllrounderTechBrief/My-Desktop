@@ -300,8 +300,8 @@ mod tests {
     fn no_duplicate_use_or_banned() {
         let c = catalog().unwrap();
         let n = |cat: &str| c.apps.iter().filter(|a| a.category == cat && a.kind == "winget").count();
-        assert_eq!(n("office"), 1);
-        for bad in ["onlyoffice", "okular", "krita", "flowlauncher", "7zip", "wiztree", "bitwarden", "pdfgear", "everything", "nanazip"] {
+        assert_eq!(n("office"), 2);
+        for bad in ["okular", "krita", "flowlauncher", "7zip", "wiztree", "bitwarden", "pdfgear", "everything", "nanazip"] {
             assert!(!c.apps.iter().any(|a| a.id == bad), "{bad}");
         }
     }

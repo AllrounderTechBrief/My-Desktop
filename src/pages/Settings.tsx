@@ -1,6 +1,7 @@
 import {useEffect,useState,type ReactNode} from 'react'
+import {AiSettings} from '../components/Ai'
 import QRCode from 'qrcode'
-import {BookOpen,AlertTriangle,User,Link2,Smartphone,LayoutGrid,Bell,Shield,Archive,Package,Plus,Trash2,RefreshCw,Copy,GripVertical,Check,Mic,Download,CheckCircle2} from 'lucide-react'
+import {BookOpen,AlertTriangle,User,Link2,Smartphone,LayoutGrid,Bell,Shield,Archive,Package,Sparkles,Plus,Trash2,RefreshCw,Copy,GripVertical,Check,Mic,Download,CheckCircle2} from 'lucide-react'
 import {useApp,WIDGETS,mergeWidgets} from '../lib/store'
 import {api,listen,pickFile,pickSave,errMsg,type City,type VoiceModel,type MicStatus,type AiStatus,type WakeStatus} from '../lib/api'
 import {Field,Switch,Confirm,Avatar} from '../components/ui'
@@ -12,14 +13,14 @@ import {PROV} from '../lib/calx'
 import {acctStatus} from './Calendar'
 import schemaSql from '../../supabase/schema.sql?raw'
 const PWA='https://allroundertechbrief.github.io/My-Desktop/app/#setup='
-const TABS:[string,string,any][]=[['profile','Profile','User'],['accounts','Accounts','Link2'],['voice','Voice','Mic'],['phone','Phone sync','Smartphone'],['widgets','Widgets','LayoutGrid'],['general','Notifications & startup','Bell'],['privacy','Privacy','Shield'],['backup','Backup','Archive'],['toolkit','App Toolkit','Package']]
-const IC:Record<string,any>={User,Link2,Mic,Smartphone,LayoutGrid,Bell,Shield,Archive,Package}
+const TABS:[string,string,any][]=[['profile','Profile','User'],['accounts','Accounts','Link2'],['voice','Voice','Mic'],['phone','Phone sync','Smartphone'],['widgets','Widgets','LayoutGrid'],['general','Notifications & startup','Bell'],['privacy','Privacy','Shield'],['backup','Backup','Archive'],['ai','AI','Sparkles'],['toolkit','App Toolkit','Package']]
+const IC:Record<string,any>={User,Link2,Mic,Smartphone,LayoutGrid,Bell,Shield,Archive,Package,Sparkles}
 const Steps=({s}:{s:ReactNode[]})=><ol className="t2 m-0 mb-3 list-decimal space-y-1.5 pl-5 text-[13.5px]">{s.map((x,i)=><li key={i}>{x}</li>)}</ol>
 const Sec=({t,children,sub}:{t:string;children:ReactNode;sub?:string}):ReactNode=><section className="glass mb-3 p-4" aria-label={t}><h3 className="m-0 text-[16px] font-semibold">{t}</h3>{sub&&<p className="t2 mt-1 mb-3 text-[13px]">{sub}</p>}<div className={sub?'':'mt-3'}>{children}</div></section>
 export function SettingsPage(){
   const {settingsTab,run}=useApp();const [tab,setTab]=useState(TABS.some(t=>t[0]===settingsTab)?settingsTab:'profile');useEffect(()=>{if(TABS.some(t=>t[0]===settingsTab))setTab(settingsTab)},[settingsTab])
   return <div className="flex min-h-0 flex-1 gap-4 px-6 pb-4 max-[1100px]:flex-col max-[1100px]:px-4"><div className="flex flex-none flex-col gap-1 min-[1100px]:w-[200px] max-[1100px]:flex-row max-[1100px]:flex-wrap" role="tablist" aria-orientation="vertical">{TABS.map(([id,l,ic])=>{const I=IC[ic];return <button key={id} role="tab" aria-selected={tab===id} className={cn('nav !py-2 max-[1100px]:!w-auto',tab===id&&'on')} onClick={()=>setTab(id)}><I size={16}/>{l}</button>})}<button className="nav !py-2 max-[1100px]:!w-auto" onClick={()=>run(api.open('https://allroundertechbrief.github.io/My-Desktop/guide.html'))}><BookOpen size={16}/>How to use</button></div>
-   <div className="scroll min-h-0 flex-1 pr-1">{tab==='profile'&&<Profile/>}{tab==='toolkit'&&<Sec t="App Toolkit" sub="Install free open-source apps, set up the LazyReader companion and AI keys."><ToolkitView/></Sec>}{tab==='accounts'&&<Accounts/>}{tab==='voice'&&<VoiceTab/>}{tab==='phone'&&<Phone/>}{tab==='widgets'&&<WidgetsTab/>}{tab==='general'&&<General/>}{tab==='privacy'&&<Privacy/>}{tab==='backup'&&<Backup/>}</div></div>}
+   <div className="scroll min-h-0 flex-1 pr-1">{tab==='profile'&&<Profile/>}{tab==='ai'&&<Sec t="AI" sub="Optional. Writing help, summaries, Quick Add and your daily briefing. You choose the provider."><AiSettings/></Sec>}{tab==='toolkit'&&<Sec t="App Toolkit" sub="Install free open-source apps, set up the LazyReader companion and AI keys."><ToolkitView/></Sec>}{tab==='accounts'&&<Accounts/>}{tab==='voice'&&<VoiceTab/>}{tab==='phone'&&<Phone/>}{tab==='widgets'&&<WidgetsTab/>}{tab==='general'&&<General/>}{tab==='privacy'&&<Privacy/>}{tab==='backup'&&<Backup/>}</div></div>}
 function Profile(){
   const {settings,set,toast,theme}=useApp();const [name,setName]=useState(settings.userName??''),[q,setQ]=useState(''),[res,setRes]=useState<City[]>([]);const city=settings.city as {name:string}|undefined
   useEffect(()=>{if(q.trim().length<2){setRes([]);return}const t=setTimeout(()=>api.cities(q).then(setRes).catch(e=>toast(errMsg(e),'err')),300);return()=>clearTimeout(t)},[q])

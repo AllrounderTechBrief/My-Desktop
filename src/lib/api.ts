@@ -22,6 +22,10 @@ export interface AiAssetInfo{id:string;name:string;sizeLabel:string;sizeBytes:nu
 export interface AiStatus{enabled:boolean;running:boolean;ready:boolean;assets:AiAssetInfo[];provider?:string;ollamaAvailable?:boolean;ollamaModels?:string[];ollamaModel?:string}
 export interface WakeStatus{enabled:boolean;listening:boolean;enrolled:boolean;sapiAvailable:boolean;engine:string;sampleCount:number;wakePhrase:string;error?:string|null}
 export interface ExecutedStep{op:string;label:string;page?:string|null;itemId?:string|null;target?:string|null;undo?:any}
+export interface AiCfg{enabled:boolean;consent:boolean;order:string[];keys:{groq:boolean;openrouter:boolean};models:Record<string,string>}
+export interface AiReply{text:string;provider:string;model:string;ms:number;truncated:boolean}
+export interface QuickTask{title:string;date?:string|null;time?:string|null;priority:'H'|'M'|'L';notes:string}
+export interface AiBriefing{overdue:string[];today:string[];summary?:AiReply|null;aiError?:string|null}
 export interface AiTurn{reply:string;steps:ExecutedStep[];navigatePage?:string|null;openTaskId?:string|null;openTargets:string[];startFocusMins?:number|null}
 export interface TkApp{id:string;name:string;category:string;kind:'winget'|'companion'|'ai_provider';wingetId:string|null;msStoreId:string|null;officialUrl:string;license:string;osiApproved:boolean;detectNames:string[];rating:number|null;popularityNote:string|null;description:string;note:string|null}
 export interface TkCat{id:string;name:string;mode:'single'|'multi';collapsed:boolean}
@@ -38,6 +42,12 @@ export const api={
   tkOpenStore:(appId:string)=>c('toolkit_open_store',{appId}),
   tkAiConfigured:()=>c<{groq:boolean;openrouter:boolean}>('toolkit_ai_configured'),
   tkAiKeySet:(provider:'groq'|'openrouter',apiKey:string|null)=>c('toolkit_ai_key_set',{provider,apiKey}),
+  aiStatus:()=>c<AiCfg>('ai_status'),
+  aiModels:(provider:string)=>c<string[]>('ai_models',{provider}),
+  aiTest:(provider:string)=>c<AiReply>('ai_test',{provider}),
+  aiRun:(task:string,text:string,lang?:string)=>c<AiReply>('ai_run',{task,text,lang:lang??null}),
+  aiQuickAdd:(text:string)=>c<QuickTask>('ai_quick_add',{text}),
+  aiBriefing:(useAi:boolean)=>c<AiBriefing>('ai_briefing',{useAi}),
   list:<T=any>(kind:Kind)=>c<Item<T>[]>('items_list',{kind}),
   save:<T=any>(kind:Kind,data:T,id?:string)=>c<Item<T>>('item_save',{kind,id:id??null,data}),
   del:(id:string)=>c('item_delete',{id}),

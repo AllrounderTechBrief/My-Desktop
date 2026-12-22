@@ -4,6 +4,7 @@ import {useApp,type Page} from '../lib/store'
 import {api,listen,errMsg,type VoiceAction,type AiStatus,type WakeStatus,type AiTurn} from '../lib/api'
 import {focus} from '../lib/hooks'
 import {cn} from '../lib/util'
+import {AiTools} from '../components/Ai'
 
 export interface ChatMsg{
   id:string
@@ -27,7 +28,7 @@ export function AssistantPage(){
   const [msgs,setMsgs]=useState<ChatMsg[]>(()=>{
     try{const s=sessionStorage.getItem('mdh_chat');return s?JSON.parse(s):[]}catch{return[]}
   })
-  const [input,setInput]=useState('')
+  const [input,setInput]=useState(''),[tools,setTools]=useState(false)
   const [busy,setBusy]=useState(false)
   const [listening,setListening]=useState(false)
   const [level,setLevel]=useState(0)
@@ -179,7 +180,8 @@ export function AssistantPage(){
       </span>
       <div className="ml-auto flex items-center gap-1.5">
         <button className="ib" aria-label={speaking?'Mute voice':'Enable voice'} onClick={()=>set('voiceSpeak',!speaking)}>{speaking?<Volume2 size={16}/>:<VolumeX size={16}/>}</button>
-        <button className="btn !py-1 text-[12.5px]" onClick={()=>goSettings('voice')}><Gear size={14}/>Voice & AI setup</button>
+        <button className="btn !py-1 text-[12.5px]" onClick={()=>setTools(true)}><Sparkles size={14}/>AI tools</button>
+        <button className="btn !py-1 text-[12.5px]" onClick={()=>goSettings('ai')}><Gear size={14}/>AI setup</button>
       </div>
     </div>
 
@@ -239,5 +241,6 @@ export function AssistantPage(){
       <input className="w-full border-0 bg-transparent px-2 text-[14px] outline-none" placeholder='Ask anything or give a command (e.g. "Open Gmail", "What is on my day?")…' value={input} onChange={e=>setInput(e.target.value)}/>}
       <button className="btn btn-p" type="submit" disabled={busy||!input.trim()}><Send size={15}/>Send</button>
     </form>
+    {tools&&<AiTools onClose={()=>setTools(false)}/>}
   </div>
 }

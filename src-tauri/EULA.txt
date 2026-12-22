@@ -141,7 +141,7 @@ Review consequential actions before you approve them. Not every app or Windows s
 
 The App Toolkit helps you install other free apps. It never downloads anything during installation of My Desktop Hub, and nothing is selected for you.
 
-Apps offered through Windows Package Manager (winget) are limited to free open-source apps under OSI-approved licences, such as LibreOffice, SumatraPDF, PDFsam Basic, PeaZip, VLC, LocalSend, KeePassXC, ShareX, WinDirStat, Notepad++, PowerToys, OBS Studio, HandBrake, GIMP, Inkscape and Ollama. The list may change.
+Apps offered through Windows Package Manager (winget) are limited to free open-source apps under OSI-approved licences, such as ONLYOFFICE Desktop Editors, LibreOffice, SumatraPDF, PDFsam Basic, PeaZip, VLC, LocalSend, KeePassXC, ShareX, WinDirStat, Notepad++, PowerToys, OBS Studio, HandBrake, GIMP, Inkscape and Ollama. The list may change.
 
 LazyReader ReadAloud is our own optional companion app, offered through the Microsoft Store and its website under its own terms.
 
