@@ -1,6 +1,6 @@
 # My Desktop Hub - End User Licence Agreement
 
-Version 1.0 - Effective 22 December 2026
+Version 1.1 - Effective 22 December 2026
 
 Publisher: The Streamic
 Address: Adamstown, Lucan, Dublin, Ireland
@@ -111,6 +111,21 @@ You can connect AI providers such as Groq or OpenRouter using your own API key.
 The Software sends text to an external AI provider only when you start that action. Your API keys are stored only in Windows Credential Manager on your PC, never in the Software's settings or database. Do not share your keys.
 
 Third-party providers follow their own data, security and privacy practices, not ours.
+
+### 9.1 Your privacy choice
+
+AI features are off until you turn them on. You decide:
+
+- whether to use AI at all;
+- which provider receives your text: a cloud provider you connect with your own key (such as Groq or OpenRouter), or a local model on your own PC (such as Ollama), where text does not leave your computer;
+- the provider order and models used, and whether paid models are allowed;
+- which text, file or selection is sent, for each action.
+
+Before the first cloud request, the Software shows a privacy notice and the name of the provider that will receive your text. Each provider shows in the Software which provider handled a request.
+
+When you choose a cloud provider, you instruct us to send the text you selected to that provider under your own account with them. That provider, not the Publisher, decides how your text is processed, stored, logged or used for training, under its own terms and privacy settings, which you accept directly with them. Some free models may log or train on prompts. Check your provider's privacy settings, and use a local model for private or confidential text.
+
+The Publisher does not receive, store or view your prompts or AI results, and does not control third-party providers. To the extent the law allows, the Publisher is not responsible for how a provider you chose handles your data, for provider charges, rate limits, outages or model changes, or for the consequences of sending text that you chose to send. This does not limit any liability that cannot be limited by law (section 20).
 
 ## 10. Desktop actions and your approval
 
