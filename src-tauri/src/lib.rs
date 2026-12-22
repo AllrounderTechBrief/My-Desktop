@@ -331,8 +331,20 @@ async fn windows_list() -> Vec<winlayout::OpenWindow> {
     winlayout::list()
 }
 #[tauri::command]
-async fn windows_arrange(placements: Vec<winlayout::Placement>) -> R<usize> {
+async fn windows_arrange(placements: Vec<winlayout::Placement>) -> R<winlayout::ArrangeOut> {
     winlayout::arrange(&placements)
+}
+#[tauri::command]
+async fn windows_undo() -> R<usize> {
+    winlayout::undo()
+}
+#[tauri::command]
+async fn start_apps_list() -> Vec<(String, String)> {
+    tauri::async_runtime::spawn_blocking(desktop::start_apps).await.unwrap_or_default()
+}
+#[tauri::command]
+async fn app_window(id: String, name: String) -> R<winlayout::OpenWindow> {
+    tauri::async_runtime::spawn_blocking(move || winlayout::launch_and_wait(&id, &name)).await.unwrap_or_else(|_| crate::core::fail("Could not start the app."))
 }
 #[tauri::command]
 fn win_shell(action: String) -> R<()> {
@@ -876,7 +888,7 @@ pub fn run() {
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,
-            voice_ai_status, voice_ai_download, voice_ai_delete, voice_ai_stop, voice_ai_warm, voice_wake_status, voice_wake_sample_stop, voice_wake_finish, voice_wake_clear, voice_wake_set_enabled, site_check, win_shell, open_office, windows_list, windows_arrange
+            voice_ai_status, voice_ai_download, voice_ai_delete, voice_ai_stop, voice_ai_warm, voice_wake_status, voice_wake_sample_stop, voice_wake_finish, voice_wake_clear, voice_wake_set_enabled, site_check, win_shell, open_office, windows_list, windows_arrange, windows_undo, start_apps_list, app_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running My Desktop Hub");

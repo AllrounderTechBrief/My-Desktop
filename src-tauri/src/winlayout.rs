@@ -1,4 +1,4 @@
-//! Arrange the user's open windows into screen zones. Only moves/resizes windows the user picked; nothing is launched or closed.
+//! Arrange windows into screen zones. Moves/resizes only windows the user picked; starts an app only when the user picked an installed app.
 use crate::core::{fail, R};
 use serde::{Deserialize, Serialize};
 
@@ -144,48 +144,172 @@ pub fn list() -> Vec<OpenWindow> {
     vec![]
 }
 
+pub type Rc = (i32, i32, i32, i32);
+#[derive(Serialize)]
+pub struct ArrangeOut {
+    pub done: usize,
+    pub too_big: Vec<String>,
+}
+fn overlaps(a: Rc, b: Rc) -> bool {
+    a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
+}
+/// Some apps (Chrome ~500px) refuse to shrink. Keep the stubborn window at its real size inside its zone
+/// and trim the neighbours it would cover, so nothing is hidden behind another window.
+pub fn refit(work: Rc, t: &[Rc], act: &[Rc], gap: i32) -> Vec<Rc> {
+    let mut out = t.to_vec();
+    for i in 0..t.len() {
+        let (z, a) = (t[i], act[i]);
+        if a.2 <= z.2 + 4 && a.3 <= z.3 + 4 {
+            continue;
+        }
+        let w = a.2.max(z.2).min(work.2);
+        let h = a.3.max(z.3).min(work.3);
+        let x = if z.0 + z.2 >= work.0 + work.2 - 2 { work.0 + work.2 - w } else { z.0 }.max(work.0);
+        let y = if z.1 + z.3 >= work.1 + work.3 - 2 { work.1 + work.3 - h } else { z.1 }.max(work.1);
+        let f = (x, y, w, h);
+        out[i] = f;
+        for j in 0..t.len() {
+            if j == i || !overlaps(out[j], f) {
+                continue;
+            }
+            let o = out[j];
+            out[j] = if t[j].0 >= z.0 + z.2 - 1 {
+                let l = f.0 + f.2 + gap;
+                (l, o.1, o.0 + o.2 - l, o.3)
+            } else if t[j].0 + t[j].2 <= z.0 + 1 {
+                (o.0, o.1, f.0 - gap - o.0, o.3)
+            } else if t[j].1 >= z.1 + z.3 - 1 {
+                let tp = f.1 + f.3 + gap;
+                (o.0, tp, o.2, o.1 + o.3 - tp)
+            } else {
+                (o.0, o.1, o.2, f.1 - gap - o.1)
+            };
+        }
+    }
+    out
+}
+
 #[cfg(windows)]
-pub fn arrange(p: &[Placement]) -> R<usize> {
+static SNAP: std::sync::Mutex<Vec<(isize, ffi::RECT, bool)>> = std::sync::Mutex::new(Vec::new());
+
+#[cfg(windows)]
+unsafe fn frame(h: isize) -> (Rc, (i32, i32, i32, i32)) {
+    let (mut r, mut e) = (ffi::RECT::default(), ffi::RECT::default());
+    ffi::GetWindowRect(h, &mut r);
+    if ffi::DwmGetWindowAttribute(h, 9, &mut e as *mut _ as *mut _, 16) != 0 {
+        e = r;
+    }
+    ((e.left, e.top, e.right - e.left, e.bottom - e.top), (e.left - r.left, e.top - r.top, r.right - e.right, r.bottom - e.bottom))
+}
+#[cfg(windows)]
+unsafe fn place(h: isize, v: Rc) -> Rc {
+    let (_, d) = frame(h);
+    ffi::SetWindowPos(h, 0, v.0 - d.0, v.1 - d.1, v.2 + d.0 + d.2, v.3 + d.1 + d.3, 0x0004 | 0x0010);
+    frame(h).0
+}
+
+#[cfg(windows)]
+pub fn arrange(p: &[Placement]) -> R<ArrangeOut> {
     validate(p)?;
     let mut work = ffi::RECT::default();
     unsafe {
         ffi::SystemParametersInfoW(0x30, 0, &mut work as *mut _ as *mut _, 0);
     }
     let wa = (work.left, work.top, work.right - work.left, work.bottom - work.top);
-    let mut done = 0;
-    for z in p {
-        let h = z.hwnd as isize;
-        unsafe {
-            if ffi::IsWindow(h) == 0 {
-                continue;
-            }
+    let live: Vec<&Placement> = p.iter().filter(|z| unsafe { ffi::IsWindow(z.hwnd as isize) } != 0).collect();
+    if live.is_empty() {
+        return fail("Those windows are closed. Refresh the list and pick again.");
+    }
+    let (mut t, mut act) = (vec![], vec![]);
+    let mut snap = vec![];
+    unsafe {
+        for z in &live {
+            let h = z.hwnd as isize;
+            let mut r = ffi::RECT::default();
+            ffi::GetWindowRect(h, &mut r);
+            snap.push((h, r, ffi::IsZoomed(h) != 0));
             if ffi::IsIconic(h) != 0 || ffi::IsZoomed(h) != 0 {
                 ffi::ShowWindow(h, 9);
             }
-            // Windows 10/11 windows have invisible borders; grow the window so the visible frame fits the zone.
-            let (mut r, mut e) = (ffi::RECT::default(), ffi::RECT::default());
-            ffi::GetWindowRect(h, &mut r);
-            let (mut dl, mut dt, mut dr, mut db) = (0, 0, 0, 0);
-            if ffi::DwmGetWindowAttribute(h, 9, &mut e as *mut _ as *mut _, 16) == 0 {
-                dl = e.left - r.left;
-                dt = e.top - r.top;
-                dr = r.right - e.right;
-                db = r.bottom - e.bottom;
-            }
-            let (x, y, w, hh) = zone_rect(wa, z, 8);
-            ffi::SetWindowPos(h, 0, x - dl, y - dt, w + dl + dr, hh + dt + db, 0x0004 | 0x0010);
-            ffi::SetForegroundWindow(h);
+            let tz = zone_rect(wa, z, 8);
+            t.push(tz);
+            act.push(place(h, tz));
         }
-        done += 1;
+        *SNAP.lock().unwrap() = snap;
+        let fit = refit(wa, &t, &act, 8);
+        let mut too_big = vec![];
+        for (i, z) in live.iter().enumerate() {
+            let h = z.hwnd as isize;
+            if fit[i] != act[i] {
+                let got = place(h, fit[i]);
+                if got.2 > fit[i].2 + 4 || got.3 > fit[i].3 + 4 {
+                    let mut b = [0u16; 256];
+                    let n = ffi::GetWindowTextW(h, b.as_mut_ptr(), 256).max(0) as usize;
+                    too_big.push(String::from_utf16_lossy(&b[..n]));
+                }
+            }
+        }
+        for z in &live {
+            ffi::SetForegroundWindow(z.hwnd as isize);
+        }
+        Ok(ArrangeOut { done: live.len(), too_big })
     }
-    if done == 0 {
-        return fail("Those windows are closed. Refresh the list and pick again.");
+}
+#[cfg(windows)]
+pub fn undo() -> R<usize> {
+    let snap = std::mem::take(&mut *SNAP.lock().unwrap());
+    if snap.is_empty() {
+        return fail("Nothing to undo yet.");
     }
-    Ok(done)
+    let mut n = 0;
+    unsafe {
+        for (h, r, max) in snap {
+            if ffi::IsWindow(h) == 0 {
+                continue;
+            }
+            ffi::ShowWindow(h, 9);
+            ffi::SetWindowPos(h, 0, r.left, r.top, r.right - r.left, r.bottom - r.top, 0x0004 | 0x0010);
+            if max {
+                ffi::ShowWindow(h, 3);
+            }
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+/// Use an open window of an installed app, or start it and wait for its new window.
+#[cfg(windows)]
+pub fn launch_and_wait(id: &str, name: &str) -> R<OpenWindow> {
+    let key = name.to_lowercase();
+    let stem = key.replace(' ', "");
+    let hit = |w: &OpenWindow| w.title.to_lowercase().contains(&key) || w.exe.to_lowercase().trim_end_matches(".exe") == stem;
+    let before = list();
+    if let Some(w) = before.iter().find(|w| hit(w)) {
+        return Ok(w.clone());
+    }
+    crate::desktop::open_target(&format!("startapp:{id}"))?;
+    let old: std::collections::HashSet<i64> = before.iter().map(|w| w.hwnd).collect();
+    for _ in 0..50 {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let now = list();
+        if let Some(w) = now.iter().find(|w| hit(w)).or_else(|| now.iter().find(|w| !old.contains(&w.hwnd))) {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            return Ok(w.clone());
+        }
+    }
+    fail(&format!("{name} started but no window appeared yet. Press Apply again in a moment."))
 }
 #[cfg(not(windows))]
-pub fn arrange(p: &[Placement]) -> R<usize> {
+pub fn arrange(p: &[Placement]) -> R<ArrangeOut> {
     validate(p)?;
+    fail("Window layouts are only available on Windows.")
+}
+#[cfg(not(windows))]
+pub fn undo() -> R<usize> {
+    fail("Window layouts are only available on Windows.")
+}
+#[cfg(not(windows))]
+pub fn launch_and_wait(_id: &str, _name: &str) -> R<OpenWindow> {
     fail("Window layouts are only available on Windows.")
 }
 
@@ -201,6 +325,21 @@ mod tests {
         assert_eq!(zone_rect(wa, &z(1, 0.0, 0.0, 0.5, 0.6), 8), (0, 0, 956, 620));
         assert_eq!(zone_rect(wa, &z(2, 0.5, 0.0, 0.5, 0.6), 8), (964, 0, 956, 620));
         assert_eq!(zone_rect(wa, &z(3, 0.0, 0.6, 1.0, 0.4), 8), (0, 628, 1920, 412));
+    }
+    #[test]
+    fn stubborn_window_trims_neighbour() {
+        let work = (0, 0, 1000, 800);
+        let t = [(0, 0, 300, 800), (308, 0, 692, 800)];
+        let act = [(0, 0, 500, 800), (308, 0, 692, 800)];
+        let f = refit(work, &t, &act, 8);
+        assert_eq!(f[0], (0, 0, 500, 800));
+        assert_eq!(f[1], (508, 0, 492, 800));
+        // stubborn window in the right zone keeps the right edge
+        let t2 = [(0, 0, 692, 800), (700, 0, 300, 800)];
+        let a2 = [(0, 0, 692, 800), (700, 0, 500, 800)];
+        let f2 = refit(work, &t2, &a2, 8);
+        assert_eq!(f2[1], (500, 0, 500, 800));
+        assert_eq!(f2[0], (0, 0, 492, 800));
     }
     #[test]
     fn rejects_bad_layouts() {
