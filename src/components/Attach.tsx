@@ -35,7 +35,7 @@ export function AttachPanel({onClose}:{onClose:()=>void}){
     if(!p)return
     try{const n=await api.attachSave(p,out.text);toast(`Saved and checked (${kb(n)})`,'ok')}catch(e){setErr(errMsg(e))}
   }
-  return <Drawer title="Attach files" onClose={onClose}>
+  return <Drawer title="Attach files · AI (Beta)" onClose={onClose}>
     <button className="btn" onClick={pick} disabled={busy==='read'}>{busy==='read'?<Loader2 size={14} className="animate-spin"/>:<FilePlus size={14}/>}Add files</button>
     <p className="t3 mt-1 text-[12px]">TXT, MD, CSV, PNG, JPG, WEBP up to 20 MB. Images are read on this PC with Windows OCR (printed text only). Originals are never changed.</p>
     {files.map(f=><div key={f.path} className="mt-2 flex items-center gap-2 text-[13px]"><span className="flex-1 truncate">{f.name}</span><span className="t3">{f.kind==='image'?'OCR · ':''}{kb(f.size)}</span><button className="ib" aria-label={`Remove ${f.name}`} onClick={()=>remove(f.path)}><X size={14}/></button></div>)}

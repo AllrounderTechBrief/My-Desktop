@@ -1,5 +1,6 @@
 // In-browser IPC mock for screenshots/tests. Only loaded when VITE_MOCK is set. All data is fictional.
 import {mockIPC} from '@tauri-apps/api/mocks'
+import toolkitCat from '../../shared/toolkit-apps.json'
 import {emit} from '@tauri-apps/api/event'
 import {ymdOf,addYmd,fromWall,weekStart} from '../lib/tz'
 const now=new Date(),pad=(n:number)=>String(n).padStart(2,'0')
@@ -136,6 +137,11 @@ export async function installMock(){
       case 'creator_launch':return {app:'ClipForge',out:null}
       case 'creator_progress':return null
       case 'creator_set_path':return null
+      case 'mcp_info':return {exe:'C:\\Users\\Sam\\AppData\\Local\\My Desktop Hub\\my-workdesk.exe',snippet:'{ }',claudeFound:true,connected:false,configPath:''}
+      case 'mcp_connect_claude':return null
+      case 'toolkit_catalog':return toolkitCat
+      case 'toolkit_detect':return {wingetAvailable:true,installedIds:['vlc'],msOfficeDetected:false}
+      case 'toolkit_ai_configured':return {groq:false,openrouter:false}
       case 'clip_text_get':return 'Our Q4 numbers are up 12% thanks to the new phone app. We will hire two engineers in January.'
       case 'email_draft':return false
       case 'agent_usage':return {ready:false,today:0,limit:null,remaining:null,model:'openai/gpt-oss-20b'}

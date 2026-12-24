@@ -5,6 +5,7 @@ import {api,listen,errMsg,type VoiceAction,type WakeStatus,type AiTurn,type Agen
 import {focus} from '../lib/hooks'
 import {cn} from '../lib/util'
 import {AiTools,type AiToolsInit} from '../components/Ai'
+import {matchRoutine,runRoutine,type Routine} from '../lib/routines'
 import {open as pickFiles} from '@tauri-apps/plugin-dialog'
 import type {Attached} from '../lib/api'
 
@@ -66,7 +67,7 @@ export function AssistantPage(){
     if(!consent&&!ok){setAskC(q);return}
     setInput('');const fs=files;setFiles([]);setAskC('')
     setMsgs(m=>[...m,{id:String(Date.now())+'u',role:'user',text:(q||'Analyse the attached file(s).')+'\n📎 '+fs.map(f=>f.name).join(', ')}]);setBusy(true)
-    try{const r=await api.aiRun('ask',`${q||'Analyse these and summarise the key points.'}\n\n`+fs.map(f=>`[${f.name}]\n${f.text}`).join('\n\n'));setMsgs(m=>[...m,{id:String(Date.now())+'a',role:'assistant',text:`${r.text}\n\n— ${PN[r.provider]||r.provider} · ${r.model}`}])}
+    try{const r=await api.aiRun('ask',`${q||'Analyse these and summarise the key points.'}\n\n`+fs.map(f=>`[${f.name}]\n${f.text}`).join('\n\n'));setMsgs(m=>[...m,{id:String(Date.now())+'a',role:'assistant',text:`${r.text}\n\n— AI (Beta) · ${PN[r.provider]||r.provider} · ${r.model}`}])}
     catch(e){setMsgs(m=>[...m,{id:String(Date.now())+'e',role:'assistant',text:errMsg(e)}])}
     setBusy(false)}
   const syn=typeof window!=='undefined'?window.speechSynthesis:undefined
@@ -100,6 +101,7 @@ export function AssistantPage(){
     else if(a.kind==='start_focus'){focus.start();go('focus')}
     else if(a.kind==='open_desktop'&&a.payload?.target){await api.voiceExecuteAction(a.kind,a.payload)}
     else if(a.kind==='open_target'&&a.payload?.target){await run(api.open(a.payload.target))}
+    else if(a.kind==='routine'&&a.payload?.name){const rt=((settings.routines as Routine[])||[]).find(r=>r.name===a.payload.name);if(rt)runRoutine(rt,{go,toast})}
     else if(a.kind==='navigate'&&a.payload?.page){if(a.payload.app)try{sessionStorage.setItem('mdh_creator_app',a.payload.app)}catch{};go(a.payload.page as Page)}
     else if(a.kind==='open_ai_tools'){setTools({task:a.payload?.task,text:a.payload?.text,clipboard:!!a.payload?.clipboard})}
     else if(a.kind==='ai_turn'){
@@ -123,6 +125,8 @@ export function AssistantPage(){
     setInput('')
     const userMsg:ChatMsg={id:String(Date.now())+'u',role:'user',text}
     setMsgs(m=>[...m,userMsg])
+    const rt=matchRoutine(text,(settings.routines as Routine[])||[])
+    if(rt){setMsgs(m=>[...m,{id:String(Date.now())+'a',role:'assistant',text:`Running "${rt.name}": ${rt.steps.map(s=>s.label).join(' → ')}`}]);runRoutine(rt,{go,toast});return}
     setBusy(true)
     try{
       const hist=msgsRef.current.slice(-6).map(m=>({role:m.role,content:m.text}))
@@ -214,7 +218,7 @@ export function AssistantPage(){
         {wake?.listening?`Listening for "${wake.wakePhrase}"`:'Always listen: Off'}
       </button>
       <button className={cn('chip cursor-pointer',usage?.ready?'text-indigo-300':'t3')} title="Built-in commands never use Groq. Click for AI setup." onClick={()=>goSettings('ai')}>
-        {usage?.ready?`Groq · ${usage.remaining!=null&&usage.limit!=null?`${usage.remaining}/${usage.limit} left today`:`${usage.today} used today`}`:'Groq: not set up'}
+        {usage?.ready?`AI Beta · Groq · ${usage.remaining!=null&&usage.limit!=null?`${usage.remaining}/${usage.limit} left today`:`${usage.today} used today`}`:'AI (Beta): not set up'}
       </button>
       <div className="ml-auto flex items-center gap-1.5">
         <button className={cn('chip cursor-pointer',voiceOn&&'on')} onClick={()=>setVoice(!voiceOn)} title="Voice is in Beta">Voice (Beta): {voiceOn?'On':'Off'}</button>
@@ -225,7 +229,7 @@ export function AssistantPage(){
           <button className="ib" aria-label="Stop speaking" title="Stop speaking" onClick={stopTts}><Square size={14}/></button>
         </>}
         {msgs.length>0&&<button className="ib" aria-label="Clear chat history" title="Clear chat history" onClick={()=>{if(window.confirm('Clear the chat history?'))setMsgs([])}}><Trash2 size={15}/></button>}
-        <button className="btn !py-1 text-[12.5px]" onClick={()=>setTools({})}><Sparkles size={14}/>AI tools</button>
+        <button className="btn !py-1 text-[12.5px]" onClick={()=>setTools({})}><Sparkles size={14}/>AI tools (Beta)</button>
         <button className="btn !py-1 text-[12.5px]" onClick={()=>goSettings('ai')}><Gear size={14}/>AI setup</button>
       </div>
     </div>
@@ -270,7 +274,7 @@ export function AssistantPage(){
           <button className="btn btn-p !py-1 text-[12.5px]" onClick={()=>confirmMsgAction(m.id,m.action!)}>Confirm</button>
         </div>}
         {m.undo&&<button className="btn !py-1 text-[12px]" onClick={()=>doUndo(m.id,m.undo)}><Undo2 size={13}/>Undo</button>}
-        {m.action?.kind==='ai_turn'&&<button className="chip cursor-pointer" title="Copy answer" onClick={()=>navigator.clipboard.writeText(m.text.replace(/\n\n— Groq.*$/s,'')).then(()=>toast('Copied','ok'))}><Copy size={12}/>Copy</button>}
+        {m.action?.kind==='ai_turn'&&<button className="chip cursor-pointer" title="Copy answer" onClick={()=>navigator.clipboard.writeText(m.text.replace(/\n\n— AI \(Beta\).*$/s,'')).then(()=>toast('Copied','ok'))}><Copy size={12}/>Copy</button>}
       </div>)}
 
       {busy&&<div className="flex items-center gap-2 text-[13px] t2"><Loader2 size={15} className="animate-spin"/>Thinking & running…</div>}

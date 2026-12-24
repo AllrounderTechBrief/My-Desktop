@@ -27,6 +27,7 @@ export function LayoutsPage(){
  const matchExes=(ws:Win[],exes:string[])=>{const used=new Set<number>();return exes.map(e=>{if(e?.startsWith('app:'))return e;const w=e&&ws.find(x=>x.exe===e&&!used.has(x.hwnd));if(w){used.add(w.hwnd);return String(w.hwnd)}return ''})}
  const load=async(exes=cur.exes)=>{try{const ws=await api.windowsList();setWins(ws);setPick(matchExes(ws,exes));return ws}catch(e){toast(errMsg(e),'err');return []}}
  useEffect(()=>{load();api.startApps().then(setApps).catch(()=>{});return()=>{api.appFill().catch(()=>{})}},[])// eslint-disable-line
+ useEffect(()=>{let n:string|null=null;try{n=sessionStorage.getItem('mdh_apply_preset');sessionStorage.removeItem('mdh_apply_preset')}catch{};const p=n&&presets.find(x=>x.name===n);if(p)setTimeout(()=>usePreset(p),700)},[])// eslint-disable-line
  const nameOf=(h:string):Win|undefined=>h?.startsWith('app:')?{hwnd:0,title:h.split('|').slice(1).join('|'),exe:h}:wins.find(w=>String(w.hwnd)===h)
  const shown=useMemo(()=>{const k=q.trim().toLowerCase();return apps.filter(a=>!k||a[0].toLowerCase().includes(k)).slice(0,k?80:400)},[apps,q])
  const apply=async(k=kind,rr=r,bb=b,p=pick)=>{const zs=zones(k,rr,bb)

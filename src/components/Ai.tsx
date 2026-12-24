@@ -61,7 +61,7 @@ export function AiTools({onClose,init}:{onClose:()=>void;init?:AiToolsInit}){
   useEffect(()=>{if(init?.clipboard)paste()},[])
   const draft=()=>go(async()=>{if(!out)return;const cut=await api.emailDraft(out.text);toast(cut?'Draft opened (shortened). The full text is on the clipboard: press Ctrl+V.':'Draft opened in your mail app. Nothing was sent.','ok')},'mail')
   const Spin=({k}:{k:string})=>busy===k?<Loader2 size={14} className="animate-spin"/>:null
-  return <Drawer title="AI tools" onClose={onClose}>
+  return <Drawer title="AI tools (Beta)" onClose={onClose}>
     {demo?<p className="t2">AI tools are available in the Windows app.</p>:<>
     <div className="mb-3 flex gap-2">{([['write','Write & read'],['quick','Quick Add'],['brief',"Today's briefing"]] as const).map(([k,l])=><button key={k} className={'chip'+(tab===k?' on':'')} onClick={()=>{setTab(k);setErr('')}}>{l}</button>)}</div>
     {tab==='write'&&<>

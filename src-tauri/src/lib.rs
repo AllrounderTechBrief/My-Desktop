@@ -10,6 +10,7 @@ mod google;
 mod gsync;
 mod ics;
 mod items;
+mod mcp;
 mod msgraph;
 mod supa;
 mod toolkit;
@@ -173,6 +174,18 @@ async fn creator_launch(s: S<'_>, id: String, req: Value) -> R<Value> {
 #[tauri::command]
 async fn creator_progress(out: String) -> R<Option<String>> {
     Ok(creator::progress(&out))
+}
+#[tauri::command]
+async fn mcp_info() -> R<Value> {
+    let exe = std::env::current_exe()?.display().to_string();
+    let cfg = mcp::claude_config_path();
+    Ok(json!({"exe": exe, "snippet": serde_json::to_string_pretty(&json!({"mcpServers": {mcp::SERVER: {"command": exe, "args": ["--mcp"]}}}))?,
+        "claudeFound": cfg.parent().is_some_and(|d| d.is_dir()), "connected": mcp::claude_connected(&cfg), "configPath": cfg.display().to_string()}))
+}
+#[tauri::command]
+async fn mcp_connect_claude() -> R<()> {
+    let exe = std::env::current_exe()?.display().to_string();
+    mcp::connect_claude(&mcp::claude_config_path(), &exe)
 }
 #[tauri::command]
 async fn clip_text_get() -> R<String> {
@@ -946,6 +959,11 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// `--mcp`: run as a local MCP server on stdio (no window). Called before the single-instance check.
+pub fn mcp_main() {
+    mcp::main()
+}
+
 pub fn run() {
     let mut b = tauri::Builder::default();
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -1050,7 +1068,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            agent_usage, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
+            agent_usage, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,

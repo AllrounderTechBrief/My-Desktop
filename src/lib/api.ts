@@ -30,7 +30,7 @@ export interface AiReply{text:string;provider:string;model:string;ms:number;trun
 export interface QuickTask{title:string;date?:string|null;time?:string|null;priority:'H'|'M'|'L';notes:string}
 export interface AiBriefing{overdue:string[];today:string[];summary?:AiReply|null;aiError?:string|null}
 export interface AiTurn{reply:string;steps:ExecutedStep[];navigatePage?:string|null;openTaskId?:string|null;openTargets:string[];startFocusMins?:number|null}
-export interface TkApp{id:string;name:string;category:string;kind:'winget'|'companion'|'ai_provider';wingetId:string|null;msStoreId:string|null;officialUrl:string;license:string;osiApproved:boolean;detectNames:string[];rating:number|null;popularityNote:string|null;description:string;note:string|null}
+export interface TkApp{id:string;name:string;category:string;kind:'winget'|'companion'|'ai_provider'|'download';wingetId:string|null;msStoreId:string|null;officialUrl:string;license:string;osiApproved:boolean;detectNames:string[];rating:number|null;popularityNote:string|null;description:string;note:string|null}
 export interface TkCat{id:string;name:string;mode:'single'|'multi';collapsed:boolean}
 export interface TkCatalog{version:number;categories:TkCat[];apps:TkApp[]}
 export interface TkDetect{wingetAvailable:boolean;installedIds:string[];msOfficeDetected:boolean}
@@ -48,6 +48,8 @@ export const api={
   aiStatus:()=>c<AiCfg>('ai_status'),
   agentUsage:()=>c<AgentUsage>('agent_usage'),
   clipText:()=>c<string>('clip_text_get'),
+  mcpInfo:()=>c<{exe:string;snippet:string;claudeFound:boolean;connected:boolean;configPath:string}>('mcp_info'),
+  mcpConnectClaude:()=>c('mcp_connect_claude'),
   creatorStatus:()=>c<CreatorApp[]>('creator_status'),
   creatorSetPath:(id:string,path:string|null)=>c('creator_set_path',{id,path}),
   creatorLaunch:(id:string,req:Record<string,string>)=>c<{app:string;out:string|null}>('creator_launch',{id,req}),

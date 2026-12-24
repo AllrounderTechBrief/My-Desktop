@@ -257,7 +257,7 @@ async fn web_search(core: &Core, query: &str, transcript: &str) -> R<VoiceAction
         return fail("Web search gave no answer. Try again.");
     }
     let cands = sources(&v).into_iter().enumerate().map(|(i, (t, u))| VoiceMatch { id: format!("src{i}"), kind: "web".into(), title: t, subtitle: u.clone(), target: Some(u), score: 1.0 }).collect();
-    Ok(reply(format!("{text}\n\n— Groq web search · {SEARCH_MODEL}"), transcript, SEARCH_MODEL, cands))
+    Ok(reply(format!("{text}\n\n— AI (Beta) · Groq web search · {SEARCH_MODEL}"), transcript, SEARCH_MODEL, cands))
 }
 
 /// One agent turn for text the deterministic parser did not recognise.
@@ -299,7 +299,7 @@ pub async fn turn(core: &Core, text: &str, history: &[Value]) -> R<VoiceAction> 
         return fail(format!("{model} gave no answer. Pick another model in Settings → AI."));
     }
     let _ = t0;
-    Ok(reply(format!("{content}\n\n— Groq · {model}"), text, &model, vec![]))
+    Ok(reply(format!("{content}\n\n— AI (Beta) · Groq · {model}"), text, &model, vec![]))
 }
 
 #[cfg(test)]
@@ -407,7 +407,7 @@ mod tests {
         let (c, _d, _) = test_core_ep(Endpoints { groq: srv.base.clone(), ..Default::default() });
         setup(&c);
         let a = turn(&c, "weather in Dublin?", &[]).await.unwrap();
-        assert!(a.message.starts_with("It is 9 °C in Dublin.") && a.message.contains("Groq web search"));
+        assert!(a.message.starts_with("It is 9 °C in Dublin.") && a.message.contains("AI (Beta) · Groq web search"));
         assert_eq!(a.candidates[0].target.as_deref(), Some("https://www.met.ie"));
         let e = turn(&c, "rate me", &[]).await.unwrap_err();
         assert!(e.msg.contains("Try again in 7 s"), "{}", e.msg);
