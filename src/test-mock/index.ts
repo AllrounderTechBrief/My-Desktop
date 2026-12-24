@@ -132,6 +132,7 @@ export async function installMock(){
       case 'voice_speak':return
       case 'voice_undo':return 'Undone.'
       case 'voice_shortcut_set':settings={...settings,voiceShortcut:a.shortcut};return
+      case 'agent_usage':return {ready:false,today:0,limit:null,remaining:null,model:'openai/gpt-oss-20b'}
       case 'voice_ai_status':return {enabled:!!settings.voiceAiEnabled,running:false,ready:true,assets:[{id:'llama_runtime',name:'llama.cpp CPU runtime (Windows)',sizeLabel:'27.7 MB',sizeBytes:27739870,sha256:'',license:'MIT',installed:true},{id:'phi4_mini',name:'Phi-4-mini Instruct (Q4_K_M)',sizeLabel:'2.49 GB',sizeBytes:2491874688,sha256:'',license:'MIT',installed:true}]}
       case 'voice_wake_status':return {enabled:!!settings.voiceAlwaysListen,listening:!!settings.voiceAlwaysListen,enrolled:true,sapiAvailable:true,engine:'windows_sapi',sampleCount:0,wakePhrase:settings.voiceWakePhrase??'Hey Hub',error:null}
       case 'voice_wake_set_enabled':settings={...settings,voiceAlwaysListen:a.on};return {enabled:a.on,listening:a.on,enrolled:true,sapiAvailable:true,engine:'windows_sapi',sampleCount:0,wakePhrase:settings.voiceWakePhrase??'Hey Hub',error:null}

@@ -22,6 +22,7 @@ export interface AiAssetInfo{id:string;name:string;sizeLabel:string;sizeBytes:nu
 export interface AiStatus{enabled:boolean;running:boolean;ready:boolean;assets:AiAssetInfo[];provider?:string;ollamaAvailable?:boolean;ollamaModels?:string[];ollamaModel?:string}
 export interface WakeStatus{enabled:boolean;listening:boolean;enrolled:boolean;sapiAvailable:boolean;engine:string;sampleCount:number;wakePhrase:string;error?:string|null}
 export interface ExecutedStep{op:string;label:string;page?:string|null;itemId?:string|null;target?:string|null;undo?:any}
+export interface AgentUsage{ready:boolean;today:number;limit:number|null;remaining:number|null;model:string}
 export interface AiCfg{enabled:boolean;consent:boolean;order:string[];keys:{groq:boolean;openrouter:boolean};models:Record<string,string>}
 export interface Attached{path:string;name:string;size:number;kind:'text'|'image';text:string}
 export interface AiReply{text:string;provider:string;model:string;ms:number;truncated:boolean}
@@ -44,6 +45,7 @@ export const api={
   tkAiConfigured:()=>c<{groq:boolean;openrouter:boolean}>('toolkit_ai_configured'),
   tkAiKeySet:(provider:'groq'|'openrouter',apiKey:string|null)=>c('toolkit_ai_key_set',{provider,apiKey}),
   aiStatus:()=>c<AiCfg>('ai_status'),
+  agentUsage:()=>c<AgentUsage>('agent_usage'),
   aiModels:(provider:string)=>c<string[]>('ai_models',{provider}),
   aiTest:(provider:string)=>c<AiReply>('ai_test',{provider}),
   attachRead:(path:string)=>c<Attached>('attach_read',{path}),

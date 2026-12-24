@@ -5,7 +5,7 @@ import {api,errMsg,type AiCfg,type AiReply,type QuickTask,type AiBriefing} from 
 import {Switch,Drawer} from './ui'
 import {makeDue} from '../lib/util'
 
-const NAME:Record<string,string>={groq:'Groq (cloud, free key)',openrouter:'OpenRouter (cloud, free models)',ollama:'Ollama (on this PC, private)'}
+const NAME:Record<string,string>={groq:'Groq (cloud, free key, about 100 requests a day)',openrouter:'OpenRouter (cloud, free models)',ollama:'Ollama (on this PC, private)'}
 const demo=!!import.meta.env.VITE_DEMO
 
 export function AiSettings(){
@@ -24,14 +24,14 @@ export function AiSettings(){
   return <div className="space-y-3">
     <div className="row !px-0"><div className="flex-1"><div>Use AI</div><div className="t3 text-[12px]">Off by default. Opening apps, files and folders never uses AI.</div></div><Switch on={cfg.enabled} label="Use AI" onChange={v=>put('aiEnabled',v)}/></div>
     <div className="rounded-lg p-3 text-[13px]" style={{background:'#f59e0b18',border:'1px solid #f59e0b55'}}>
-      <b>Your privacy choice.</b> With a cloud provider, only the text you send in a request goes to that provider, under its own privacy terms (some free models may log or train on prompts). The Streamic never receives your prompts. For full privacy, use Ollama on this PC. See the Licence (EULA) section 9.1.
-      <label className="mt-2 flex items-center gap-2"><input type="checkbox" checked={cfg.consent} onChange={e=>put('aiConsent',e.target.checked)}/>I understand. Allow cloud providers I add a key for.</label>
+      <b>Your privacy choice.</b> With a cloud provider, only the text you send in a request goes to that provider, under its own privacy terms (some free models may log or train on prompts). The Streamic never receives your prompts. Built-in commands (open apps, files, folders, shortcuts, tasks) never use AI. See the Licence (EULA) section 9.1.
+      <label className="mt-2 flex items-center gap-2"><input type="checkbox" checked={cfg.consent} onChange={e=>put('aiConsent',e.target.checked)}/>I understand. Allow Groq with my own key.</label>
     </div>
-    <div className="t2 text-[12.5px]">Providers are tried in this order. If one hits its free limit or is down, the next is used.</div>
+    <div className="t2 text-[12.5px]">Only requests that are not built-in commands go to Groq. The Assistant shows how many are left today.</div>
     {cfg.order.map((p,i)=><div key={p} className="glass rounded-lg p-3">
-      <div className="flex items-center gap-2"><b className="flex-1 text-[14px]">{i+1}. {NAME[p]}</b>
+      <div className="flex items-center gap-2"><b className="flex-1 text-[14px]">{cfg.order.length>1?`${i+1}. `:''}{NAME[p]}</b>
         {p!=='ollama'&&(cfg.keys as any)[p]&&<span className="text-[12px] text-emerald-600"><CheckCircle2 size={13} className="inline"/> Key saved</span>}
-        <button className="btn !py-1 text-[12.5px]" aria-label="Move up" disabled={i===0} onClick={()=>move(i,-1)}><ArrowUp size={14}/></button><button className="btn !py-1 text-[12.5px]" aria-label="Move down" disabled={i===cfg.order.length-1} onClick={()=>move(i,1)}><ArrowDown size={14}/></button></div>
+        {cfg.order.length>1&&<><button className="btn !py-1 text-[12.5px]" aria-label="Move up" disabled={i===0} onClick={()=>move(i,-1)}><ArrowUp size={14}/></button><button className="btn !py-1 text-[12.5px]" aria-label="Move down" disabled={i===cfg.order.length-1} onClick={()=>move(i,1)}><ArrowDown size={14}/></button></>}</div>
       {p!=='ollama'?<div className="mt-2 flex flex-wrap items-center gap-2"><KeyRound size={14}/><input className="input !w-auto flex-1" type="password" autoComplete="off" placeholder={(cfg.keys as any)[p]?'Replace key…':'Paste API key'} value={key[p]??''} onChange={e=>setKey(s=>({...s,[p]:e.target.value}))}/>
         <button className="btn btn-p !py-1 text-[12.5px]" disabled={!key[p]?.trim()} onClick={()=>saveKey(p as any,key[p])}>Save</button>{(cfg.keys as any)[p]&&<button className="btn !py-1 text-[12.5px]" onClick={()=>saveKey(p as any,null)}>Remove</button>}
         <button className="btn !py-1 text-[12.5px]" onClick={()=>api.tkOpenUrl(p+'-api').catch(()=>{})}>Get a free key</button></div>

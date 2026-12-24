@@ -2772,7 +2772,7 @@ dependencies = [
 
 [[package]]
 name = "my-workdesk"
-version = "1.12.2"
+version = "1.13.0"
 dependencies = [
  "arboard",
  "base64 0.22.1",

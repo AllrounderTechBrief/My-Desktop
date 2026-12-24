@@ -1,0 +1,387 @@
+//! Command agent (v1.13). Groq may pick ONE registered tool. Rust validates its arguments, turns them
+//! into a fixed command phrase, checks the phrase parses to the expected intent, then runs it through the
+//! same deterministic resolver as typed commands. AI never runs shell, CMD or PowerShell.
+use crate::ai;
+use crate::core::*;
+use crate::voice_intent::{self, VoiceAction, VoiceMatch};
+use chrono::Local;
+use serde::Serialize;
+use serde_json::{json, Value};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+const SYS: &str = "You are the command agent of My Desktop Hub, a Windows desktop app. If a tool fits the request, call exactly one tool. Use web_search only when the answer needs current information. Otherwise answer briefly in plain text. Never invent file names, people or results.";
+const SEARCH_MODEL: &str = "openai/gpt-oss-20b";
+const MAX_ARG: usize = 160;
+
+/// (name, description, JSON parameters)
+const TOOLS: [(&str, &str, &str); 13] = [
+    ("open_app", "Open an installed app, website, folder or a page of this app by name.", r#"{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}"#),
+    ("find_files", "Find files on this PC by name or words in the name.", r#"{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}"#),
+    ("recent_files", "List recently changed documents or downloads.", r#"{"type":"object","properties":{"kind":{"type":"string","enum":["documents","downloads"]}},"required":["kind"]}"#),
+    ("analyse_folder", "Folder size, file count and largest files.", r#"{"type":"object","properties":{"folder":{"type":"string"}},"required":["folder"]}"#),
+    ("create_shortcut", "Create a desktop shortcut to an app, website, file or folder. The user confirms.", r#"{"type":"object","properties":{"target":{"type":"string"}},"required":["target"]}"#),
+    ("create_task", "Add a to-do. The user confirms. when: e.g. 'tomorrow 5 pm'.", r#"{"type":"object","properties":{"title":{"type":"string"},"when":{"type":"string"}},"required":["title"]}"#),
+    ("create_reminder", "Set a reminder at a time. The user confirms.", r#"{"type":"object","properties":{"text":{"type":"string"},"when":{"type":"string"}},"required":["text","when"]}"#),
+    ("create_note", "Save a short note. The user confirms.", r#"{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}"#),
+    ("show_tasks", "Show the task list.", r#"{"type":"object","properties":{"filter":{"type":"string","enum":["all","overdue"]}},"required":["filter"]}"#),
+    ("show_calendar", "Show the calendar.", r#"{"type":"object","properties":{}}"#),
+    ("day_summary", "Summary of today: tasks, events, mail.", r#"{"type":"object","properties":{}}"#),
+    ("start_focus", "Start a focus timer.", r#"{"type":"object","properties":{}}"#),
+    ("web_search", "Search the web for current information: news, prices, weather, opening hours, recent events.", r#"{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}"#),
+];
+
+pub fn tools_json() -> Value {
+    Value::Array(
+        TOOLS
+            .iter()
+            .map(|(n, d, p)| json!({"type": "function", "function": {"name": n, "description": d, "parameters": serde_json::from_str::<Value>(p).unwrap_or(json!({}))}}))
+            .collect(),
+    )
+}
+
+fn arg(args: &Value, k: &str, required: bool) -> R<String> {
+    let raw = args.get(k).and_then(|v| v.as_str()).unwrap_or("");
+    let s: String = raw.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ");
+    if s.is_empty() && required {
+        return fail(format!("missing {k}"));
+    }
+    if s.chars().count() > MAX_ARG {
+        return fail(format!("{k} is too long"));
+    }
+    Ok(s)
+}
+fn pick(args: &Value, k: &str, allowed: &[&str]) -> R<String> {
+    let v = arg(args, k, true)?.to_lowercase();
+    if allowed.contains(&v.as_str()) {
+        Ok(v)
+    } else {
+        fail(format!("{k} must be one of {}", allowed.join(", ")))
+    }
+}
+
+/// Fixed command phrase for a tool call, plus the intents that phrase is allowed to resolve to.
+pub fn to_phrase(name: &str, args: &Value) -> R<(String, &'static [&'static str])> {
+    const OPEN: &[&str] = &["OPEN_APPLICATION", "OPEN_WEBSITE", "OPEN_FOLDER", "OPEN_MAIL", "OPEN_HOME", "OPEN_FILES", "OPEN_FOCUS", "OPEN_SETTINGS", "OPEN_NOTES", "OPEN_WALLPAPERS", "SHOW_CALENDAR", "LIST_TASKS"];
+    Ok(match name {
+        "open_app" => (format!("open {}", arg(args, "name", true)?), OPEN),
+        "find_files" => (format!("find files for {}", arg(args, "query", true)?), &["SEARCH_FILES"]),
+        "recent_files" => (if pick(args, "kind", &["documents", "downloads"])? == "downloads" { "show my recent downloads" } else { "recent documents" }.into(), &["RECENT_FILES"]),
+        "analyse_folder" => (format!("analyse {}", arg(args, "folder", true)?), &["ANALYSE_FOLDER"]),
+        "create_shortcut" => (format!("create a desktop shortcut to {}", arg(args, "target", true)?), &["CREATE_SHORTCUT"]),
+        "create_task" => (format!("create a task to {} {}", arg(args, "title", true)?, arg(args, "when", false)?).trim().to_string(), &["CREATE_TASK"]),
+        "create_reminder" => (format!("remind me to {} {}", arg(args, "text", true)?, arg(args, "when", true)?), &["CREATE_REMINDER"]),
+        "create_note" => (format!("create a note about {}", arg(args, "text", true)?), &["CREATE_NOTE"]),
+        "show_tasks" => (if pick(args, "filter", &["all", "overdue"])? == "overdue" { "show overdue tasks" } else { "show my tasks" }.into(), &["SHOW_OVERDUE_TASKS", "LIST_TASKS"]),
+        "show_calendar" => ("show my calendar".into(), &["SHOW_CALENDAR"]),
+        "day_summary" => ("what is on my day".into(), &["DAY_SUMMARY"]),
+        "start_focus" => ("start focus timer".into(), &["START_FOCUS"]),
+        _ => return fail(format!("{name} is not a registered tool")),
+    })
+}
+
+/// Checks the phrase parses to an allowed intent, so a tool can never trigger a different action.
+pub fn check_phrase(phrase: &str, allowed: &[&str]) -> R<()> {
+    match voice_intent::parse_intent(phrase) {
+        Some(c) if allowed.contains(&c.intent.as_str()) => Ok(()),
+        _ => fail("That request did not match a safe action."),
+    }
+}
+
+// ---------- usage (Groq rate-limit headers + local count) ----------
+#[derive(Serialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Usage {
+    pub ready: bool,
+    pub today: u64,
+    pub limit: Option<u64>,
+    pub remaining: Option<u64>,
+    pub model: String,
+}
+static LAST: Mutex<Option<(u64, u64)>> = Mutex::new(None);
+
+fn header_u64(h: &reqwest::header::HeaderMap, k: &str) -> Option<u64> {
+    h.get(k)?.to_str().ok()?.trim().parse().ok()
+}
+fn count_today(core: &Core) -> u64 {
+    let day = Local::now().format("%Y-%m-%d").to_string();
+    let v = core.setting("aiUsage").unwrap_or(json!({}));
+    if v.get("day").and_then(|d| d.as_str()) == Some(day.as_str()) {
+        v.get("n").and_then(|n| n.as_u64()).unwrap_or(0)
+    } else {
+        0
+    }
+}
+fn bump(core: &Core) {
+    let n = count_today(core) + 1;
+    let _ = core.set_setting("aiUsage", &json!({"day": Local::now().format("%Y-%m-%d").to_string(), "n": n}));
+}
+pub fn usage(core: &Core) -> Usage {
+    let last = *LAST.lock().unwrap();
+    Usage { ready: ready(core).is_ok(), today: count_today(core), limit: last.map(|x| x.0), remaining: last.map(|x| x.1), model: ai::model(core, "groq") }
+}
+
+fn ready(core: &Core) -> R<String> {
+    if !ai::enabled(core) {
+        return fail("AI is off. Turn it on in Settings → AI.");
+    }
+    let Some(k) = ai::key(core, "groq") else { return fail("Add your free Groq key in Settings → AI.") };
+    if !ai::consent(core) {
+        return fail("Accept the privacy notice in Settings → AI first.");
+    }
+    Ok(k)
+}
+
+async fn groq(core: &Core, body: Value) -> R<Value> {
+    let k = ready(core)?;
+    let r = core
+        .http
+        .post(format!("{}/chat/completions", core.ep.groq))
+        .timeout(Duration::from_secs(45))
+        .bearer_auth(k)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| AppErr::from(if e.is_timeout() { "Groq timed out".to_string() } else if e.is_connect() { "Could not reach Groq. Check the internet connection.".to_string() } else { e.to_string() }))?;
+    bump(core);
+    let st = r.status().as_u16();
+    let h = r.headers().clone();
+    if let (Some(l), Some(rm)) = (header_u64(&h, "x-ratelimit-limit-requests"), header_u64(&h, "x-ratelimit-remaining-requests")) {
+        *LAST.lock().unwrap() = Some((l, rm));
+    }
+    let v: Value = r.json().await.unwrap_or(json!({}));
+    match st {
+        200 => Ok(v),
+        401 | 403 => Err(http_err(st, "Groq did not accept the key. Check it in Settings → AI.")),
+        429 => {
+            let wait = h.get("retry-after").and_then(|x| x.to_str().ok()).map(|s| format!(" Try again in {s} s.")).unwrap_or_default();
+            Err(http_err(st, format!("Groq free limit reached.{wait} Built-in commands still work.")))
+        }
+        _ => {
+            let m: String = v.pointer("/error/message").and_then(|x| x.as_str()).unwrap_or("").chars().take(160).collect();
+            Err(http_err(st, format!("Groq error {st} {m}").trim().to_string()))
+        }
+    }
+}
+
+/// First tool call in a chat-completions response: (name, parsed arguments).
+pub fn first_tool_call(v: &Value) -> Option<(String, Value)> {
+    let f = v.pointer("/choices/0/message/tool_calls/0/function")?;
+    let name = f.get("name")?.as_str()?.to_string();
+    let args = match f.get("arguments") {
+        Some(Value::String(s)) => serde_json::from_str(s).unwrap_or(json!({})),
+        Some(o @ Value::Object(_)) => o.clone(),
+        _ => json!({}),
+    };
+    Some((name, args))
+}
+
+/// Removes browser-search citation marks like 【2†L6-L10】.
+pub fn strip_cites(s: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0;
+    for c in s.chars() {
+        match c {
+            '【' => depth += 1,
+            '】' if depth > 0 => depth -= 1,
+            _ if depth == 0 => out.push(c),
+            _ => {}
+        }
+    }
+    let mut out = out.split(' ').filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ");
+    for p in [" .", " ,", " ;", " :", " !", " ?"] {
+        out = out.replace(p, &p[1..]);
+    }
+    out.trim().to_string()
+}
+
+/// Up to 5 (title, url) pairs found anywhere under message.executed_tools.
+pub fn sources(v: &Value) -> Vec<(String, String)> {
+    fn walk(v: &Value, out: &mut Vec<(String, String)>) {
+        match v {
+            Value::Object(m) => {
+                if let Some(u) = m.get("url").and_then(|x| x.as_str()).filter(|u| u.starts_with("https://") || u.starts_with("http://")) {
+                    if !out.iter().any(|(_, x)| x == u) {
+                        out.push((m.get("title").and_then(|x| x.as_str()).unwrap_or(u).to_string(), u.to_string()));
+                    }
+                }
+                m.values().for_each(|x| walk(x, out));
+            }
+            Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
+            _ => {}
+        }
+    }
+    let mut out = vec![];
+    if let Some(t) = v.pointer("/choices/0/message/executed_tools") {
+        walk(t, &mut out);
+    }
+    out.truncate(5);
+    out
+}
+
+fn reply(text: String, transcript: &str, model: &str, cands: Vec<VoiceMatch>) -> VoiceAction {
+    let turn = json!({"reply": text, "steps": [], "openTargets": [], "provider": "groq", "model": model});
+    VoiceAction { kind: "ai_turn".into(), intent: "AI_CHAT".into(), intent_label: "Assistant".into(), transcript: transcript.into(), message: text.clone(), spoken: text, confirm: false, payload: turn, candidates: cands }
+}
+
+async fn web_search(core: &Core, query: &str, transcript: &str) -> R<VoiceAction> {
+    let body = json!({"model": SEARCH_MODEL, "temperature": 0.2, "max_tokens": 1500, "reasoning_effort": "low",
+        "tools": [{"type": "browser_search"}], "tool_choice": "required",
+        "messages": [{"role": "system", "content": "Answer in at most 6 short sentences using current web results. Say when information may be out of date."}, {"role": "user", "content": query}]});
+    let v = groq(core, body).await?;
+    let text = strip_cites(&ai::clean(v.pointer("/choices/0/message/content").and_then(|x| x.as_str()).unwrap_or("")));
+    if text.is_empty() {
+        return fail("Web search gave no answer. Try again.");
+    }
+    let cands = sources(&v).into_iter().enumerate().map(|(i, (t, u))| VoiceMatch { id: format!("src{i}"), kind: "web".into(), title: t, subtitle: u.clone(), target: Some(u), score: 1.0 }).collect();
+    Ok(reply(format!("{text}\n\n— Groq web search · {SEARCH_MODEL}"), transcript, SEARCH_MODEL, cands))
+}
+
+/// One agent turn for text the deterministic parser did not recognise.
+pub async fn turn(core: &Core, text: &str, history: &[Value]) -> R<VoiceAction> {
+    let t0 = Instant::now();
+    let model = ai::model(core, "groq");
+    let mut msgs = vec![json!({"role": "system", "content": SYS})];
+    for h in history.iter().rev().take(4).rev() {
+        let role = h.get("role").and_then(|x| x.as_str()).filter(|r| *r == "user" || *r == "assistant");
+        let content: String = h.get("content").and_then(|x| x.as_str()).unwrap_or("").chars().take(500).collect();
+        if let (Some(role), false) = (role, content.is_empty()) {
+            msgs.push(json!({"role": role, "content": content}));
+        }
+    }
+    msgs.push(json!({"role": "user", "content": text.chars().take(4000).collect::<String>()}));
+    let body = json!({"model": model, "temperature": 0.2, "max_tokens": 800, "messages": msgs, "tools": tools_json(), "tool_choice": "auto"});
+    let v = groq(core, body).await?;
+    if let Some((name, args)) = first_tool_call(&v) {
+        if name == "web_search" {
+            let q = arg(&args, "query", true).unwrap_or_else(|_| text.chars().take(MAX_ARG).collect());
+            return web_search(core, &q, text).await;
+        }
+        let (phrase, allowed) = match to_phrase(&name, &args) {
+            Ok(x) => x,
+            Err(e) => return Ok(reply(format!("I couldn't do that safely ({}).", e.msg), text, &model, vec![])),
+        };
+        if let Err(e) = check_phrase(&phrase, allowed) {
+            return Ok(reply(e.msg, text, &model, vec![]));
+        }
+        let mut a = voice_intent::resolve_command(core, &phrase)?;
+        a.transcript = text.into();
+        return Ok(a);
+    }
+    let content = ai::clean(v.pointer("/choices/0/message/content").and_then(|x| x.as_str()).unwrap_or(""));
+    if content.is_empty() {
+        return fail(format!("{model} gave no answer. Pick another model in Settings → AI."));
+    }
+    let _ = t0;
+    Ok(reply(format!("{content}\n\n— Groq · {model}"), text, &model, vec![]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testutil::*;
+
+    #[test]
+    fn every_tool_phrase_parses_to_its_intent() {
+        let cases = [
+            ("open_app", json!({"name": "Spotify"})),
+            ("open_app", json!({"name": "Gmail"})),
+            ("find_files", json!({"query": "invoice march"})),
+            ("recent_files", json!({"kind": "downloads"})),
+            ("recent_files", json!({"kind": "documents"})),
+            ("analyse_folder", json!({"folder": "downloads"})),
+            ("create_shortcut", json!({"target": "Spotify"})),
+            ("create_task", json!({"title": "buy milk", "when": "tomorrow"})),
+            ("create_task", json!({"title": "send invoice"})),
+            ("create_reminder", json!({"text": "call home", "when": "at 5 pm"})),
+            ("create_note", json!({"text": "packing list"})),
+            ("show_tasks", json!({"filter": "overdue"})),
+            ("show_tasks", json!({"filter": "all"})),
+            ("show_calendar", json!({})),
+            ("day_summary", json!({})),
+            ("start_focus", json!({})),
+        ];
+        for (n, a) in cases {
+            let (p, allowed) = to_phrase(n, &a).unwrap();
+            assert!(check_phrase(&p, allowed).is_ok(), "{n} -> {p:?} parsed to {:?}", voice_intent::parse_intent(&p).map(|c| c.intent.as_str()));
+        }
+        assert_eq!(TOOLS.len(), tools_json().as_array().unwrap().len());
+    }
+
+    #[test]
+    fn bad_arguments_are_refused() {
+        assert!(to_phrase("run_shell", &json!({"cmd": "del *"})).is_err());
+        assert!(to_phrase("open_app", &json!({})).is_err());
+        assert!(to_phrase("recent_files", &json!({"kind": "system32"})).is_err());
+        assert!(to_phrase("open_app", &json!({"name": "x".repeat(200)})).is_err());
+        let (p, _) = to_phrase("create_note", &json!({"text": "a\nb\u{0}c"})).unwrap();
+        assert_eq!(p, "create a note about a b c");
+        // an argument that tries to smuggle a different command still has to parse as the tool's intent
+        let (p, allowed) = to_phrase("find_files", &json!({"query": "x"})).unwrap();
+        assert!(check_phrase(&p, allowed).is_ok());
+        assert!(check_phrase("create a task to x", &["SEARCH_FILES"]).is_err());
+    }
+
+    #[test]
+    fn parses_tool_calls_sources_and_citations() {
+        let v = json!({"choices":[{"message":{"tool_calls":[{"function":{"name":"open_app","arguments":"{\"name\":\"Spotify\"}"}}]}}]});
+        assert_eq!(first_tool_call(&v), Some(("open_app".into(), json!({"name":"Spotify"}))));
+        assert_eq!(strip_cites("Sunny 【0†L1-L3】today."), "Sunny today.");
+        let w = json!({"choices":[{"message":{"executed_tools":[{"search_results":{"results":[{"title":"BBC","url":"https://bbc.co.uk/a"},{"url":"https://met.ie"},{"url":"javascript:x"}]}}]}}]});
+        assert_eq!(sources(&w), vec![("BBC".into(), "https://bbc.co.uk/a".into()), ("https://met.ie".into(), "https://met.ie".into())]);
+    }
+
+    fn setup(c: &Core) {
+        c.set_setting("aiEnabled", &json!(true)).unwrap();
+        c.set_setting("aiConsent", &json!(true)).unwrap();
+        c.secrets.set("ai:groq", "gsk_test").unwrap();
+    }
+
+    #[tokio::test]
+    async fn turn_runs_a_validated_tool_through_the_parser() {
+        let srv = Srv::start(|_| (200, "@@x-ratelimit-limit-requests: 100\nx-ratelimit-remaining-requests: 97\n\n{\"choices\":[{\"message\":{\"tool_calls\":[{\"function\":{\"name\":\"show_tasks\",\"arguments\":\"{\\\"filter\\\":\\\"overdue\\\"}\"}}]}}]}".into())).await;
+        let (c, _d, _) = test_core_ep(Endpoints { groq: srv.base.clone(), ..Default::default() });
+        assert!(turn(&c, "what's late?", &[]).await.is_err(), "AI off must not call Groq");
+        assert_eq!(srv.count("POST"), 0);
+        setup(&c);
+        let a = turn(&c, "what's late?", &[json!({"role":"user","content":"hi"})]).await.unwrap();
+        assert_eq!(a.intent, "SHOW_OVERDUE_TASKS");
+        assert_eq!(a.transcript, "what's late?");
+        let req = srv.log.lock().unwrap()[0].clone();
+        assert!(req.contains("Bearer gsk_test") && req.contains("\"tools\"") && req.contains("web_search"));
+        let u = usage(&c);
+        assert_eq!((u.limit, u.remaining, u.today), (Some(100), Some(97), 1));
+    }
+
+    #[tokio::test]
+    async fn web_search_and_limits() {
+        let srv = Srv::start(|req| {
+            if req.contains("browser_search") {
+                (200, r#"{"choices":[{"message":{"content":"It is 9 °C in Dublin 【1†L2】.","executed_tools":[{"search_results":{"results":[{"title":"Met Éireann","url":"https://www.met.ie"}]}}]}}]}"#.into())
+            } else if req.contains("rate me") {
+                (429, "@@retry-after: 7\n\n{\"error\":{\"message\":\"limit\"}}".into())
+            } else {
+                (200, r#"{"choices":[{"message":{"tool_calls":[{"function":{"name":"web_search","arguments":"{\"query\":\"Dublin weather now\"}"}}]}}]}"#.into())
+            }
+        })
+        .await;
+        let (c, _d, _) = test_core_ep(Endpoints { groq: srv.base.clone(), ..Default::default() });
+        setup(&c);
+        let a = turn(&c, "weather in Dublin?", &[]).await.unwrap();
+        assert!(a.message.starts_with("It is 9 °C in Dublin.") && a.message.contains("Groq web search"));
+        assert_eq!(a.candidates[0].target.as_deref(), Some("https://www.met.ie"));
+        let e = turn(&c, "rate me", &[]).await.unwrap_err();
+        assert!(e.msg.contains("Try again in 7 s"), "{}", e.msg);
+        assert_eq!(usage(&c).today, 3);
+    }
+
+    #[tokio::test]
+    async fn unknown_tool_is_refused_without_running() {
+        let srv = Srv::start(|_| (200, r#"{"choices":[{"message":{"tool_calls":[{"function":{"name":"delete_files","arguments":"{}"}}]}}]}"#.into())).await;
+        let (c, _d, _) = test_core_ep(Endpoints { groq: srv.base.clone(), ..Default::default() });
+        setup(&c);
+        let a = turn(&c, "clean my pc", &[]).await.unwrap();
+        assert_eq!(a.kind, "ai_turn");
+        assert!(a.message.contains("couldn't do that safely"));
+    }
+}

@@ -12,6 +12,7 @@ mod items;
 mod msgraph;
 mod supa;
 mod toolkit;
+mod agent;
 mod ai;
 mod attach;
 mod voice;
@@ -149,6 +150,10 @@ async fn toolkit_open_store(app: AppHandle, app_id: String) -> R<()> {
 #[tauri::command]
 async fn toolkit_ai_configured(s: S<'_>) -> R<Value> {
     Ok(json!({"groq": s.secrets.get("ai:groq").is_some(), "openrouter": s.secrets.get("ai:openrouter").is_some()}))
+}
+#[tauri::command]
+async fn agent_usage(s: S<'_>) -> R<agent::Usage> {
+    Ok(agent::usage(&s))
 }
 #[tauri::command]
 async fn ai_status(s: S<'_>) -> R<ai::Status> {
@@ -556,9 +561,9 @@ async fn voice_stop_and_resolve(app: AppHandle, s: S<'_>, vs: VS<'_>, ast: AS<'_
     }
     let mut action = voice_intent::resolve_command(&s, &transcript)?;
     if action.kind == "none" && !transcript.is_empty() && ai::enabled(&s) {
-        if let Ok(r) = ai::run(&s, "ask", &transcript, None).await {
-            let turn = json!({"reply": r.text, "steps": [], "openTargets": [], "provider": r.provider, "model": r.model});
-            action = voice_intent::VoiceAction { kind: "ai_turn".into(), intent: "AI_CHAT".into(), intent_label: "Assistant".into(), transcript: transcript.clone(), message: r.text.clone(), spoken: r.text, confirm: false, payload: turn, candidates: vec![] };
+        let hist = history.clone().unwrap_or_default();
+        if let Ok(a) = agent::turn(&s, &transcript, &hist).await {
+            action = a;
         }
     }
     if action.kind == "none" && !transcript.is_empty() && voice_ai::enabled(&s) {
@@ -599,12 +604,8 @@ async fn voice_stop_for_check(s: S<'_>, vs: VS<'_>, prompt_index: usize, model_i
 async fn voice_resolve_text(s: S<'_>, ast: AS<'_>, text: String, history: Option<Vec<Value>>) -> R<voice_intent::VoiceAction> {
     let mut action = voice_intent::resolve_command(&s, &text)?;
     if action.kind == "none" && !text.trim().is_empty() && ai::enabled(&s) {
-        match ai::run(&s, "ask", &text, None).await {
-            Ok(r) => {
-                let turn = json!({"reply": r.text, "steps": [], "openTargets": [], "provider": r.provider, "model": r.model});
-                action = voice_intent::VoiceAction { kind: "ai_turn".into(), intent: "AI_CHAT".into(), intent_label: "Assistant".into(), transcript: text, message: r.text.clone(), spoken: r.text, confirm: false, payload: turn, candidates: vec![] };
-                return Ok(action);
-            }
+        match agent::turn(&s, &text, history.as_deref().unwrap_or(&[])).await {
+            Ok(a) => return Ok(a),
             Err(e) if !voice_ai::enabled(&s) => {
                 action.message = format!("{} ({})", action.message, e.msg);
                 return Ok(action);
@@ -1014,7 +1015,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
+            agent_usage, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,

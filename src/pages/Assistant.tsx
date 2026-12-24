@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
-import {Sparkles,Mic,Send,Volume2,VolumeX,Radio,Settings as Gear,Loader2,Undo2,ExternalLink,ArrowRight,Mail,CheckSquare,CalendarDays,Timer,Sun,Pause,Play,Square,Paperclip} from 'lucide-react'
+import {Trash2,Sparkles,Mic,Send,Volume2,VolumeX,Radio,Settings as Gear,Loader2,Undo2,ExternalLink,ArrowRight,Mail,CheckSquare,CalendarDays,Timer,Sun,Pause,Play,Square,Paperclip} from 'lucide-react'
 import {useApp,type Page} from '../lib/store'
-import {api,listen,errMsg,type VoiceAction,type AiStatus,type WakeStatus,type AiTurn} from '../lib/api'
+import {api,listen,errMsg,type VoiceAction,type WakeStatus,type AiTurn,type AgentUsage} from '../lib/api'
 import {focus} from '../lib/hooks'
 import {cn} from '../lib/util'
 import {AiTools} from '../components/Ai'
@@ -20,7 +20,7 @@ const SUGGESTIONS=[
   {label:'Open Gmail',q:'Open Gmail',icon:Mail},
   {label:"What's on my day?",q:"What's on my day?",icon:Sun},
   {label:'Overdue tasks',q:'Show overdue tasks',icon:CheckSquare},
-  {label:'Check latest emails',q:'Check my latest emails',icon:Mail},
+  {label:'Latest tech news (web)',q:'What are the top tech news stories today?',icon:Sparkles},
   {label:'Open Calendar',q:'Show my calendar',icon:CalendarDays},
   {label:'Start 25m Focus',q:'Start focus timer',icon:Timer},
 ]
@@ -28,25 +28,25 @@ const SUGGESTIONS=[
 export function AssistantPage(){
   const {settings,set,go,goSettings,setEditTask,reload,run,toast}=useApp()
   const [msgs,setMsgs]=useState<ChatMsg[]>(()=>{
-    try{const s=sessionStorage.getItem('mdh_chat');return s?JSON.parse(s):[]}catch{return[]}
+    try{const s=localStorage.getItem('mdh_chat')??sessionStorage.getItem('mdh_chat');return s?JSON.parse(s):[]}catch{return[]}
   })
   const [input,setInput]=useState(''),[tools,setTools]=useState(false)
   const [busy,setBusy]=useState(false)
   const [listening,setListening]=useState(false)
   const [level,setLevel]=useState(0)
-  const [ai,setAi]=useState<AiStatus|null>(null)
+  const [usage,setUsage]=useState<AgentUsage|null>(null)
   const [wake,setWake]=useState<WakeStatus|null>(null)
   const listRef=useRef<HTMLDivElement>(null)
   const msgsRef=useRef(msgs)
   msgsRef.current=msgs
 
   useEffect(()=>{
-    try{sessionStorage.setItem('mdh_chat',JSON.stringify(msgs.slice(-30)))}catch{}
+    try{localStorage.setItem('mdh_chat',JSON.stringify(msgs.slice(-50).map(({undo,...m})=>m)))}catch{}
     listRef.current?.scrollTo({top:listRef.current.scrollHeight,behavior:'smooth'})
   },[msgs])
 
   const loadMeta=()=>{
-    api.voiceAiStatus().then(setAi).catch(()=>{})
+    api.agentUsage().then(setUsage).catch(()=>{})
     api.voiceWakeStatus().then(setWake).catch(()=>{})
   }
   useEffect(()=>{loadMeta()},[])
@@ -132,6 +132,7 @@ export function AssistantPage(){
       setMsgs(m=>[...m,{id:String(Date.now())+'e',role:'assistant',text:msg}])
     }
     setBusy(false)
+    api.agentUsage().then(setUsage).catch(()=>{})
   }
 
   const finishVadCapture=async()=>{
@@ -210,9 +211,9 @@ export function AssistantPage(){
         <Radio size={13} className={wake?.listening?'animate-pulse text-emerald-400':''}/>
         {wake?.listening?`Listening for "${wake.wakePhrase}"`:'Always listen: Off'}
       </button>
-      <span className={cn('chip',ai?.ready&&ai?.enabled?'text-indigo-300':'t3')}>
-         {ai?.ollamaAvailable&&ai?.enabled?`Ollama: ${ai.ollamaModel||'connected'}`:ai?.ready&&ai?.enabled?(ai.running?'Bundled AI: Active':'Bundled AI: Ready'):'Fast Commands Mode'}
-      </span>
+      <button className={cn('chip cursor-pointer',usage?.ready?'text-indigo-300':'t3')} title="Built-in commands never use Groq. Click for AI setup." onClick={()=>goSettings('ai')}>
+        {usage?.ready?`Groq · ${usage.remaining!=null&&usage.limit!=null?`${usage.remaining}/${usage.limit} left today`:`${usage.today} used today`}`:'Groq: not set up'}
+      </button>
       <div className="ml-auto flex items-center gap-1.5">
         <button className={cn('chip cursor-pointer',voiceOn&&'on')} onClick={()=>setVoice(!voiceOn)} title="Voice is in Beta">Voice (Beta): {voiceOn?'On':'Off'}</button>
         {voiceOn&&<button className="ib" aria-label={speaking?'Mute voice output':'Unmute voice output'} title={speaking?'Mute voice output':'Unmute voice output'} onClick={()=>{if(speaking)stopTts();set('voiceSpeak',!speaking)}}>{speaking?<Volume2 size={16}/>:<VolumeX size={16}/>}</button>}
@@ -221,6 +222,7 @@ export function AssistantPage(){
           :<button className="ib" aria-label="Resume speaking" title="Resume speaking" onClick={()=>{syn?.resume();setTts('on')}}><Play size={15}/></button>}
           <button className="ib" aria-label="Stop speaking" title="Stop speaking" onClick={stopTts}><Square size={14}/></button>
         </>}
+        {msgs.length>0&&<button className="ib" aria-label="Clear chat history" title="Clear chat history" onClick={()=>{if(window.confirm('Clear the chat history?'))setMsgs([])}}><Trash2 size={15}/></button>}
         <button className="btn !py-1 text-[12.5px]" onClick={()=>setTools(true)}><Sparkles size={14}/>AI tools</button>
         <button className="btn !py-1 text-[12.5px]" onClick={()=>goSettings('ai')}><Gear size={14}/>AI setup</button>
       </div>

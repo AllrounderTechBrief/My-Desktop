@@ -71,6 +71,7 @@ pub struct Endpoints {
     pub drive: String,
     pub ms_login: String,
     pub graph: String,
+    pub groq: String,
 }
 impl Default for Endpoints {
     fn default() -> Self {
@@ -85,6 +86,7 @@ impl Default for Endpoints {
             drive: "https://www.googleapis.com/drive/v3".into(),
             ms_login: "https://login.microsoftonline.com".into(),
             graph: "https://graph.microsoft.com/v1.0".into(),
+            groq: "https://api.groq.com/openai/v1".into(),
         }
     }
 }

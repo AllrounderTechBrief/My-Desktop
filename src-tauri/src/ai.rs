@@ -8,11 +8,13 @@ use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
 pub const PROVIDERS: [&str; 3] = ["groq", "openrouter", "ollama"];
+/// The owner chose Groq only (v1.13). Other providers stay in code but are never tried or shown.
+pub const ACTIVE: [&str; 1] = ["groq"];
 const MAX_IN: usize = 24_000;
 
 fn base(p: &str) -> &'static str {
     match p {
-        "groq" => "https://api.groq.com/openai/v1",
+        "groq" => "https://api.groq.com/openai/v1", // agent.rs uses core.ep.groq
         "openrouter" => "https://openrouter.ai/api/v1",
         _ => "http://127.0.0.1:11434/v1",
     }
@@ -27,7 +29,7 @@ pub fn default_model(p: &str) -> &'static str {
 fn cloud(p: &str) -> bool {
     p != "ollama"
 }
-fn key(core: &Core, p: &str) -> Option<String> {
+pub(crate) fn key(core: &Core, p: &str) -> Option<String> {
     if !cloud(p) {
         return None;
     }
@@ -36,7 +38,7 @@ fn key(core: &Core, p: &str) -> Option<String> {
 pub fn enabled(core: &Core) -> bool {
     core.setting("aiEnabled").and_then(|v| v.as_bool()).unwrap_or(false)
 }
-fn consent(core: &Core) -> bool {
+pub(crate) fn consent(core: &Core) -> bool {
     core.setting("aiConsent").and_then(|v| v.as_bool()).unwrap_or(false)
 }
 pub fn order(core: &Core) -> Vec<String> {
@@ -46,17 +48,17 @@ pub fn order(core: &Core) -> Vec<String> {
         .unwrap_or_default()
         .iter()
         .filter_map(|x| x.as_str().map(String::from))
-        .filter(|p| PROVIDERS.contains(&p.as_str()))
+        .filter(|p| ACTIVE.contains(&p.as_str()))
         .collect();
     v.dedup();
-    for p in PROVIDERS {
+    for p in ACTIVE {
         if !v.iter().any(|x| x == p) {
             v.push(p.into());
         }
     }
     v
 }
-fn model(core: &Core, p: &str) -> String {
+pub(crate) fn model(core: &Core, p: &str) -> String {
     core.setting_str(&format!("aiModel_{p}")).filter(|m| !m.trim().is_empty()).unwrap_or_else(|| default_model(p).into())
 }
 
