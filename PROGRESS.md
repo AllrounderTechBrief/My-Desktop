@@ -1,4 +1,5 @@
 # Progress
+- 1.12.3 (bug fix only): Vite 8 bundled React twice, so the window could stay blank; fixed with `resolve.dedupe`.
 - 1.12.0: Home wallpaper strip + Wallpapers sidebar item removed (old route redirects to Settings > Appearance). New Settings > Appearance: theme Dark/Light/System, background Midnight (new default, original SVG)/solid colour/wallpaper, dimming, Browse from PC, Restore default, preview then Apply. Widgets more opaque, less blur. Saved theme/background kept on upgrade.
 - 1.11.0: Assistant paperclip: attach TXT/MD/CSV/images, local Windows OCR (no bundled engine), review/edit, explicit send consent naming provider, result Save as… (.md/.txt, verified). Voice (Beta) On/Off (stops mic + always-listen), mute, Pause/Resume/Stop via WebView speech. Not yet: PDF/DOCX/XLSX/PPTX, clipboard paste, region capture, Groq vision.
 - 1.10.1: fixed OpenRouter "empty answer" (cloud token floor 1500, clear message); voice questions use cloud AI; opens full screen (taskbar hidden, toggle in Settings > Notifications & startup), re-fills after Layouts/Undo; Settings > Help & About (version, help link); site `help.html`.
