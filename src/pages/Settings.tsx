@@ -2,6 +2,7 @@ import {useEffect,useState,type ReactNode} from 'react'
 import {AiSettings} from '../components/Ai'
 import {RoutinesView} from '../components/Routines'
 import {McpView} from '../components/Mcp'
+import {startTour} from '../components/Tour'
 import QRCode from 'qrcode'
 import {BookOpen,AlertTriangle,User,Link2,Smartphone,LayoutGrid,Bell,Shield,Archive,Package,Sparkles,Plus,Trash2,RefreshCw,Copy,GripVertical,Check,Mic,Download,CheckCircle2,Palette,Workflow,Plug} from 'lucide-react'
 import {Wallpapers} from './Wallpapers'
@@ -97,7 +98,7 @@ function WidgetsTab(){
 function About(){
   const [v,setV]=useState('')
   useEffect(()=>{import('@tauri-apps/api/app').then(m=>m.getVersion()).then(setV).catch(()=>{})},[])
-  return <Sec t="Help & About" sub="My Desktop Hub by The Streamic, Dublin, Ireland."><div className="t2 mb-3 text-[13.5px]">Version {v||'—'}</div><div className="flex flex-wrap gap-2"><button className="btn btn-p" onClick={()=>api.openHelp().catch(()=>{})}><BookOpen size={15}/>Open help (AI, OpenRouter, voice)</button></div></Sec>}
+  return <Sec t="Help & About" sub="My Desktop Hub by The Streamic, Dublin, Ireland."><div className="t2 mb-3 text-[13.5px]">Version {v||'—'}</div><div className="flex flex-wrap gap-2"><button className="btn btn-p" onClick={()=>startTour()}><Sparkles size={15}/>Start the guided tour</button><button className="btn" onClick={()=>api.openHelp().catch(()=>{})}><BookOpen size={15}/>Open help (with pictures)</button></div></Sec>}
 function General(){
   const {settings,set}=useApp();const [auto,setAuto]=useState<boolean|null>(null),{toast}=useApp()
   useEffect(()=>{const f=()=>{api.autostartGet().then(setAuto).catch(()=>setAuto(false))};f();const t=setTimeout(f,800);return()=>clearTimeout(t)},[settings.desktopMode])
