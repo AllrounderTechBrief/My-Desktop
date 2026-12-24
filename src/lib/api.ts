@@ -22,6 +22,7 @@ export interface AiAssetInfo{id:string;name:string;sizeLabel:string;sizeBytes:nu
 export interface AiStatus{enabled:boolean;running:boolean;ready:boolean;assets:AiAssetInfo[];provider?:string;ollamaAvailable?:boolean;ollamaModels?:string[];ollamaModel?:string}
 export interface WakeStatus{enabled:boolean;listening:boolean;enrolled:boolean;sapiAvailable:boolean;engine:string;sampleCount:number;wakePhrase:string;error?:string|null}
 export interface ExecutedStep{op:string;label:string;page?:string|null;itemId?:string|null;target?:string|null;undo?:any}
+export interface CreatorApp{id:string;name:string;exe:string;path:string|null}
 export interface AgentUsage{ready:boolean;today:number;limit:number|null;remaining:number|null;model:string}
 export interface AiCfg{enabled:boolean;consent:boolean;order:string[];keys:{groq:boolean;openrouter:boolean};models:Record<string,string>}
 export interface Attached{path:string;name:string;size:number;kind:'text'|'image';text:string}
@@ -47,6 +48,10 @@ export const api={
   aiStatus:()=>c<AiCfg>('ai_status'),
   agentUsage:()=>c<AgentUsage>('agent_usage'),
   clipText:()=>c<string>('clip_text_get'),
+  creatorStatus:()=>c<CreatorApp[]>('creator_status'),
+  creatorSetPath:(id:string,path:string|null)=>c('creator_set_path',{id,path}),
+  creatorLaunch:(id:string,req:Record<string,string>)=>c<{app:string;out:string|null}>('creator_launch',{id,req}),
+  creatorProgress:(out:string)=>c<string|null>('creator_progress',{out}),
   emailDraft:(text:string)=>c<boolean>('email_draft',{text}),
   aiModels:(provider:string)=>c<string[]>('ai_models',{provider}),
   aiTest:(provider:string)=>c<AiReply>('ai_test',{provider}),

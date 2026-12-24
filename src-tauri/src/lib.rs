@@ -1,5 +1,6 @@
 mod cal;
 mod core;
+mod creator;
 mod desktop;
 mod winlayout;
 mod desk;
@@ -150,6 +151,28 @@ async fn toolkit_open_store(app: AppHandle, app_id: String) -> R<()> {
 #[tauri::command]
 async fn toolkit_ai_configured(s: S<'_>) -> R<Value> {
     Ok(json!({"groq": s.secrets.get("ai:groq").is_some(), "openrouter": s.secrets.get("ai:openrouter").is_some()}))
+}
+#[tauri::command]
+async fn creator_status(s: S<'_>) -> R<Vec<creator::AppStatus>> {
+    Ok(creator::status(&s, &creator::Env::real()))
+}
+#[tauri::command]
+async fn creator_set_path(s: S<'_>, id: String, path: Option<String>) -> R<()> {
+    match path {
+        Some(p) => {
+            let pb = creator::check_user_path(&id, &p)?;
+            s.set_setting(&format!("creatorPath_{id}"), &json!(pb.display().to_string()))
+        }
+        None => s.set_setting(&format!("creatorPath_{id}"), &json!("")),
+    }
+}
+#[tauri::command]
+async fn creator_launch(s: S<'_>, id: String, req: Value) -> R<Value> {
+    creator::launch(&s, &id, &req)
+}
+#[tauri::command]
+async fn creator_progress(out: String) -> R<Option<String>> {
+    Ok(creator::progress(&out))
 }
 #[tauri::command]
 async fn clip_text_get() -> R<String> {
@@ -1027,7 +1050,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            agent_usage, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
+            agent_usage, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,

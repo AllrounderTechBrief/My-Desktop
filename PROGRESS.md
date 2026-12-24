@@ -1,6 +1,7 @@
 # Progress
+- 1.15.0: Creator page + Creator Bridge (`creator.rs`): finds Vistora / Vault Studio / ClipForge / AssetVista in known install folders or a user-picked exe (own exe name only). Vistora: copies project to %APPDATA%\Vistora\Projects (never overwrites) + open-next.json hand-off. Vault Studio: `--make <folder> --out Videos\Vault Studio` with live progress.txt. ClipForge: `<video>`. Direct process start, no shell. Agent tool 16 creator_app opens the page; user picks files. 122 Rust tests. User steps: `docs/CREATOR.md`.
+- Next: Phase 4 MCP + routines; then help page, guided tour, website.
 - 1.14.0: Attachments read PDF (`pdf-extract`, MIT), DOCX, XLSX (up to 5 sheets × 2000 rows), PPTX locally (zip + small XML reader, 50 MB per entry cap, panics caught). AI tools: Paste from clipboard (Rust `arboard`), Copy, Open as email draft (mailto with no recipient, full text also on clipboard; never sends). Agent tools 14–15: use_clipboard, draft_email open AI tools locally; user clicks to send. 119 Rust tests.
-- Next: Phase 3 Creator Bridge → Phase 4 MCP + routines; then help page, guided tour, website.
 - 1.13.0: Groq-only command agent (`agent.rs`): non-built-in requests go to Groq, which may pick 1 of 13 registered tools; Rust validates args, builds a fixed phrase, checks it parses to the tool's intent, then runs the normal resolver (confirm/undo unchanged). Web search = Groq browser_search (gpt-oss-20b) with source links. Usage chip (Groq rate-limit headers + local count). Chat history kept (last 50) with Clear. OpenRouter/Ollama hidden. FIX: React was bundled twice by Vite 8 (blank window/demo) → `resolve.dedupe`. 115 Rust tests pass.
 - Known: Groq calls tested only against a local fake server, not live Groq; not run on real Windows.
 - 1.12.0: Home wallpaper strip + Wallpapers sidebar item removed (old route redirects to Settings > Appearance). New Settings > Appearance: theme Dark/Light/System, background Midnight (new default, original SVG)/solid colour/wallpaper, dimming, Browse from PC, Restore default, preview then Apply. Widgets more opaque, less blur. Saved theme/background kept on upgrade.
@@ -21,5 +22,4 @@
 - Website `site/` (index, guide), browser demo (`VITE_MOCK` + `VITE_DEMO` build at /demo/), phone app at /app/. Domain: mydesktophub.thestreamic.in.
 - 1.2: boxes can be closed and brought back; quick notes lists. 1.1: "Use as my desktop" (`desk.rs`).
 - Known: not tested with live Google, Microsoft or Supabase accounts; installer unsigned; repeat rule of an existing event cannot be changed.
-- 1.12.1: Layouts reuse running apps (exe/title match, no duplicate launch), Launch-missing toggle, per-slot status; one-time Cloud AI consent replaces per-send checkbox.
-- 1.12.2: Attachments now inline in the Assistant chat (chips, answer in chat, provider·model shown); consent asked once in chat.
+- 1.12.1: Layouts reuse running apps (exe/title match, no duplicate launch), Launch-missing toggle, per-slot status; one-time Cloud AI consent replaces per-send checkbox. 1.12.2: attachments inline in Assistant chat (chips, provider·model shown).

@@ -100,6 +100,7 @@ export function AssistantPage(){
     else if(a.kind==='start_focus'){focus.start();go('focus')}
     else if(a.kind==='open_desktop'&&a.payload?.target){await api.voiceExecuteAction(a.kind,a.payload)}
     else if(a.kind==='open_target'&&a.payload?.target){await run(api.open(a.payload.target))}
+    else if(a.kind==='navigate'&&a.payload?.page){if(a.payload.app)try{sessionStorage.setItem('mdh_creator_app',a.payload.app)}catch{};go(a.payload.page as Page)}
     else if(a.kind==='open_ai_tools'){setTools({task:a.payload?.task,text:a.payload?.text,clipboard:!!a.payload?.clipboard})}
     else if(a.kind==='ai_turn'){
       const t=a.payload as AiTurn

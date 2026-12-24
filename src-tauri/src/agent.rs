@@ -15,7 +15,7 @@ const SEARCH_MODEL: &str = "openai/gpt-oss-20b";
 const MAX_ARG: usize = 160;
 
 /// (name, description, JSON parameters)
-const TOOLS: [(&str, &str, &str); 15] = [
+const TOOLS: [(&str, &str, &str); 16] = [
     ("open_app", "Open an installed app, website, folder or a page of this app by name.", r#"{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}"#),
     ("find_files", "Find files on this PC by name or words in the name.", r#"{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}"#),
     ("recent_files", "List recently changed documents or downloads.", r#"{"type":"object","properties":{"kind":{"type":"string","enum":["documents","downloads"]}},"required":["kind"]}"#),
@@ -30,6 +30,7 @@ const TOOLS: [(&str, &str, &str); 15] = [
     ("start_focus", "Start a focus timer.", r#"{"type":"object","properties":{}}"#),
     ("use_clipboard", "Summarise, explain, rewrite, proofread, translate or extract key points from the text the user copied.", r#"{"type":"object","properties":{"task":{"type":"string","enum":["summarise","explain","rewrite","proofread","translate","extract"]}},"required":["task"]}"#),
     ("draft_email", "Draft an email or message the user describes. Never sends.", r#"{"type":"object","properties":{"about":{"type":"string"}},"required":["about"]}"#),
+    ("creator_app", "Video creator apps: vistora (edit video), vault_studio (make a travel video from clips), clipforge (make Shorts from a long video), assetvista (media library, find clips). Opens the Creator page; the user picks files there.", r#"{"type":"object","properties":{"app":{"type":"string","enum":["vistora","vault_studio","clipforge","assetvista"]}},"required":["app"]}"#),
     ("web_search", "Search the web for current information: news, prices, weather, opening hours, recent events.", r#"{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}"#),
 ];
 
@@ -87,6 +88,10 @@ pub fn ai_tools_action(name: &str, args: &Value, transcript: &str) -> Option<R<V
     let (payload, msg) = match name {
         "use_clipboard" => match pick(args, "task", &["summarise", "explain", "rewrite", "proofread", "translate", "extract"]) {
             Ok(t) => (json!({"task": t, "clipboard": true}), "I put your copied text in AI tools. Check it, then press the button to send it to Groq.".to_string()),
+            Err(e) => return Some(Err(e)),
+        },
+        "creator_app" => match pick(args, "app", &["vistora", "vault_studio", "clipforge", "assetvista"]) {
+            Ok(a) => return Some(Ok(VoiceAction { kind: "navigate".into(), intent: "CREATOR".into(), intent_label: "Creator".into(), transcript: transcript.into(), message: "Opening Creator. Pick the file or folder there; nothing starts until you click.".into(), spoken: "Opening Creator.".into(), confirm: false, payload: json!({"page": "creator", "app": a}), candidates: vec![] })),
             Err(e) => return Some(Err(e)),
         },
         "draft_email" => match arg(args, "about", true) {
@@ -337,6 +342,9 @@ mod tests {
         let d = ai_tools_action("draft_email", &json!({"about": "ask Ana for the March invoice"}), "x").unwrap().unwrap();
         assert_eq!(d.payload["task"], "draft");
         assert!(ai_tools_action("open_app", &json!({}), "x").is_none());
+        let c = ai_tools_action("creator_app", &json!({"app": "clipforge"}), "make shorts").unwrap().unwrap();
+        assert_eq!((c.kind.as_str(), c.payload["page"].as_str()), ("navigate", Some("creator")));
+        assert!(ai_tools_action("creator_app", &json!({"app": "cmd"}), "x").unwrap().is_err());
     }
 
     #[test]

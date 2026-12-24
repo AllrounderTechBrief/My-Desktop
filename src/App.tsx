@@ -19,6 +19,7 @@ import {Wallpapers} from './pages/Wallpapers'
 import {FocusPage} from './pages/Focus'
 import {SitesPage} from './pages/Sites'
 import {LayoutsPage} from './pages/Layouts'
+import {CreatorPage} from './pages/Creator'
 import {SettingsPage} from './pages/Settings'
 import {colorFor} from './lib/util'
 function Shell(){
@@ -27,7 +28,7 @@ function Shell(){
   useEffect(()=>{const h=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&k==='k'){e.preventDefault();setPalette(!palette)}else if((e.ctrlKey||e.metaKey)&&k==='j'){e.preventDefault();go('assistant')}else if((e.ctrlKey||e.metaKey)&&k==='n'&&!e.shiftKey){e.preventDefault();openNewTask()}};window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[palette,go])
   useEffect(()=>{focus.setOnDone(m=>{toast(m,'ok');try{new Notification('My Desktop Hub',{body:m})}catch{}})},[])
   const src=wallSrc(bg),attr=bg.provider!=='builtin'&&(bg.author||bg.source)
-  const P={home:Dashboard,assistant:AssistantPage,mail:MailPage,calendar:Calendar,tasks:Tasks,notes:Notes,files:Files,wallpapers:Wallpapers,focus:FocusPage,sites:SitesPage,layouts:LayoutsPage,settings:SettingsPage}[page]
+  const P={home:Dashboard,assistant:AssistantPage,mail:MailPage,calendar:Calendar,tasks:Tasks,notes:Notes,files:Files,wallpapers:Wallpapers,focus:FocusPage,sites:SitesPage,layouts:LayoutsPage,creator:CreatorPage,settings:SettingsPage}[page]
   const c=colorFor(bg.title||'x')
   return <div className="flex h-full">
    <div className="bg" style={{background:`linear-gradient(135deg,${c},#0f172a)`}}/>{settings.bgStyle==='solid'?<div className="bg" style={{background:settings.bgColor||'#0f172a'}}/>:<div className="bg" style={{backgroundImage:`url("${src}")`}} aria-hidden/>}<div className="scrim"/><div className="bg" style={{background:`rgba(0,0,0,${settings.bgDim??(bg.provider==='builtin'&&bg.title==='Midnight'?0:.3)})`}} aria-hidden/>

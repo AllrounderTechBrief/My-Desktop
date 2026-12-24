@@ -132,6 +132,10 @@ export async function installMock(){
       case 'voice_speak':return
       case 'voice_undo':return 'Undone.'
       case 'voice_shortcut_set':settings={...settings,voiceShortcut:a.shortcut};return
+      case 'creator_status':return [{id:'vistora',name:'Vistora',exe:'Vistora.exe',path:'C:\\Users\\Sam\\AppData\\Local\\Programs\\Vistora\\Vistora.exe'},{id:'vault_studio',name:'Vault Studio',exe:'VaultStudio.exe',path:null},{id:'clipforge',name:'ClipForge',exe:'ClipForge.exe',path:'C:\\Tools\\ClipForge\\ClipForge.exe'},{id:'assetvista',name:'AssetVista Pro',exe:'AssetVista.exe',path:null}]
+      case 'creator_launch':return {app:'ClipForge',out:null}
+      case 'creator_progress':return null
+      case 'creator_set_path':return null
       case 'clip_text_get':return 'Our Q4 numbers are up 12% thanks to the new phone app. We will hire two engineers in January.'
       case 'email_draft':return false
       case 'agent_usage':return {ready:false,today:0,limit:null,remaining:null,model:'openai/gpt-oss-20b'}
