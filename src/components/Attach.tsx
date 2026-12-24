@@ -20,7 +20,7 @@ export function AttachPanel({onClose}:{onClose:()=>void}){
   const cc=settings.cloudConsent as {on?:boolean;provider?:string;model?:string;notice?:number}|undefined
   const consent=prov==='ollama'||!!(prov&&cc?.on&&cc.provider===prov&&cc.model===(cfg?.models[prov]||'auto')&&cc.notice===NOTICE)
   const pick=async()=>{
-    const sel=await open({multiple:true,filters:[{name:'Text and images',extensions:['txt','md','csv','png','jpg','jpeg','webp']}]})
+    const sel=await open({multiple:true,filters:[{name:'Documents and images',extensions:['pdf','docx','xlsx','pptx','txt','md','csv','png','jpg','jpeg','webp']}]})
     const paths=(Array.isArray(sel)?sel:sel?[sel]:[]).filter(p=>!files.some(f=>f.path===p))
     if(!paths.length)return
     setBusy('read');const got:Attached[]=[],bad:string[]=[]

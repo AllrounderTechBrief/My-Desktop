@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {ArrowUp,ArrowDown,KeyRound,Loader2,Copy,Sparkles,CheckCircle2} from 'lucide-react'
+import {ArrowUp,ArrowDown,KeyRound,Loader2,Copy,Sparkles,CheckCircle2,ClipboardPaste,Mail} from 'lucide-react'
 import {useApp} from '../lib/store'
 import {api,errMsg,type AiCfg,type AiReply,type QuickTask,type AiBriefing} from '../lib/api'
 import {Switch,Drawer} from './ui'
@@ -47,26 +47,32 @@ export function AiSettings(){
 
 const TASKS:[string,string][]=[['summarise','Summarise'],['explain','Explain'],['rewrite','Rewrite'],['proofread','Proofread'],['translate','Translate'],['extract','Key points & actions'],['draft','Draft email/message'],['ask','Ask a question']]
 
-export function AiTools({onClose}:{onClose:()=>void}){
+export interface AiToolsInit{task?:string;text?:string;clipboard?:boolean}
+export function AiTools({onClose,init}:{onClose:()=>void;init?:AiToolsInit}){
   const {toast,reload,goSettings}=useApp()
   const [tab,setTab]=useState<'write'|'quick'|'brief'>('write')
-  const [text,setText]=useState(''),[lang,setLang]=useState('French'),[out,setOut]=useState<AiReply|null>(null),[busy,setBusy]=useState(''),[err,setErr]=useState('')
+  const [text,setText]=useState(init?.text??''),[lang,setLang]=useState('French'),[hint,setHint]=useState(init?.task??''),[out,setOut]=useState<AiReply|null>(null),[busy,setBusy]=useState(''),[err,setErr]=useState('')
   const [qt,setQt]=useState(''),[q,setQ]=useState<QuickTask|null>(null),[br,setBr]=useState<AiBriefing|null>(null)
   const go=async(fn:()=>Promise<void>,b:string)=>{setBusy(b);setErr('');try{await fn()}catch(e){setErr(errMsg(e))}setBusy('')}
   const runTask=(t:string)=>go(async()=>{setOut(null);setOut(await api.aiRun(t,text,t==='translate'?lang:undefined))},t)
   const addTask=()=>go(async()=>{if(!q)return;const m=makeDue(q.date??'',q.time??null);await api.save('task',{title:q.title,notes:q.notes||undefined,priority:q.priority,due:m.due,hasTime:m.hasTime,done:false});setQ(null);setQt('');reload();toast('Task added','ok')},'add')
   useEffect(()=>{if(tab==='brief'&&!br&&!demo)go(async()=>setBr(await api.aiBriefing(false)),'b0')},[tab])
+  const paste=()=>go(async()=>{setText(await api.clipText());setOut(null)},'paste')
+  useEffect(()=>{if(init?.clipboard)paste()},[])
+  const draft=()=>go(async()=>{if(!out)return;const cut=await api.emailDraft(out.text);toast(cut?'Draft opened (shortened). The full text is on the clipboard: press Ctrl+V.':'Draft opened in your mail app. Nothing was sent.','ok')},'mail')
   const Spin=({k}:{k:string})=>busy===k?<Loader2 size={14} className="animate-spin"/>:null
   return <Drawer title="AI tools" onClose={onClose}>
     {demo?<p className="t2">AI tools are available in the Windows app.</p>:<>
     <div className="mb-3 flex gap-2">{([['write','Write & read'],['quick','Quick Add'],['brief',"Today's briefing"]] as const).map(([k,l])=><button key={k} className={'chip'+(tab===k?' on':'')} onClick={()=>{setTab(k);setErr('')}}>{l}</button>)}</div>
     {tab==='write'&&<>
+      <div className="mb-1.5 flex items-center gap-2"><button className="btn !py-1 text-[12.5px]" disabled={!!busy} onClick={paste}><Spin k="paste"/><ClipboardPaste size={14}/>Paste from clipboard</button><span className="t3 text-[11.5px]">Nothing is sent until you press a button below.</span></div>
       <textarea className="input w-full" rows={8} placeholder="Paste text, or describe the email to draft, or ask a question…" value={text} onChange={e=>setText(e.target.value)}/>
-      <div className="my-2 flex flex-wrap gap-1.5">{TASKS.map(([k,l])=><button key={k} className="btn !py-1 text-[12.5px]" disabled={!!busy||!text.trim()} onClick={()=>runTask(k)}><Spin k={k}/>{l}</button>)}</div>
+      <div className="my-2 flex flex-wrap gap-1.5">{TASKS.map(([k,l])=><button key={k} className={'btn !py-1 text-[12.5px]'+(hint===k?' btn-p':'')} disabled={!!busy||!text.trim()} onClick={()=>{setHint('');runTask(k)}}><Spin k={k}/>{l}</button>)}</div>
       <label className="t3 flex items-center gap-2 text-[12px]">Translate to<input className="input !w-40" value={lang} onChange={e=>setLang(e.target.value)}/></label>
       {out&&<div className="glass mt-3 rounded-lg p-3"><div className="whitespace-pre-wrap text-[13.5px]">{out.text}</div>
         <div className="t3 mt-2 flex items-center gap-2 text-[11.5px]"><span className="flex-1">{out.provider} · {out.model} · {(out.ms/1000).toFixed(1)} s{out.truncated?' · long text was shortened':''}</span>
-        <button className="btn !py-1 text-[12.5px]" onClick={()=>navigator.clipboard.writeText(out.text).then(()=>toast('Copied','ok'))}><Copy size={13}/>Copy</button></div></div>}
+        <button className="btn !py-1 text-[12.5px]" onClick={()=>navigator.clipboard.writeText(out.text).then(()=>toast('Copied','ok'))}><Copy size={13}/>Copy</button>
+        <button className="btn !py-1 text-[12.5px]" disabled={!!busy} title="Opens a new draft in your mail app. You choose who it goes to. Nothing is sent." onClick={draft}><Spin k="mail"/><Mail size={13}/>Open as email draft</button></div></div>}
     </>}
     {tab==='quick'&&<>
       <p className="t2 mt-0 text-[13px]">Type it like you'd say it, e.g. "dentist next Tuesday 3pm, important". You check it before it's added.</p>

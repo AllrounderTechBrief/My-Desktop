@@ -1,10 +1,10 @@
 import {useEffect,useRef,useState} from 'react'
-import {Trash2,Sparkles,Mic,Send,Volume2,VolumeX,Radio,Settings as Gear,Loader2,Undo2,ExternalLink,ArrowRight,Mail,CheckSquare,CalendarDays,Timer,Sun,Pause,Play,Square,Paperclip} from 'lucide-react'
+import {Trash2,Sparkles,Mic,Send,Volume2,VolumeX,Radio,Settings as Gear,Loader2,Undo2,ExternalLink,ArrowRight,Mail,CheckSquare,CalendarDays,Timer,Sun,Pause,Play,Square,Paperclip,Copy} from 'lucide-react'
 import {useApp,type Page} from '../lib/store'
 import {api,listen,errMsg,type VoiceAction,type WakeStatus,type AiTurn,type AgentUsage} from '../lib/api'
 import {focus} from '../lib/hooks'
 import {cn} from '../lib/util'
-import {AiTools} from '../components/Ai'
+import {AiTools,type AiToolsInit} from '../components/Ai'
 import {open as pickFiles} from '@tauri-apps/plugin-dialog'
 import type {Attached} from '../lib/api'
 
@@ -30,7 +30,7 @@ export function AssistantPage(){
   const [msgs,setMsgs]=useState<ChatMsg[]>(()=>{
     try{const s=localStorage.getItem('mdh_chat')??sessionStorage.getItem('mdh_chat');return s?JSON.parse(s):[]}catch{return[]}
   })
-  const [input,setInput]=useState(''),[tools,setTools]=useState(false)
+  const [input,setInput]=useState(''),[tools,setTools]=useState<false|AiToolsInit>(false)
   const [busy,setBusy]=useState(false)
   const [listening,setListening]=useState(false)
   const [level,setLevel]=useState(0)
@@ -60,7 +60,7 @@ export function AssistantPage(){
   const PN:Record<string,string>={groq:'Groq',openrouter:'OpenRouter',ollama:'Ollama (this PC)'}
   const cc=settings.cloudConsent as {on?:boolean;provider?:string;model?:string;notice?:number}|undefined
   const consent=prov==='ollama'||!!(prov&&cc?.on&&cc.provider===prov&&cc.model===(aicfg?.models[prov]||'auto')&&cc.notice===1)
-  const addFiles=async()=>{const sel=await pickFiles({multiple:true,filters:[{name:'Text and images',extensions:['txt','md','csv','png','jpg','jpeg','webp']}]});const ps=Array.isArray(sel)?sel:sel?[sel]:[];for(const p of ps){try{const f=await api.attachRead(p);setFiles(x=>[...x.filter(y=>y.path!==f.path),f])}catch(e){toast(errMsg(e),'err')}}}
+  const addFiles=async()=>{const sel=await pickFiles({multiple:true,filters:[{name:'Documents and images',extensions:['pdf','docx','xlsx','pptx','txt','md','csv','png','jpg','jpeg','webp']}]});const ps=Array.isArray(sel)?sel:sel?[sel]:[];for(const p of ps){try{const f=await api.attachRead(p);setFiles(x=>[...x.filter(y=>y.path!==f.path),f])}catch(e){toast(errMsg(e),'err')}}}
   const askFiles=async(q:string,ok=false)=>{
     if(!aicfg?.enabled||!prov){toast('AI is not set up. Open Settings → AI to connect.','err');return}
     if(!consent&&!ok){setAskC(q);return}
@@ -100,6 +100,7 @@ export function AssistantPage(){
     else if(a.kind==='start_focus'){focus.start();go('focus')}
     else if(a.kind==='open_desktop'&&a.payload?.target){await api.voiceExecuteAction(a.kind,a.payload)}
     else if(a.kind==='open_target'&&a.payload?.target){await run(api.open(a.payload.target))}
+    else if(a.kind==='open_ai_tools'){setTools({task:a.payload?.task,text:a.payload?.text,clipboard:!!a.payload?.clipboard})}
     else if(a.kind==='ai_turn'){
       const t=a.payload as AiTurn
       if(t?.openTargets?.length){for(const tg of t.openTargets)await run(api.open(tg))}
@@ -223,7 +224,7 @@ export function AssistantPage(){
           <button className="ib" aria-label="Stop speaking" title="Stop speaking" onClick={stopTts}><Square size={14}/></button>
         </>}
         {msgs.length>0&&<button className="ib" aria-label="Clear chat history" title="Clear chat history" onClick={()=>{if(window.confirm('Clear the chat history?'))setMsgs([])}}><Trash2 size={15}/></button>}
-        <button className="btn !py-1 text-[12.5px]" onClick={()=>setTools(true)}><Sparkles size={14}/>AI tools</button>
+        <button className="btn !py-1 text-[12.5px]" onClick={()=>setTools({})}><Sparkles size={14}/>AI tools</button>
         <button className="btn !py-1 text-[12.5px]" onClick={()=>goSettings('ai')}><Gear size={14}/>AI setup</button>
       </div>
     </div>
@@ -268,6 +269,7 @@ export function AssistantPage(){
           <button className="btn btn-p !py-1 text-[12.5px]" onClick={()=>confirmMsgAction(m.id,m.action!)}>Confirm</button>
         </div>}
         {m.undo&&<button className="btn !py-1 text-[12px]" onClick={()=>doUndo(m.id,m.undo)}><Undo2 size={13}/>Undo</button>}
+        {m.action?.kind==='ai_turn'&&<button className="chip cursor-pointer" title="Copy answer" onClick={()=>navigator.clipboard.writeText(m.text.replace(/\n\n— Groq.*$/s,'')).then(()=>toast('Copied','ok'))}><Copy size={12}/>Copy</button>}
       </div>)}
 
       {busy&&<div className="flex items-center gap-2 text-[13px] t2"><Loader2 size={15} className="animate-spin"/>Thinking & running…</div>}
@@ -291,6 +293,6 @@ export function AssistantPage(){
       <input className="w-full border-0 bg-transparent px-2 text-[14px] outline-none" placeholder='Ask anything or give a command (e.g. "Open Gmail", "What is on my day?")…' value={input} onChange={e=>setInput(e.target.value)}/>}
       <button className="btn btn-p" type="submit" disabled={busy||!input.trim()}><Send size={15}/>Send</button>
     </form>
-    {tools&&<AiTools onClose={()=>setTools(false)}/>}
+    {tools&&<AiTools init={tools} onClose={()=>setTools(false)}/>}
   </div>
 }

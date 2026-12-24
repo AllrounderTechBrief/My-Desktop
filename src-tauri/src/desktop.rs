@@ -745,3 +745,70 @@ mod tests {
         assert!(search_files("", true).is_empty());
     }
 }
+
+// ---------- email drafts (never sent by the app) ----------
+const MAILTO_BODY_MAX: usize = 1500;
+
+fn pct(s: &str) -> String {
+    let mut o = String::new();
+    for b in s.replace("\r\n", "\n").replace('\n', "\r\n").bytes() {
+        if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
+            o.push(b as char);
+        } else {
+            o.push_str(&format!("%{b:02X}"));
+        }
+    }
+    o
+}
+
+/// "Subject: …" on the first line becomes the subject; the rest is the body.
+pub fn split_subject(text: &str) -> (String, String) {
+    let t = text.trim();
+    let first = t.lines().next().unwrap_or("");
+    match first.split_once(':').filter(|(k, _)| k.trim().eq_ignore_ascii_case("subject")) {
+        Some((_, sub)) => (sub.trim().to_string(), t[first.len()..].trim().to_string()),
+        None => (String::new(), t.to_string()),
+    }
+}
+
+/// mailto link with no recipient (the user picks who it goes to). Long bodies are cut; the caller copies the full text.
+pub fn mailto(subject: &str, body: &str) -> (String, bool) {
+    let cut = body.chars().count() > MAILTO_BODY_MAX;
+    let b: String = if cut { body.chars().take(MAILTO_BODY_MAX).collect::<String>() + "\n\n[Draft shortened. Paste the full text: Ctrl+V]" } else { body.to_string() };
+    (format!("mailto:?subject={}&body={}", pct(subject), pct(&b)), cut)
+}
+
+/// Opens a new draft in the default mail app. Nothing is sent. The full text is also put on the clipboard.
+pub fn open_email_draft(text: &str) -> R<bool> {
+    let (subject, body) = split_subject(text);
+    let (url, cut) = mailto(&subject, &body);
+    if let Ok(mut c) = arboard::Clipboard::new() {
+        let _ = c.set_text(body.clone());
+    }
+    #[cfg(windows)]
+    {
+        hidden_command("explorer.exe").arg(&url).spawn()?;
+        Ok(cut)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (url, cut);
+        fail("Email drafts open only on Windows.")
+    }
+}
+
+#[cfg(test)]
+mod draft_tests {
+    use super::*;
+    #[test]
+    fn mailto_has_no_recipient_and_encodes() {
+        let (s, b) = split_subject("Subject: Late invoice & fee\n\nHi Ana,\nThanks!");
+        assert_eq!((s.as_str(), b.as_str()), ("Late invoice & fee", "Hi Ana,\nThanks!"));
+        let (u, cut) = mailto(&s, &b);
+        assert_eq!(u, "mailto:?subject=Late%20invoice%20%26%20fee&body=Hi%20Ana%2C%0D%0AThanks%21");
+        assert!(!cut);
+        assert_eq!(split_subject("No subject here").0, "");
+        let (u, cut) = mailto("", &"é".repeat(2000));
+        assert!(cut && u.contains("%C3%A9") && u.contains("Ctrl%2BV"));
+    }
+}
