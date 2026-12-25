@@ -1,0 +1,8 @@
+# Never change line endings in binary files (Windows checkouts use autocrlf)
+*.pdf binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+src-tauri/testdata/** binary
