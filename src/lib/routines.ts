@@ -4,7 +4,8 @@ import type {Page} from './store'
 
 export type StepKind='app'|'site'|'path'|'layout'|'focus'|'page'
 export interface RStep{kind:StepKind;target?:string;label:string}
-export interface Routine{id:string;name:string;steps:RStep[]}
+/** at: run by itself at time HH:MM on these weekdays (0 = Sunday). Pro feature, free during early access. */
+export interface Routine{id:string;name:string;steps:RStep[];at?:{time:string;days:number[];on:boolean}|null}
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms))
 
 /** Finds a routine the user named, e.g. "run start work" or "start my morning routine". */

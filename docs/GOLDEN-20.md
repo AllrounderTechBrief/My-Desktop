@@ -37,3 +37,8 @@ By hand (10 minutes, on Windows), tick each:
 2. Click **Office work**. Go to Home: the **My day** card is shown (or switch it on in Settings → Widgets).
 3. With a meeting later today, click **Meeting note** on the card: Notes opens a note called "Meeting: …" with Agenda, Decisions, Actions.
 4. With unfinished tasks due today, click **Move … unfinished to tomorrow**, then **Move**. They now show tomorrow. Repeating tasks are not moved.
+
+## Phase D check (scheduled routine)
+1. Settings → Routines → pencil next to a routine → switch on **Run by itself**.
+2. Set the time 2 minutes from now and make sure today is ticked → **Save routine**.
+3. At that time a notice "… starts in 10 s" appears bottom-right. Click **Skip**: nothing opens. Repeat and wait: the routine runs.
