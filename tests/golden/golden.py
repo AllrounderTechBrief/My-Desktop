@@ -134,7 +134,18 @@ def gate_checks(b):
         pg.get_by_role("button", name="Next", exact=True).last.click(); see(pg, "Home: your day at a glance")
         pg.get_by_role("button", name="Close tour").first.click(); pg.wait_for_timeout(300)
 
-    for t, q in ((t18, "legal=1&notour=1"), (t19, "legal=1&notour=1"), (t20, "")):
+    @check("22 Quick bar saves a note and a task, shows the next meeting")
+    def t22(pg):
+        bar = pg.get_by_role("textbox", name="Quick bar")
+        bar.fill("note buy milk"); bar.press("Enter"); see(pg, "Saved to Notes")
+        bar.fill("task call bank tomorrow 5pm"); bar.press("Enter"); see(pg, "Added to Tasks")
+        assert pg.get_by_text("Next:").count() + pg.get_by_text("No more meetings today.").count() == 1
+
+    @check("23 Quick bar sends other text to the Assistant")
+    def t23(pg):
+        bar = pg.get_by_role("textbox", name="Quick bar"); bar.fill("open notepad"); bar.press("Enter"); see(pg, "Sent to the Assistant")
+
+    for t, q in ((t18, "legal=1&notour=1"), (t19, "legal=1&notour=1"), (t20, ""), (t22, "quick=1"), (t23, "quick=1")):
         pg = open_app(b, q); t(pg); pg.close()
 
 with sync_playwright() as p:

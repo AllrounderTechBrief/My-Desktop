@@ -50,16 +50,68 @@ fn register_voice_shortcut(app: &AppHandle, shortcut: &str) -> R<()> {
     let sc: Shortcut = sc_str
         .parse()
         .map_err(|_| AppErr::from(format!("Could not understand shortcut \"{sc_str}\". Try e.g. Ctrl+Shift+Space.")))?;
-    gs.on_shortcut(sc, |app, _sc, event| match event.state() {
-        ShortcutState::Pressed => {
-            let _ = app.emit("voice-hotkey", json!({"state": "pressed"}));
+    let r = gs
+        .on_shortcut(sc, |app, _sc, event| match event.state() {
+            ShortcutState::Pressed => {
+                let _ = app.emit("voice-hotkey", json!({"state": "pressed"}));
+            }
+            ShortcutState::Released => {
+                let _ = app.emit("voice-hotkey", json!({"state": "released"}));
+            }
+        })
+        .map_err(|e| AppErr::from(format!("Could not register shortcut \"{sc_str}\": {e}")));
+    register_quick_shortcut(app);
+    r
+}
+
+/// Labs: floating quick bar. Ctrl+Alt+Space, because Ctrl+Space selects a column in Excel and switches some keyboards.
+const QUICK_SHORTCUT: &str = "Ctrl+Alt+Space";
+fn register_quick_shortcut(app: &AppHandle) {
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+    let on = app.try_state::<Arc<Core>>().and_then(|c| c.setting("labsQuickBar")).and_then(|v| v.as_bool()).unwrap_or(false);
+    let Ok(sc) = QUICK_SHORTCUT.parse::<Shortcut>() else { return };
+    let gs = app.global_shortcut();
+    if gs.is_registered(sc) {
+        let _ = gs.unregister(sc);
+    }
+    if !on {
+        if let Some(w) = app.get_webview_window("quick") {
+            let _ = w.close();
         }
-        ShortcutState::Released => {
-            let _ = app.emit("voice-hotkey", json!({"state": "released"}));
+        return;
+    }
+    if let Err(e) = gs.on_shortcut(sc, |app, _sc, ev| {
+        if ev.state() == ShortcutState::Pressed {
+            let a = app.clone();
+            tauri::async_runtime::spawn(async move { toggle_quick(&a) });
         }
-    })
-    .map_err(|e| AppErr::from(format!("Could not register shortcut \"{sc_str}\": {e}")))?;
-    Ok(())
+    }) {
+        eprintln!("quick bar shortcut: {e}");
+    }
+}
+fn toggle_quick(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("quick") {
+        if w.is_visible().unwrap_or(false) && w.is_focused().unwrap_or(false) {
+            let _ = w.hide();
+        } else {
+            let _ = w.show();
+            let _ = w.set_focus();
+        }
+        return;
+    }
+    if let Err(e) = tauri::WebviewWindowBuilder::new(app, "quick", tauri::WebviewUrl::App("index.html".into()))
+        .title("Quick bar")
+        .inner_size(620.0, 230.0)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .center()
+        .focused(true)
+        .build()
+    {
+        eprintln!("quick bar: {e}");
+    }
 }
 
 fn res_dir(app: &AppHandle) -> PathBuf {
@@ -186,6 +238,32 @@ async fn mcp_info() -> R<Value> {
 async fn mcp_connect_claude() -> R<()> {
     let exe = std::env::current_exe()?.display().to_string();
     mcp::connect_claude(&mcp::claude_config_path(), &exe)
+}
+#[tauri::command]
+async fn quick_ask(app: AppHandle, text: String) -> R<()> {
+    let t: String = text.trim().chars().take(2000).collect();
+    if t.is_empty() {
+        return Ok(());
+    }
+    show_main(&app);
+    app.emit("quick-ask", json!({"text": t}))?;
+    if let Some(w) = app.get_webview_window("quick") {
+        let _ = w.hide();
+    }
+    Ok(())
+}
+#[tauri::command]
+async fn quick_hide(app: AppHandle) -> R<()> {
+    if let Some(w) = app.get_webview_window("quick") {
+        let _ = w.hide();
+    }
+    Ok(())
+}
+#[tauri::command]
+async fn quickbar_set(app: AppHandle, s: S<'_>, on: bool) -> R<()> {
+    s.set_setting("labsQuickBar", &json!(on))?;
+    register_quick_shortcut(&app);
+    Ok(())
 }
 #[tauri::command]
 async fn auto_backups_list(s: S<'_>) -> R<Vec<(String, String)>> {
@@ -1104,7 +1182,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            agent_usage, auto_backups_list, debug_info, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
+            agent_usage, quick_ask, quick_hide, quickbar_set, auto_backups_list, debug_info, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,

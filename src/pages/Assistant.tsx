@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {Trash2,Sparkles,Mic,Send,Volume2,VolumeX,Radio,Settings as Gear,Loader2,Undo2,ExternalLink,ArrowRight,Mail,CheckSquare,CalendarDays,Timer,Sun,Pause,Play,Square,Paperclip,Copy} from 'lucide-react'
 import {useApp,type Page} from '../lib/store'
+import {takeQuickAsk} from '../lib/quickask'
 import {api,listen,errMsg,type VoiceAction,type WakeStatus,type AiTurn,type AgentUsage} from '../lib/api'
 import {focus} from '../lib/hooks'
 import {cn} from '../lib/util'
@@ -140,6 +141,8 @@ export function AssistantPage(){
     setBusy(false)
     api.agentUsage().then(setUsage).catch(()=>{})
   }
+  const sendRef=useRef(sendText);sendRef.current=sendText
+  useEffect(()=>{const h=()=>{const t=takeQuickAsk();if(t)sendRef.current(t)};h();window.addEventListener('quick-ask',h);return()=>window.removeEventListener('quick-ask',h)},[])
 
   const finishVadCapture=async()=>{
     setListening(false);setLevel(0);setBusy(true)

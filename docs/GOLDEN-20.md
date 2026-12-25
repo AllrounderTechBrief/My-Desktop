@@ -23,3 +23,11 @@ By hand (10 minutes, on Windows), tick each:
 18. “Open as email draft” opens your mail app with the text; nothing is sent.
 19. Settings → Claude & MCP → Connect; in Claude Desktop ask “What’s on my day in My Desktop Hub?”.
 20. Settings → Backup → save, then restore; uninstall removes the app cleanly.
+
+## Phase B check (Labs quick bar, Windows only)
+1. Open Settings → Notifications & startup → Labs (Beta) → switch on **Floating quick bar**.
+2. Click into any other app (for example Notepad) and press **Ctrl+Alt+Space**. A small bar appears on top.
+3. Type `note test from quick bar` and press Enter. "Saved to Notes" shows. Open Notes in the app: the note is there.
+4. Press Ctrl+Alt+Space again, type `open notepad`, press Enter. The main window opens on Assistant and runs it.
+5. Press Esc or click away: the bar hides. Click the pin first and it stays on top.
+6. Switch the Labs option off: Ctrl+Alt+Space does nothing any more.

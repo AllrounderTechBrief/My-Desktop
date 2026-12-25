@@ -1,4 +1,5 @@
 import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
+import {setQuickAsk} from './quickask'
 import {api,listen,errMsg,type Item,type Kind,type Task,type Note,type Category,type ImportantDate,type Shortcut,type Bookmark,type WallItem,type Account,type CalInfo,type Mail,type SyncStatus,type Settings} from './api'
 export type Page='home'|'assistant'|'mail'|'calendar'|'tasks'|'notes'|'files'|'wallpapers'|'focus'|'sites'|'layouts'|'creator'|'settings'
 export interface Toast{id:number;msg:string;kind:'ok'|'err'|'info'}
@@ -47,7 +48,7 @@ export function Provider({children}:{children:ReactNode}){
  useEffect(()=>{(async()=>{try{setSettings(await api.settings())}catch(e){toast(errMsg(e),'err')}
   await Promise.all([reload(),reloadAccounts(),reloadMail(),reloadCals()]);api.syncStatus().then(setSync).catch(()=>{});setReady(true)})()
   const offs=[listen('items-changed',e=>reload(e?.kind)),listen('mail-changed',()=>{reloadMail();reloadAccounts()}),listen('accounts-changed',()=>{reloadAccounts();reloadCals()}),listen('cal-changed',reloadCals),listen('sync-status',setSync),
-   listen('wallpaper-changed',w=>setSettings(s=>({...s,background:w}))),listen('open-item',e=>{if(e?.kind==='task'){setPage('tasks');setEditTask(e.id)}else if(e?.kind==='note'){setPage('notes');setOpenNote(e.id)}}),listen('desktop-mode',v=>setSettings(s=>({...s,desktopMode:v}))),listen('tray-new-task',()=>{setNTT('');setEditTask('new')})]
+   listen('wallpaper-changed',w=>setSettings(s=>({...s,background:w}))),listen('open-item',e=>{if(e?.kind==='task'){setPage('tasks');setEditTask(e.id)}else if(e?.kind==='note'){setPage('notes');setOpenNote(e.id)}}),listen('desktop-mode',v=>setSettings(s=>({...s,desktopMode:v}))),listen('tray-new-task',()=>{setNTT('');setEditTask('new')}),listen('quick-ask',e=>{setPage('assistant');setQuickAsk(e?.text)})]
   return()=>offs.forEach(o=>o())},[])// eslint-disable-line
  const [sysDark,setSysDark]=useState(()=>window.matchMedia?.('(prefers-color-scheme: dark)').matches??true)
  useEffect(()=>{const m=window.matchMedia?.('(prefers-color-scheme: dark)');if(!m)return;const h=(e:MediaQueryListEvent)=>setSysDark(e.matches);m.addEventListener('change',h);return()=>m.removeEventListener('change',h)},[])
