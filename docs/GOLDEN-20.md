@@ -31,3 +31,9 @@ By hand (10 minutes, on Windows), tick each:
 4. Press Ctrl+Alt+Space again, type `open notepad`, press Enter. The main window opens on Assistant and runs it.
 5. Press Esc or click away: the bar hides. Click the pin first and it stays on top.
 6. Switch the Labs option off: Ctrl+Alt+Space does nothing any more.
+
+## Phase C check (profiles and My day)
+1. Settings → Profile → "What do you use this PC for?" → click **Simple**. Focus, Websites, Layouts and Creator leave the left menu. Click **Everything** to bring them back.
+2. Click **Office work**. Go to Home: the **My day** card is shown (or switch it on in Settings → Widgets).
+3. With a meeting later today, click **Meeting note** on the card: Notes opens a note called "Meeting: …" with Agenda, Decisions, Actions.
+4. With unfinished tasks due today, click **Move … unfinished to tomorrow**, then **Move**. They now show tomorrow. Repeating tasks are not moved.

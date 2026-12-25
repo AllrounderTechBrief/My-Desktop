@@ -10,8 +10,9 @@ import {ActionsWidget} from '../widgets/Actions'
 import {DockWidget} from '../widgets/Dock'
 import {FocusWidget,DatesWidget,BookmarksWidget,RecentWidget,ClipboardWidget,DriveWidget} from '../widgets/Extras'
 import {SitesWidget} from '../widgets/Sites'
+import {DayWidget} from '../widgets/Day'
 import {cn} from '../lib/util'
-const REG:Record<string,{C:()=>ReactNode;w:number;fixed?:number}>={mail:{C:MailWidget,w:4.4},calendar:{C:CalWidget,w:3.6},tasks:{C:TasksWidget,w:3.8},dock:{C:DockWidget,w:1.3,fixed:86},notes:{C:NotesWidget,w:2.8},actions:{C:ActionsWidget,w:2.2},focus:{C:FocusWidget,w:2},dates:{C:DatesWidget,w:2.6},bookmarks:{C:BookmarksWidget,w:2.6},sites:{C:SitesWidget,w:3.4},recent:{C:RecentWidget,w:3},clipboard:{C:ClipboardWidget,w:3},drive:{C:DriveWidget,w:3}}
+const REG:Record<string,{C:()=>ReactNode;w:number;fixed?:number}>={day:{C:DayWidget,w:3.4},mail:{C:MailWidget,w:4.4},calendar:{C:CalWidget,w:3.6},tasks:{C:TasksWidget,w:3.8},dock:{C:DockWidget,w:1.3,fixed:86},notes:{C:NotesWidget,w:2.8},actions:{C:ActionsWidget,w:2.2},focus:{C:FocusWidget,w:2},dates:{C:DatesWidget,w:2.6},bookmarks:{C:BookmarksWidget,w:2.6},sites:{C:SitesWidget,w:3.4},recent:{C:RecentWidget,w:3},clipboard:{C:ClipboardWidget,w:3},drive:{C:DriveWidget,w:3}}
 const useCols=()=>{const f=()=>window.innerWidth>=1240?3:2;const [n,setN]=useState(f);useEffect(()=>{const h=()=>setN(f());window.addEventListener('resize',h);return()=>window.removeEventListener('resize',h)},[]);return n}
 export function Dashboard(){
   const {widgets,setWidgets,toast}=useApp();const n=useCols();const [edit,setEdit]=useState(false),[clear,setClear]=useState(false),[menu,setMenu]=useState(false),[drag,setDrag]=useState<string|null>(null),[over,setOver]=useState<string|null>(null)

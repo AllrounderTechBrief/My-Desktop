@@ -7,7 +7,9 @@ export interface WidgetCfg{id:string;on:boolean;gap?:boolean}
 export const WIDGETS:{id:string;name:string;on:boolean}[]=[
  {id:'mail',name:'Mail (all accounts)',on:true},{id:'calendar',name:'Calendar & reminders',on:true},{id:'tasks',name:'Tasks',on:true},
  {id:'dock',name:'Shortcuts dock',on:true},{id:'notes',name:'Quick notes',on:true},{id:'actions',name:'Quick actions',on:true},
- {id:'focus',name:'Focus timer',on:false},{id:'dates',name:'Important dates',on:false},{id:'bookmarks',name:'Bookmarks',on:false},{id:'sites',name:'My websites (live check)',on:false},{id:'recent',name:'Recent files',on:false},{id:'clipboard',name:'Clipboard history',on:false},{id:'drive',name:'Drive search',on:false}]
+ {id:'focus',name:'Focus timer',on:false},{id:'dates',name:'Important dates',on:false},{id:'bookmarks',name:'Bookmarks',on:false},{id:'sites',name:'My websites (live check)',on:false},{id:'recent',name:'Recent files',on:false},{id:'clipboard',name:'Clipboard history',on:false},{id:'drive',name:'Drive search',on:false},{id:'day',name:'My day (meeting prep, end of day)',on:false}]
+/** Pages hidden by the chosen profile. Existing users have no profile set, which shows everything. */
+export const PROFILE_HIDE:Record<string,Page[]>={everything:[],simple:['focus','sites','layouts','creator'],office:['creator'],student:['creator','layouts'],creator:[]}
 export const DEFAULT_BG:WallItem={provider:'builtin',url:import.meta.env.BASE_URL+'wallpapers/midnight.svg',thumb:import.meta.env.BASE_URL+'wallpapers/midnight.svg',title:'Midnight'}
 export const BUILTIN:WallItem[]=[['sunset-lake','Sunset lake'],['alpine-dawn','Alpine dawn'],['lavender','Lavender fields'],['ocean-cliffs','Ocean cliffs'],['autumn','Autumn road'],['snow-peaks','Snow peaks'],['aurora','Aurora']].map(([f,t])=>({provider:'builtin' as const,url:`${import.meta.env.BASE_URL}wallpapers/${f}.jpg`,thumb:`${import.meta.env.BASE_URL}wallpapers/${f}.jpg`,title:t}))
 BUILTIN.unshift(DEFAULT_BG)

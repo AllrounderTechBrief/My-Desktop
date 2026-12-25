@@ -110,6 +110,25 @@ def t16(pg): nav(pg, "Mail"); see(pg, "Northwind")
 @check("21 Backup tab lists automatic backups with Restore")
 def t21(pg): nav(pg, "Settings"); pg.get_by_role("tab", name="Backup", exact=True).click(); see(pg, "before updating to 2.3.2"); assert pg.get_by_role("button", name="Restore", exact=True).count() >= 1
 
+@check("24 Profile Simple hides pages, Everything brings them back")
+def t24(pg):
+    nav(pg, "Settings"); pg.get_by_role("radio", name="Simple").click(); pg.wait_for_timeout(300)
+    side = pg.locator("aside, nav").get_by_role("button", name="Layouts", exact=True)
+    assert side.count() == 0, "Layouts still in sidebar"
+    pg.get_by_role("radio", name="Everything").click(); pg.wait_for_timeout(300); assert side.count() >= 1
+
+@check("25 My day card: next meeting and a meeting note")
+def t25(pg):
+    nav(pg, "Settings"); pg.get_by_role("tab", name="Widgets", exact=True).click()
+    pg.get_by_role("switch", name="Show My day (meeting prep, end of day)").click(); nav(pg, "Home")
+    see(pg, "My day"); see(pg, "End of day")
+    mb = pg.get_by_role("button", name="Meeting note", exact=True)
+    if mb.count():
+        mb.first.scroll_into_view_if_needed(); box = mb.first.bounding_box(); pg.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2); pg.wait_for_timeout(800)
+        assert pg.evaluate("()=>[...document.querySelectorAll('input,textarea')].some(e=>e.value.startsWith('Meeting: '))"), "meeting note not opened"
+    else:
+        see(pg, "No more meetings today.")
+
 @check("17 Search opens with Ctrl+K")
 def t17(pg): pg.keyboard.press("Control+k"); pg.wait_for_timeout(400); pg.keyboard.press("Escape")
 
@@ -151,7 +170,7 @@ def gate_checks(b):
 with sync_playwright() as p:
     chrome = os.environ.get("CHROME")
     b = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
-    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21]:
+    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21, t24, t25]:
         pg = open_app(b); t(pg); pg.close()
     gate_checks(b)
     b.close()
