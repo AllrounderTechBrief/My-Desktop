@@ -9,3 +9,4 @@
 - Keep message text short. No long explanations unless asked.
 - Before finishing: `npm run build` and `cargo test` must pass; update `PROGRESS.md` (≤ 25 lines: done / next / known issues); commit with a clear message; push to `main` so CI builds the installer.
 - The user is not a developer: any step he must do goes in `docs/` as numbered click-by-click instructions.
+- Every phase: update `site/index.html` and `site/help.html` with what shipped, and remove anything pulled for bugs, in the same commit.
