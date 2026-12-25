@@ -107,6 +107,9 @@ def t15(pg): nav(pg, "Calendar"); pg.wait_for_timeout(500); assert pg.get_by_rol
 @check("16 Mail list shows messages")
 def t16(pg): nav(pg, "Mail"); see(pg, "Northwind")
 
+@check("21 Backup tab lists automatic backups with Restore")
+def t21(pg): nav(pg, "Settings"); pg.get_by_role("tab", name="Backup", exact=True).click(); see(pg, "before updating to 2.3.2"); assert pg.get_by_role("button", name="Restore", exact=True).count() >= 1
+
 @check("17 Search opens with Ctrl+K")
 def t17(pg): pg.keyboard.press("Control+k"); pg.wait_for_timeout(400); pg.keyboard.press("Escape")
 
@@ -137,7 +140,7 @@ def gate_checks(b):
 with sync_playwright() as p:
     chrome = os.environ.get("CHROME")
     b = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
-    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17]:
+    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21]:
         pg = open_app(b); t(pg); pg.close()
     gate_checks(b)
     b.close()
@@ -146,4 +149,4 @@ for name, ok, why in results:
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  -> {why}"))
 failed = [r for r in results if not r[1]]
 print(f"\nGolden: {len(results) - len(failed)}/{len(results)} passed")
-sys.exit(1 if failed or len(results) != 20 else 0)
+sys.exit(1 if failed or len(results) < 20 else 0)

@@ -188,6 +188,23 @@ async fn mcp_connect_claude() -> R<()> {
     mcp::connect_claude(&mcp::claude_config_path(), &exe)
 }
 #[tauri::command]
+async fn auto_backups_list(s: S<'_>) -> R<Vec<(String, String)>> {
+    Ok(items::auto_backups(&s))
+}
+/// Technical details a user can paste into a bug report. Never includes keys, tokens, names, mail or file contents.
+#[tauri::command]
+async fn debug_info(s: S<'_>) -> R<String> {
+    let st = ai::status(&s);
+    let n = |sql: &str| s.db(|c| Ok(c.query_row(sql, [], |r| r.get::<_, i64>(0))?)).unwrap_or(-1);
+    Ok(serde_json::to_string_pretty(&json!({
+        "app": env!("CARGO_PKG_VERSION"), "os": std::env::consts::OS, "arch": std::env::consts::ARCH,
+        "aiEnabled": st.enabled, "aiKeySaved": st.keys.get("groq"), "aiModel": st.models.get("groq"),
+        "accounts": n("SELECT COUNT(*) FROM accounts"), "items": n("SELECT COUNT(*) FROM items WHERE deleted_at IS NULL"),
+        "autoBackups": items::auto_backups(&s).len(), "legal": s.setting("legalAccepted").and_then(|v| v.get("version").cloned()),
+        "lastRunVersion": s.setting_str("lastRunVersion"),
+    }))?)
+}
+#[tauri::command]
 async fn clip_text_get() -> R<String> {
     let t = arboard::Clipboard::new().and_then(|mut c| c.get_text()).map_err(|_| AppErr::from("The clipboard has no text. Copy some text first.".to_string()))?;
     if t.trim().is_empty() {
@@ -1008,6 +1025,8 @@ pub fn run() {
                 }),
             )
             .map_err(|e| e.msg)?;
+            // Phase A: a backup of tasks, notes, settings, layouts and routines on the first start of each new version
+            let _ = items::update_backup(&core, env!("CARGO_PKG_VERSION"));
             let _ = std::fs::create_dir_all(core.cache_dir());
             allow_dir(app.handle(), &core.cache_dir().to_string_lossy());
             if let Some(f) = core.setting_str("wpLocalFolder") {
@@ -1085,7 +1104,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            agent_usage, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
+            agent_usage, auto_backups_list, debug_info, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,

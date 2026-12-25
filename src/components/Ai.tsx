@@ -70,7 +70,7 @@ export function AiTools({onClose,init}:{onClose:()=>void;init?:AiToolsInit}){
       <div className="my-2 flex flex-wrap gap-1.5">{TASKS.map(([k,l])=><button key={k} className={'btn !py-1 text-[12.5px]'+(hint===k?' btn-p':'')} disabled={!!busy||!text.trim()} onClick={()=>{setHint('');runTask(k)}}><Spin k={k}/>{l}</button>)}</div>
       <label className="t3 flex items-center gap-2 text-[12px]">Translate to<input className="input !w-40" value={lang} onChange={e=>setLang(e.target.value)}/></label>
       {out&&<div className="glass mt-3 rounded-lg p-3"><div className="whitespace-pre-wrap text-[13.5px]">{out.text}</div>
-        <div className="t3 mt-2 flex items-center gap-2 text-[11.5px]"><span className="flex-1">{out.provider} · {out.model} · {(out.ms/1000).toFixed(1)} s{out.truncated?' · long text was shortened':''}</span>
+        <div className="t3 mt-2 flex items-center gap-2 text-[11.5px]"><span className="flex-1">{out.provider} · {out.model} · {out.cached?'saved answer, 0 requests used':`${(out.ms/1000).toFixed(1)} s`}{out.truncated?' · long text was shortened':''}</span>
         <button className="btn !py-1 text-[12.5px]" onClick={()=>navigator.clipboard.writeText(out.text).then(()=>toast('Copied','ok'))}><Copy size={13}/>Copy</button>
         <button className="btn !py-1 text-[12.5px]" disabled={!!busy} title="Opens a new draft in your mail app. You choose who it goes to. Nothing is sent." onClick={draft}><Spin k="mail"/><Mail size={13}/>Open as email draft</button></div></div>}
     </>}

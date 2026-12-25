@@ -120,8 +120,38 @@ pub struct Usage {
     pub limit: Option<u64>,
     pub remaining: Option<u64>,
     pub model: String,
+    /// Unix seconds when Groq's daily request limit resets (from its headers), if known
+    pub reset_at: Option<i64>,
 }
-static LAST: Mutex<Option<(u64, u64)>> = Mutex::new(None);
+static LAST: Mutex<Option<(u64, u64, Option<i64>)>> = Mutex::new(None);
+
+/// Groq's reset header, e.g. "2m59.56s", "7.66s", "1h2m3s", "120ms" -> seconds.
+pub fn parse_reset(s: &str) -> Option<f64> {
+    let (mut total, mut num, mut any) = (0.0, String::new(), false);
+    let mut chars = s.trim().chars().peekable();
+    while let Some(c) = chars.next() {
+        if c.is_ascii_digit() || c == '.' {
+            num.push(c);
+            continue;
+        }
+        let n: f64 = num.parse().ok()?;
+        num.clear();
+        let unit = if c == 'm' && chars.peek() == Some(&'s') {
+            chars.next();
+            0.001
+        } else {
+            match c {
+                'h' => 3600.0,
+                'm' => 60.0,
+                's' => 1.0,
+                _ => return None,
+            }
+        };
+        total += n * unit;
+        any = true;
+    }
+    (any && num.is_empty()).then_some(total)
+}
 
 fn header_u64(h: &reqwest::header::HeaderMap, k: &str) -> Option<u64> {
     h.get(k)?.to_str().ok()?.trim().parse().ok()
@@ -141,7 +171,7 @@ fn bump(core: &Core) {
 }
 pub fn usage(core: &Core) -> Usage {
     let last = *LAST.lock().unwrap();
-    Usage { ready: ready(core).is_ok(), today: count_today(core), limit: last.map(|x| x.0), remaining: last.map(|x| x.1), model: ai::model(core, "groq") }
+    Usage { ready: ready(core).is_ok(), today: count_today(core), limit: last.map(|x| x.0), remaining: last.map(|x| x.1), model: ai::model(core, "groq"), reset_at: last.and_then(|x| x.2) }
 }
 
 fn ready(core: &Core) -> R<String> {
@@ -170,7 +200,8 @@ async fn groq(core: &Core, body: Value) -> R<Value> {
     let st = r.status().as_u16();
     let h = r.headers().clone();
     if let (Some(l), Some(rm)) = (header_u64(&h, "x-ratelimit-limit-requests"), header_u64(&h, "x-ratelimit-remaining-requests")) {
-        *LAST.lock().unwrap() = Some((l, rm));
+        let reset = h.get("x-ratelimit-reset-requests").and_then(|x| x.to_str().ok()).and_then(parse_reset).map(|s| chrono::Utc::now().timestamp() + s.ceil() as i64);
+        *LAST.lock().unwrap() = Some((l, rm, reset));
     }
     let v: Value = r.json().await.unwrap_or(json!({}));
     match st {
@@ -185,6 +216,26 @@ async fn groq(core: &Core, body: Value) -> R<Value> {
             Err(http_err(st, format!("Groq error {st} {m}").trim().to_string()))
         }
     }
+}
+
+fn search_models() -> Vec<String> {
+    let cfg: Value = serde_json::from_str(include_str!("../../shared/ai-models.json")).unwrap_or(json!({}));
+    let v: Vec<String> = cfg.get("search").and_then(|x| x.as_array()).into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect();
+    if v.is_empty() { vec![SEARCH_MODEL.to_string()] } else { v }
+}
+
+/// Tries each model in order; moves on only for a limit or a retired/unavailable model. Leaves the used model in body["model"].
+async fn with_fallback(core: &Core, body: &mut Value, models: Vec<String>) -> R<Value> {
+    let mut last = None;
+    for m in models {
+        body["model"] = json!(m);
+        match groq(core, body.clone()).await {
+            Ok(v) => return Ok(v),
+            Err(e) if ai::try_next_model(&e) => last = Some(e),
+            Err(e) => return Err(e),
+        }
+    }
+    Err(last.unwrap_or_else(|| AppErr::from("No Groq model is set up")))
 }
 
 /// First tool call in a chat-completions response: (name, parsed arguments).
@@ -248,16 +299,17 @@ fn reply(text: String, transcript: &str, model: &str, cands: Vec<VoiceMatch>) ->
 }
 
 async fn web_search(core: &Core, query: &str, transcript: &str) -> R<VoiceAction> {
-    let body = json!({"model": SEARCH_MODEL, "temperature": 0.2, "max_tokens": 1500, "reasoning_effort": "low",
+    let mut body = json!({"model": SEARCH_MODEL, "temperature": 0.2, "max_tokens": 1500, "reasoning_effort": "low",
         "tools": [{"type": "browser_search"}], "tool_choice": "required",
         "messages": [{"role": "system", "content": "Answer in at most 6 short sentences using current web results. Say when information may be out of date."}, {"role": "user", "content": query}]});
-    let v = groq(core, body).await?;
+    let v = with_fallback(core, &mut body, search_models()).await?;
     let text = strip_cites(&ai::clean(v.pointer("/choices/0/message/content").and_then(|x| x.as_str()).unwrap_or("")));
     if text.is_empty() {
         return fail("Web search gave no answer. Try again.");
     }
     let cands = sources(&v).into_iter().enumerate().map(|(i, (t, u))| VoiceMatch { id: format!("src{i}"), kind: "web".into(), title: t, subtitle: u.clone(), target: Some(u), score: 1.0 }).collect();
-    Ok(reply(format!("{text}\n\n— AI (Beta) · Groq web search · {SEARCH_MODEL}"), transcript, SEARCH_MODEL, cands))
+    let used = body["model"].as_str().unwrap_or(SEARCH_MODEL).to_string();
+    Ok(reply(format!("{text}\n\n— AI (Beta) · Groq web search · {used}"), transcript, &used, cands))
 }
 
 /// One agent turn for text the deterministic parser did not recognise.
@@ -273,8 +325,9 @@ pub async fn turn(core: &Core, text: &str, history: &[Value]) -> R<VoiceAction> 
         }
     }
     msgs.push(json!({"role": "user", "content": text.chars().take(4000).collect::<String>()}));
-    let body = json!({"model": model, "temperature": 0.2, "max_tokens": 800, "messages": msgs, "tools": tools_json(), "tool_choice": "auto"});
-    let v = groq(core, body).await?;
+    let mut body = json!({"model": model, "temperature": 0.2, "max_tokens": 800, "messages": msgs, "tools": tools_json(), "tool_choice": "auto"});
+    let v = with_fallback(core, &mut body, ai::model_order(core, "groq", "text")).await?;
+    let model = body["model"].as_str().unwrap_or(&model).to_string();
     if let Some((name, args)) = first_tool_call(&v) {
         if name == "web_search" {
             let q = arg(&args, "query", true).unwrap_or_else(|_| text.chars().take(MAX_ARG).collect());
@@ -332,6 +385,45 @@ mod tests {
             assert!(check_phrase(&p, allowed).is_ok(), "{n} -> {p:?} parsed to {:?}", voice_intent::parse_intent(&p).map(|c| c.intent.as_str()));
         }
         assert_eq!(TOOLS.len(), tools_json().as_array().unwrap().len());
+    }
+
+    #[test]
+    fn saved_answers_are_reused_and_keyed_by_task_and_text() {
+        let (c, _d) = test_core();
+        let k = ai::cache_key("summarise", "", "hello");
+        assert_ne!(k, ai::cache_key("translate", "", "hello"));
+        assert!(ai::cache_get(&c, &k, 60).is_none());
+        let r = ai::Reply { text: "hi".into(), cached: false, provider: "groq".into(), model: "m".into(), ms: 5, truncated: false };
+        ai::cache_put(&c, &k, &r);
+        let got = ai::cache_get(&c, &k, 60).unwrap();
+        assert!(got.cached && got.text == "hi" && got.ms == 0);
+    }
+
+    #[test]
+    fn reset_header_parses() {
+        assert_eq!(parse_reset("2m59.5s"), Some(179.5));
+        assert_eq!(parse_reset("1h2m3s"), Some(3723.0));
+        assert_eq!(parse_reset("120ms"), Some(0.12));
+        assert_eq!(parse_reset("7.66s"), Some(7.66));
+        assert_eq!(parse_reset("soon"), None);
+    }
+
+    #[tokio::test]
+    async fn falls_back_to_next_model_on_limit_or_retired_model() {
+        let srv = Srv::start(|req| {
+            if req.contains("\"openai/gpt-oss-120b\"") {
+                (429, r#"{"error":{"message":"limit"}}"#.into())
+            } else {
+                (200, r#"{"choices":[{"message":{"content":"Hello from the backup model"}}]}"#.into())
+            }
+        })
+        .await;
+        let (c, _d, _) = test_core_ep(Endpoints { groq: srv.base.clone(), ..Default::default() });
+        setup(&c);
+        c.set_setting("aiModel_groq", &json!("openai/gpt-oss-120b")).unwrap();
+        let a = turn(&c, "tell me a fun fact", &[]).await.unwrap();
+        assert!(a.message.contains("Hello from the backup model") && a.message.contains("gpt-oss-20b"), "{}", a.message);
+        assert_eq!(srv.count("POST"), 2);
     }
 
     #[test]
@@ -411,7 +503,7 @@ mod tests {
         assert_eq!(a.candidates[0].target.as_deref(), Some("https://www.met.ie"));
         let e = turn(&c, "rate me", &[]).await.unwrap_err();
         assert!(e.msg.contains("Try again in 7 s"), "{}", e.msg);
-        assert_eq!(usage(&c).today, 3);
+        assert_eq!(usage(&c).today, 4, "a limit on one model tries the next model too");
     }
 
     #[tokio::test]

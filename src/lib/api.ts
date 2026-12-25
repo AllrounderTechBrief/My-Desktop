@@ -23,10 +23,10 @@ export interface AiStatus{enabled:boolean;running:boolean;ready:boolean;assets:A
 export interface WakeStatus{enabled:boolean;listening:boolean;enrolled:boolean;sapiAvailable:boolean;engine:string;sampleCount:number;wakePhrase:string;error?:string|null}
 export interface ExecutedStep{op:string;label:string;page?:string|null;itemId?:string|null;target?:string|null;undo?:any}
 export interface CreatorApp{id:string;name:string;exe:string;path:string|null}
-export interface AgentUsage{ready:boolean;today:number;limit:number|null;remaining:number|null;model:string}
+export interface AgentUsage{ready:boolean;today:number;limit:number|null;remaining:number|null;model:string;resetAt?:number|null}
 export interface AiCfg{enabled:boolean;consent:boolean;order:string[];keys:{groq:boolean;openrouter:boolean};models:Record<string,string>}
 export interface Attached{path:string;name:string;size:number;kind:'text'|'image';text:string}
-export interface AiReply{text:string;provider:string;model:string;ms:number;truncated:boolean}
+export interface AiReply{text:string;provider:string;model:string;ms:number;truncated:boolean;cached?:boolean}
 export interface QuickTask{title:string;date?:string|null;time?:string|null;priority:'H'|'M'|'L';notes:string}
 export interface AiBriefing{overdue:string[];today:string[];summary?:AiReply|null;aiError?:string|null}
 export interface AiTurn{reply:string;steps:ExecutedStep[];navigatePage?:string|null;openTaskId?:string|null;openTargets:string[];startFocusMins?:number|null}
@@ -47,6 +47,8 @@ export const api={
   tkAiKeySet:(provider:'groq'|'openrouter',apiKey:string|null)=>c('toolkit_ai_key_set',{provider,apiKey}),
   aiStatus:()=>c<AiCfg>('ai_status'),
   agentUsage:()=>c<AgentUsage>('agent_usage'),
+  autoBackups:()=>c<[string,string][]>('auto_backups_list'),
+  debugInfo:()=>c<string>('debug_info'),
   legalOpen:(doc:string)=>c('legal_open',{doc}),
   appQuit:()=>c('app_quit'),
   clipText:()=>c<string>('clip_text_get'),

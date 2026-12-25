@@ -1,0 +1,5 @@
+{
+  "note": "Groq model order. Edit this file (not code) when Groq retires or adds a model. The user's chosen model is always tried first.",
+  "text": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+  "search": ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]
+}

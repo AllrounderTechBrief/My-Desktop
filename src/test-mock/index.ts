@@ -148,6 +148,8 @@ export async function installMock(){
       case 'windows_arrange':return {done:(a.placements??[]).length,too_big:[]}
       case 'app_fill':return null
       case 'legal_open':return null
+      case 'auto_backups_list':return [['C:\\Users\\Sam\\AppData\\Roaming\\com.workdesk.desktop\\backups\\auto-20261225-081500-before-2.3.2-from-2.3.1.sqlite','auto-20261225-081500-before-2.3.2-from-2.3.1.sqlite']]
+      case 'debug_info':return '{"app":"2.3.2"}'
       case 'app_quit':return null
       case 'clip_text_get':return 'Our Q4 numbers are up 12% thanks to the new phone app. We will hire two engineers in January.'
       case 'email_draft':return false

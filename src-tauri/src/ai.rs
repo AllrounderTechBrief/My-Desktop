@@ -86,6 +86,9 @@ pub fn status(core: &Core) -> Status {
 #[serde(rename_all = "camelCase")]
 pub struct Reply {
     pub text: String,
+    /// true when the answer came from this PC's saved answers (no request used)
+    #[serde(default)]
+    pub cached: bool,
     pub provider: String,
     pub model: String,
     pub ms: u64,
@@ -108,8 +111,26 @@ async fn ollama_first_model(core: &Core) -> Option<String> {
     models(core, "ollama").await.ok()?.into_iter().next()
 }
 
-async fn call(core: &Core, p: &str, sys: &str, user: &str, max_tokens: u32, json_mode: bool) -> R<(String, String)> {
-    let mut m = model(core, p);
+/// Groq model order from shared/ai-models.json: the user's choice first, then the fallbacks.
+pub fn model_order(core: &Core, p: &str, kind: &str) -> Vec<String> {
+    let cfg: Value = serde_json::from_str(include_str!("../../shared/ai-models.json")).unwrap_or(json!({}));
+    let mut v = vec![model(core, p)];
+    if p == "groq" {
+        for m in cfg.get(kind).and_then(|x| x.as_array()).into_iter().flatten().filter_map(|x| x.as_str()) {
+            if !v.iter().any(|y| y == m) {
+                v.push(m.to_string());
+            }
+        }
+    }
+    v
+}
+/// A limit, a retired model or a model the account can't use: worth trying the next model.
+pub fn try_next_model(e: &AppErr) -> bool {
+    e.status == 429 || e.status == 404 || (e.status == 400 && e.msg.to_lowercase().contains("model"))
+}
+
+async fn call(core: &Core, p: &str, m: String, sys: &str, user: &str, max_tokens: u32, json_mode: bool) -> R<(String, String)> {
+    let mut m = m;
     if m.is_empty() {
         m = ollama_first_model(core).await.ok_or_else(|| AppErr::from("Ollama is not running or has no models".to_string()))?;
     }
@@ -166,10 +187,17 @@ pub async fn chat_on(core: &Core, provs: &[String], sys: &str, user: &str, max_t
                 continue;
             }
         }
-        let t = Instant::now();
-        match call(core, &p, sys, &user, max_tokens, json_mode).await {
-            Ok((text, model)) => return Ok(Reply { text, provider: p, model, ms: t.elapsed().as_millis() as u64, truncated }),
-            Err(e) => errs.push(format!("{p}: {}", e.msg)),
+        for m in model_order(core, &p, "text") {
+            let t = Instant::now();
+            match call(core, &p, m.clone(), sys, &user, max_tokens, json_mode).await {
+                Ok((text, model)) => return Ok(Reply { text, cached: false, provider: p, model, ms: t.elapsed().as_millis() as u64, truncated }),
+                Err(e) => {
+                    errs.push(format!("{m}: {}", e.msg));
+                    if !try_next_model(&e) {
+                        break;
+                    }
+                }
+            }
         }
     }
     if errs.is_empty() {
@@ -234,7 +262,55 @@ pub async fn run(core: &Core, task: &str, text: &str, lang: Option<&str>) -> R<R
         return fail("Type or paste some text first");
     }
     let sys = prompt(task, lang)?;
-    chat(core, &sys, text, 1200, false).await
+    // Same text, same task: reuse the saved answer for a week (0 requests). Rewrite, draft and ask stay fresh.
+    let cacheable = matches!(task, "summarise" | "explain" | "proofread" | "translate" | "extract");
+    let key = cache_key(task, lang.unwrap_or(""), text);
+    if cacheable {
+        if let Some(r) = cache_get(core, &key, 7 * 24 * 3600) {
+            return Ok(r);
+        }
+    }
+    let r = chat(core, &sys, text, 1200, false).await?;
+    if cacheable {
+        cache_put(core, &key, &r);
+    }
+    Ok(r)
+}
+
+// ---------- saved answers (this PC only) ----------
+pub fn cache_key(task: &str, lang: &str, text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(format!("{task}\u{0}{lang}\u{0}{text}").as_bytes());
+    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+}
+fn cache_dir(core: &Core) -> std::path::PathBuf {
+    core.dir.join("ai-cache")
+}
+pub fn cache_get(core: &Core, key: &str, max_age_s: u64) -> Option<Reply> {
+    let f = cache_dir(core).join(format!("{key}.json"));
+    let age = f.metadata().ok()?.modified().ok()?.elapsed().ok()?.as_secs();
+    if age > max_age_s {
+        return None;
+    }
+    let v: Value = serde_json::from_str(&std::fs::read_to_string(f).ok()?).ok()?;
+    Some(Reply { text: v.get("text")?.as_str()?.to_string(), cached: true, provider: v.get("provider")?.as_str()?.to_string(), model: v.get("model")?.as_str()?.to_string(), ms: 0, truncated: v.get("truncated").and_then(|x| x.as_bool()).unwrap_or(false) })
+}
+pub fn cache_put(core: &Core, key: &str, r: &Reply) {
+    let d = cache_dir(core);
+    if std::fs::create_dir_all(&d).is_ok() {
+        let _ = std::fs::write(d.join(format!("{key}.json")), json!({"text": r.text, "provider": r.provider, "model": r.model, "truncated": r.truncated}).to_string());
+    }
+    // keep the folder small: at most 500 saved answers, oldest removed first
+    if let Ok(rd) = std::fs::read_dir(&d) {
+        let mut v: Vec<_> = rd.filter_map(|e| e.ok()).filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path()))).collect();
+        if v.len() > 500 {
+            v.sort();
+            for (_, p) in v.iter().take(v.len() - 500) {
+                let _ = std::fs::remove_file(p);
+            }
+        }
+    }
 }
 
 // ---------- Quick Add ----------

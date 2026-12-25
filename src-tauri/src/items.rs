@@ -214,6 +214,39 @@ pub fn backup_to(core: &Core, path: &str) -> R<()> {
     b.execute_batch("DELETE FROM accounts; DELETE FROM calendars; DELETE FROM mail; DELETE FROM events; DELETE FROM reminded; DELETE FROM gsync; DELETE FROM meta WHERE key!='app'; DELETE FROM kv WHERE key IN ('supabaseUrl','supabaseAnonKey'); VACUUM;")?;
     Ok(())
 }
+/// On the first start of a new app version, saves a backup (tasks, notes, settings, layouts, routines)
+/// to <data>/backups, keeping the newest 5. Fresh installs (never welcomed) are skipped. Returns the file made.
+pub fn update_backup(core: &Core, version: &str) -> R<Option<std::path::PathBuf>> {
+    let last = core.setting_str("lastRunVersion");
+    if last.as_deref() == Some(version) {
+        return Ok(None);
+    }
+    let existing_user = core.setting("welcomed").and_then(|v| v.as_bool()).unwrap_or(false);
+    let mut made = None;
+    if existing_user {
+        let dir = core.dir.join("backups");
+        std::fs::create_dir_all(&dir)?;
+        let from = last.clone().unwrap_or_else(|| "older".into()).replace(|c: char| !c.is_ascii_alphanumeric() && c != '.', "_");
+        let f = dir.join(format!("auto-{}-before-{version}-from-{from}.sqlite", chrono::Local::now().format("%Y%m%d-%H%M%S")));
+        backup_to(core, &f.to_string_lossy())?;
+        let mut all = auto_backups(core);
+        while all.len() > 5 {
+            let old = all.remove(all.len() - 1);
+            let _ = std::fs::remove_file(old.0);
+        }
+        made = Some(f);
+    }
+    core.set_setting("lastRunVersion", &serde_json::json!(version))?;
+    Ok(made)
+}
+/// Automatic backups, newest first: (path, file name).
+pub fn auto_backups(core: &Core) -> Vec<(String, String)> {
+    let mut v: Vec<(String, String)> = std::fs::read_dir(core.dir.join("backups"))
+        .map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "sqlite") && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("auto-"))).map(|p| (p.to_string_lossy().to_string(), p.file_name().unwrap().to_string_lossy().to_string())).collect())
+        .unwrap_or_default();
+    v.sort_by(|a, b| b.1.cmp(&a.1));
+    v
+}
 pub fn restore_from(core: &Core, path: &str) -> R<()> {
     let p = std::path::Path::new(path);
     if !p.is_file() {
@@ -273,6 +306,20 @@ pub fn list_all_tasks(c: &Connection) -> R<Vec<Item>> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn backup_before_update_only_for_existing_users_and_keeps_five() {
+        let (c, _d) = crate::testutil::test_core();
+        assert!(update_backup(&c, "2.3.2").unwrap().is_none(), "fresh install: no backup");
+        c.set_setting("welcomed", &serde_json::json!(true)).unwrap();
+        assert!(update_backup(&c, "2.3.2").unwrap().is_none(), "same version: no backup");
+        for i in 3..10 {
+            let f = update_backup(&c, &format!("2.3.{i}")).unwrap().unwrap();
+            assert!(f.is_file());
+        }
+        assert_eq!(auto_backups(&c).len(), 5);
+        assert!(auto_backups(&c)[0].1.contains("before-2.3.9-from-2.3.8"));
+    }
+
     use super::*;
     use crate::testutil::*;
 

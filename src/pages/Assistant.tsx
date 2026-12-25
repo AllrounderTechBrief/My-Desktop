@@ -218,7 +218,7 @@ export function AssistantPage(){
         {wake?.listening?`Listening for "${wake.wakePhrase}"`:'Always listen: Off'}
       </button>
       <button className={cn('chip cursor-pointer',usage?.ready?'text-indigo-300':'t3')} title="Built-in commands never use Groq. Click for AI setup." onClick={()=>goSettings('ai')}>
-        {usage?.ready?`AI Beta · Groq · ${usage.remaining!=null&&usage.limit!=null?`${usage.remaining}/${usage.limit} left today`:`${usage.today} used today`}`:'AI (Beta): not set up'}
+        {usage?.ready?`AI Beta · Groq · ${usage.remaining!=null&&usage.limit!=null?`${usage.remaining}/${usage.limit} left today`:`${usage.today} used today`}${usage.resetAt?` · resets ${new Date(usage.resetAt*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`:''}`:'AI (Beta): not set up'}
       </button>
       <div className="ml-auto flex items-center gap-1.5">
         <button className={cn('chip cursor-pointer',voiceOn&&'on')} onClick={()=>setVoice(!voiceOn)} title="Voice is in Beta">Voice (Beta): {voiceOn?'On':'Off'}</button>
