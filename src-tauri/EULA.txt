@@ -1,6 +1,8 @@
-My Desktop Hub - End User Licence Agreement
+﻿# My Desktop Hub - End User Licence Agreement
 
-Version 1.1 - Effective 22 December 2026
+Version 2.0 - Effective 25 December 2026
+
+> Draft for review by a qualified solicitor before any paid release. It is written for users in Ireland and the rest of the EU, the United Kingdom and India.
 
 Publisher: The Streamic
 Address: Adamstown, Lucan, Dublin, Ireland
@@ -10,7 +12,7 @@ Publisher website: https://www.thestreamic.in
 
 Product: My Desktop Hub (also called WorkDesk), a Windows 10/11 desktop productivity app, with its modules, updates and companion phone page.
 
-1. Introduction and acceptance
+## 1. Introduction and acceptance
 
 This End User Licence Agreement ("Agreement") is between you ("you") and The Streamic ("Publisher", "we", "us").
 
@@ -18,21 +20,24 @@ It covers how you install and use My Desktop Hub ("Software").
 
 My Desktop Hub is a Windows app for organising your desktop, opening apps and websites, managing files, tasks, notes and calendars, arranging windows, and using optional AI-assisted features and third-party integrations.
 
-When you select "I Agree" in the installer, you accept this Agreement. A pre-selected box, silence or an unrelated action does not count as acceptance.
+You accept this Agreement when you select "I Agree" in the installer and, on first start or after a new version of this Agreement, tick the acceptance boxes and select "Accept and continue". A pre-selected box, silence or an unrelated action does not count as acceptance. The Software keeps a record on your PC of the version you accepted and when.
 
 If you do not agree, do not install or use the Software. You can uninstall it at any time.
 
-Read this Agreement together with the Privacy Policy at https://thestreamic.in/privacy.html, any purchase terms that apply, and the terms of any third-party service you choose to connect.
+Read this Agreement together with the Privacy Notice at https://mydesktophub.thestreamic.in/privacy.html, the AI and Acceptable Use Notice at https://mydesktophub.thestreamic.in/ai-notice.html, any purchase terms that apply, and the terms of any third-party service you choose to connect.
 
-2. Definitions
+**Age.** You must be 18 or over, or use the Software with the permission and supervision of a parent or guardian. The Publisher does not knowingly collect personal data from children.
 
-- Software: the My Desktop Hub Windows application, including its interface, dashboard, widgets, local modules, assistant, supported integrations and updates we supply.
-- User Content: files, documents, text, prompts, notes and other material you provide, open, process or create with the Software.
-- AI Services: external or locally run artificial intelligence models and related services that you connect to the Software.
-- Third-Party Software: applications, libraries, services or plugins supplied or licensed by anyone other than the Publisher.
-- Licence Plan: the free plan, or any paid plan we may offer later, that you activate.
+## 2. Definitions
 
-3. Licence grant
+- **Software**: the My Desktop Hub Windows application, including its interface, dashboard, widgets, local modules, assistant, supported integrations and updates we supply.
+- **User Content**: files, documents, text, prompts, notes and other material you provide, open, process or create with the Software.
+- **AI Services**: external or locally run artificial intelligence models and related services that you connect to the Software.
+- **Third-Party Software**: applications, libraries, services or plugins supplied or licensed by anyone other than the Publisher.
+- **Licence Plan**: the free plan, or any paid plan we may offer later, that you activate.
+- **Beta Feature**: a feature marked "Beta" or "Early access" in the Software, such as AI, voice, Creator, Claude & MCP and floating tools.
+
+## 3. Licence grant
 
 Under this Agreement and your Licence Plan, we grant you a limited, non-exclusive, non-transferable licence to install and use the Software for its intended purpose.
 
@@ -42,7 +47,7 @@ Unless your Licence Plan says otherwise, you may not sell, sublicense, rent, lea
 
 You keep ownership of your computer, your files and your User Content. Nothing in this Agreement transfers ownership of the Software's intellectual property to you.
 
-4. Permitted use
+## 4. Permitted use
 
 You may use the Software for supported desktop productivity work, including:
 
@@ -56,15 +61,17 @@ You may use the Software for supported desktop productivity work, including:
 
 What is available depends on your Software version, Windows version, hardware, Licence Plan and the third-party services involved. We will not describe a feature as available when it is not.
 
-5. Plans, pricing and payment
+## 5. Plans, pricing and payment
 
 The Software is currently offered free of charge (Schedule A).
+
+Some features may be marked "Pro" or "Early access". While they are free to try, you will never be charged unless you choose to buy a paid plan after seeing its price. Features that are free in your installed version will not be taken away and made paid.
 
 Opening the Software or browsing its features never creates a payment obligation.
 
 If we offer paid plans later, you will see the price, taxes, renewal terms and included features before you buy. Your statutory consumer rights, including any right of withdrawal, are not affected. Where an immediate supply of digital content affects a withdrawal right, we will ask for your express consent separately at purchase.
 
-6. Intellectual property
+## 6. Intellectual property
 
 The Software, its source code, design, branding, graphics, documentation and Publisher-made components belong to or are licensed to the Publisher and are protected by copyright, trademark and other laws.
 
@@ -79,7 +86,7 @@ You may not:
 
 Open-source components keep their own licences, which this section does not override. Their notices are listed in Schedule B.
 
-7. Your content
+## 7. Your content
 
 You keep ownership of your User Content. We do not claim your files, documents, prompts or notes because you used the Software with them.
 
@@ -89,7 +96,11 @@ You are responsible for having the right to use the content you process.
 
 We do not use your documents or generated content for advertising or public distribution. Personal data is covered by the Privacy Policy.
 
-8. AI features
+## 8. Beta features
+
+Beta Features are new and may change, be limited or be removed. They may be less reliable than other features and have no guaranteed availability. They are off by default or clearly marked, and you choose whether to use them.
+
+## 8A. AI features
 
 The Software may offer AI assistance for commands, summaries, writing, rewriting, extracting information and research.
 
@@ -99,9 +110,9 @@ We do not guarantee that AI output is accurate, unique, lawful or fit for a part
 
 The AI assistant is identified as an AI and does not pretend to be a person. The Software does not give legal, medical, financial or other regulated advice.
 
-9. Third-party AI providers and API keys
+## 9. Third-party AI providers and API keys
 
-You can connect AI providers such as Groq or OpenRouter using your own API key.
+You can connect an AI provider using your own API key. The current version supports Groq. Web search answers are produced by the provider's search tool from third-party websites, which the Publisher does not control; check the sources shown.
 
 - We do not supply free or unlimited third-party AI usage.
 - The provider's limits, prices and rules apply, and you pay any charges on your provider account.
@@ -112,7 +123,7 @@ The Software sends text to an external AI provider only when you start that acti
 
 Third-party providers follow their own data, security and privacy practices, not ours.
 
-9.1 Your privacy choice
+### 9.1 Your privacy choice
 
 AI features are off until you turn them on. You decide:
 
@@ -127,7 +138,7 @@ When you choose a cloud provider, you instruct us to send the text you selected 
 
 The Publisher does not receive, store or view your prompts or AI results, and does not control third-party providers. To the extent the law allows, the Publisher is not responsible for how a provider you chose handles your data, for provider charges, rate limits, outages or model changes, or for the consequences of sending text that you chose to send. This does not limit any liability that cannot be limited by law (section 20).
 
-10. Desktop actions and your approval
+## 10. Desktop actions and your approval
 
 The Software can open apps, search folders you allow, analyse folders, create shortcuts and arrange windows on your PC.
 
@@ -137,7 +148,15 @@ The assistant can run only actions built into the Software. It never runs arbitr
 
 Review consequential actions before you approve them. Not every app or Windows setup supports every feature.
 
-11. Optional app installs (App Toolkit)
+## 10A. Other AI apps (Claude & MCP)
+
+If you connect another AI app, such as Claude Desktop, through the "Claude & MCP" feature, that app can ask the Software for your day overview, tasks, file names and the text of documents you point it to, and can add tasks or notes. It cannot delete, move, send or run anything through the Software. The other app and its provider (for example Anthropic for Claude) process that information under their own terms. You can disconnect at any time by removing the "my-desktop-hub" entry in that app's settings.
+
+## 10B. Creator apps
+
+The Creator page starts separate apps (Vault Studio, Vistora, ClipForge, AssetVista Pro) that you install yourself. They are covered by their own licences. Beta builds of them are test versions. The Software starts them only when you click, and never overwrites your projects.
+
+## 11. Optional app installs (App Toolkit)
 
 The App Toolkit helps you install other free apps. It never downloads anything during installation of My Desktop Hub, and nothing is selected for you.
 
@@ -149,67 +168,69 @@ These apps come from their own publishers and are not part of this licence. Each
 
 We do not own these apps and do not control their availability, security, updates or support. The Software never installs an app or accepts its terms without your action.
 
-12. Microsoft Windows and Office
+## 12. Microsoft Windows and Office
 
 My Desktop Hub is a separate app and is not a Microsoft product. Microsoft products and services are governed by Microsoft's terms, and you need your own licence for any Microsoft product you use. This Agreement does not grant any Microsoft licence.
 
 The Software works alongside the standard Windows Start menu, taskbar, notifications and system controls.
 
-13. Calendars, mail and meetings
+## 13. Calendars, mail and meetings
 
 You can connect Google, Microsoft and calendar (ICS) accounts and join meetings from the Software. These features depend on the provider, your permissions and their APIs.
 
 Follow your meeting's rules, confidentiality duties and any requirement to notify participants. Do not use the Software to record or access meetings or messages without authority.
 
-14. Security and backups
+## 14. Security and backups
 
 The Software asks for access to files, folders or system features only when a feature you choose needs it. Approve only what you need.
 
-We take reasonable technical and organisational security measures. Keep your own backups of important data; the Software's backup feature is not your only backup unless documented otherwise.
+We take reasonable technical and organisational security measures, including keeping sign-in keys in Windows Credential Manager and asking before actions that change data. Keep your own backups of important data; the Software's backup feature is not your only backup unless documented otherwise.
 
 Report suspected security problems to thestreamic@gmail.com.
 
-15. Updates and compatibility
+## 15. Updates and compatibility
 
 We may release updates, security fixes, compatibility changes and new features through the Software, our website, GitHub or the Microsoft Store. We will provide updates the law and your plan require, and tell you about material changes.
 
 The Software needs Windows 10 or 11 and Microsoft Edge WebView2.
 
-16. Third-party dependencies
+## 16. Third-party dependencies
 
 The Software may rely on external APIs, publishers, networks, Windows components and cloud providers that we do not control. We cannot guarantee their availability. Where practical, we will provide alternatives, disable an affected integration or release an update.
 
 The Software will not report an external action as successful without confirmation of the result.
 
-17. Support
+## 17. Support
 
 Support for the free plan is by email to thestreamic@gmail.com, on a best-effort basis, with no guaranteed response time. This does not limit your consumer rights.
 
-18. Your responsibilities
+## 18. Your responsibilities
 
 You agree to use the Software lawfully; keep your accounts and keys secure; respect copyright, privacy and confidentiality; get permission before processing other people's information; review AI output and consequential actions; follow third-party terms; and not introduce malicious software or attack the Software.
 
 You must not use the Software for unlawful access, fraud, harassment, malware, covert surveillance or other prohibited activity.
 
-19. Warranties
+## 19. Warranties
 
 The Software is provided as described in your Licence Plan and the product documentation. We do not promise that every feature works on every PC, app or Windows setup. AI output, search results and integrations may be inaccurate or interrupted.
 
 Apart from what is stated, and except where the law forbids it, we make no further implied promises. This does not exclude any statutory guarantee or consumer right that cannot legally be excluded.
 
-20. Liability
+## 20. Liability
 
 Nothing in this Agreement limits liability that cannot be limited by law, including for fraud, fraudulent misrepresentation, or death or personal injury caused by negligence.
 
-Consumers: your statutory rights and remedies are unaffected. We remain responsible for supplying the Software in conformity with your contract.
+**Consumers:** your statutory rights and remedies are unaffected. We remain responsible for supplying the Software in conformity with your contract.
 
-Business users: as far as the law allows, we are not liable for indirect or consequential losses, lost profits, lost business opportunity or lost goodwill. Our total liability to a business user is limited to the licence fees it paid for the Software in the 12 months before the claim. This does not apply where a separate signed agreement says otherwise.
+**Free plan:** because the Software is supplied free of charge, and as far as the law allows, our total liability to you for all claims about the free plan is limited to EUR 100. We are not liable for loss of data that a reasonable backup would have prevented, or for losses caused by a third-party service, AI output you chose to rely on, or an action you approved. Where the law makes us responsible for damage to your device or other digital content caused by our failure to use reasonable care and skill, that responsibility is not excluded.
 
-21. Business use
+**Business users:** as far as the law allows, we are not liable for indirect or consequential losses, lost profits, lost business opportunity or lost goodwill. Our total liability to a business user is limited to the licence fees it paid for the Software in the 12 months before the claim. This does not apply where a separate signed agreement says otherwise.
+
+## 21. Business use
 
 Business users are responsible for making sure their use of the Software and their content complies with the law and third-party rights. Any additional indemnity must be agreed in a separate signed agreement. Consumers are never asked to give an indemnity the law does not allow.
 
-22. Suspension and termination
+## 22. Suspension and termination
 
 You may stop using and uninstall the Software at any time.
 
@@ -217,40 +238,50 @@ We may suspend an online feature or end a licence for a material breach, unlawfu
 
 Termination does not affect accrued rights or statutory remedies. Your User Content stays yours.
 
-23. Privacy
+## 23. Privacy
 
-The Privacy Policy at https://thestreamic.in/privacy.html explains how personal data is handled. This Agreement is not a privacy notice, consent form or data processing agreement, and it does not waive your data protection rights. Business customers can ask us for a data processing agreement where needed.
+The Privacy Notice at https://mydesktophub.thestreamic.in/privacy.html explains how personal data is handled. In short: the Software has no account, no analytics and no tracking, and your data stays on your PC unless you connect a service. This Agreement is not a privacy notice, consent form or data processing agreement, and it does not waive your data protection rights. Business customers can ask us for a data processing agreement where needed.
 
-24. Export controls
+## 24. Export controls
 
 You agree to follow applicable export-control and sanctions laws when using the Software.
 
-25. Changes to this Agreement
+## 25. Changes to this Agreement
 
 We may update this Agreement for material changes to the Software, the law or our business. The current version and effective date are published at https://mydesktophub.thestreamic.in/eula.html. We will tell you about changes that materially affect your rights, and ask for renewed agreement where the law requires it. Changes do not remove rights you have already gained.
 
-26. Governing law
+## 26. Governing law
 
 This Agreement is governed by the laws of Ireland.
 
 If you are a consumer living in another country, the mandatory consumer protections and court rights of your country still apply, and you can bring proceedings in a court that has jurisdiction under that law.
 
+**United Kingdom:** if you live in the UK, you keep the protection of UK consumer law (including the Consumer Rights Act 2015) and may bring proceedings in the courts of the part of the UK where you live.
+
+**India:** if you live in India, you keep the protection of the Consumer Protection Act 2019, the Information Technology Act 2000 and the Digital Personal Data Protection Act 2023, and may approach the consumer commission or court that has jurisdiction where you live.
+
+**EU:** EU consumers keep the protection of their country's law and may use their local courts.
+
 For business users, the courts of Ireland have jurisdiction, subject to mandatory law and any separate signed agreement.
 
-27. General
+## 27. General
 
 If a provision is found invalid, the rest still applies. Not enforcing a provision is not a waiver. You may not transfer this licence without our written permission, unless the law allows. We may transfer our rights and obligations as part of a lawful reorganisation or sale of the Software business, with any required notice.
 
 This Agreement, your Licence Plan and the documents it refers to form the whole agreement for your use of the Software. A separate signed business agreement takes precedence where it expressly conflicts.
 
-28. Contact
+## 28. Contact and grievances
+
+Questions, complaints and privacy requests: thestreamic@gmail.com, subject "My Desktop Hub". We aim to acknowledge within 7 days and reply within 30 days (within the time the law requires, if shorter).
+
+Grievance officer (India): [NAME], thestreamic@gmail.com.
 
 The Streamic, trading as My Desktop Hub
 Adamstown, Lucan, Dublin, Ireland
 Email: thestreamic@gmail.com
 Website: https://mydesktophub.thestreamic.in
 
-Schedule A - Current licence plan
+## Schedule A - Current licence plan
 
 | Item | Free plan |
 |---|---|
@@ -259,13 +290,134 @@ Schedule A - Current licence plan
 | Users / devices | 1 user, on the PCs you use |
 | Personal use | Included |
 | Commercial use | Included |
-| AI features | Optional; your own provider API key required |
-| Updates | Included, through the website and GitHub Releases |
+| AI features | Optional and Beta; your own Groq API key required |
+| Updates | Included, through the website, GitHub Releases and, when available, the Microsoft Store |
 | Support | Email, best effort |
 | Renewal / cancellation | None needed; uninstall at any time |
 
-Schedule B - Third-party components
+## Schedule B - Third-party components
 
 The Software uses open-source components (including Tauri, React, SQLite, whisper.cpp and others). Their licences and copyright notices are included with the source code at https://github.com/AllrounderTechBrief/My-Desktop and in the respective package licence files.
 
 Apps installed through the App Toolkit are covered by their own publishers' licences.
+
+
+----------------------------------------
+
+# My Desktop Hub - Privacy Notice
+
+Version 2.0 - Effective 25 December 2026
+
+> Draft for review by a qualified solicitor before any paid release. Written for users in Ireland and the rest of the EU, the United Kingdom and India.
+
+## Summary in plain words
+
+- **No account, no ads, no analytics, no tracking.** The app does not send us information about you or how you use it.
+- **Your data stays on your PC** (tasks, notes, settings, layouts, routines, the chat history and cached mail and calendar data).
+- **When you connect a service** (Google, Microsoft, a calendar link, Groq AI, your own Supabase project, Claude Desktop), your PC talks to that service directly. We never see that data.
+- **AI is off** until you add your own Groq key. Only the text you choose is sent, and you see it first.
+- **You are in control:** export, delete or disconnect at any time (section 8).
+
+## 1. Who we are
+
+The Streamic ("we", "us"), Adamstown, Lucan, Dublin, Ireland, publishes My Desktop Hub ("the app"). Contact for privacy questions and requests: thestreamic@gmail.com (subject "Privacy").
+
+For India: grievance officer [NAME], thestreamic@gmail.com.
+
+## 2. What the app keeps on your PC
+
+The app stores in a local database on your computer: your name and city (if you enter them, for the greeting and weather), tasks, notes, reminders, settings, saved layouts and routines, the Assistant chat history, and copies of mail headers and calendar events from accounts you connect. Sign-in tokens and API keys are kept in Windows Credential Manager. **We have no access to any of this.** It is deleted when you uninstall the app and choose to remove app data, or delete it yourself.
+
+## 3. Services you choose to connect
+
+The app connects to these only when you set them up or use them. Each one receives data directly from your PC and processes it under its own privacy policy. We are not involved in, and do not receive, that data.
+
+| Service | What it receives | Why |
+|---|---|---|
+| Google (Gmail, Calendar, Tasks, Drive search) | Sign-in and requests to read your mail, calendar, tasks and file names; changes you make to tasks and events | To show and update them in the app |
+| Microsoft (Microsoft 365 / Outlook.com) | Sign-in and requests to read your calendar (and, if you allow, mail) | To show them in the app |
+| Calendar links (ICS, iCloud) | A request for the calendar file | To show the events |
+| Groq (AI, Beta) | Only the text, file text or question you send, with your own API key | To produce the answer you asked for |
+| Your own Supabase project (phone sync, optional) | Tasks, notes, dates and bookmarks you sync | To show them on your phone |
+| Claude Desktop or another MCP app (Beta) | Results of tools it asks for: day overview, tasks, file names, text of documents you point it to | To answer your questions in that app |
+| Open-Meteo (weather) | The coordinates of the city you choose | To show the weather |
+| Wallpaper sites you pick | Your search words | To show pictures |
+| Microsoft Store / GitHub (updates) | A normal download request | To install or update the app |
+
+## 4. Data we may receive
+
+We receive personal data only if you send it to us:
+
+- **Emails you send us** (support, feedback, privacy requests): your email address and what you write. Used to reply. Kept for up to 2 years after the conversation ends, unless the law needs longer.
+- **Debug information** you choose to copy and send us: technical details about the app and Windows. We ask you to remove anything private first.
+- **Update emails**, only if you tick the optional box: your email address, until you unsubscribe.
+- **Purchases** (only if paid plans start later): the payment provider or the Microsoft Store processes payment details; we receive what is needed to provide your licence and meet tax law.
+
+## 5. Legal basis (EU and UK GDPR) and consent (India DPDP Act)
+
+- Replying to your emails and providing support: our legitimate interest in helping you, or steps to perform a contract with you.
+- Update emails: your consent, which you can withdraw at any time.
+- Purchases and invoices (if any): performance of a contract and our legal obligations.
+- For users in India, where the Digital Personal Data Protection Act 2023 applies, we process the personal data you give us for the purpose stated when you give it, on the basis of your consent or a legitimate use the Act allows. You can withdraw consent as easily as you gave it.
+
+## 6. Sharing and transfers
+
+We do not sell or rent personal data and do not share it for advertising. We use only email, hosting and (later) payment providers needed to run our service. Services you connect (section 3) may store data outside your country, including in the United States, under their own safeguards; that happens because you chose to connect them.
+
+## 7. Security
+
+Keys are kept in Windows Credential Manager, the app asks before actions that change or send data, AI can only use built-in actions with checked inputs, and mail is read-only. No method is perfectly secure: keep Windows updated and keep backups.
+
+## 8. Your rights and how to use them
+
+In the app:
+
+- **See and export your data:** Settings → Backup → save a backup file.
+- **Delete your data:** remove accounts in Settings → Accounts (this signs the app out of them); uninstall the app and choose to remove app data.
+- **Withdraw AI consent:** Settings → AI (Beta) → turn off Use AI, or remove your key.
+- **Disconnect Claude & MCP:** remove "my-desktop-hub" from that app's settings.
+- **Review the terms you accepted:** Settings → Privacy.
+
+For data we hold (section 4), email thestreamic@gmail.com to ask for access, correction, deletion, restriction, a copy (portability), to object, or (India) to nominate someone to exercise your rights. We reply within one month (EU/UK) or within the time the Indian rules set.
+
+**Complaints:** please contact us first. You can also complain to the Data Protection Commission (Ireland, www.dataprotection.ie), the Information Commissioner's Office (UK, ico.org.uk), your local EU data protection authority, or, in India, the Data Protection Board of India after using our grievance process.
+
+## 9. Children
+
+The app is for people aged 18 or over, or used with a parent's or guardian's permission and supervision. We do not knowingly collect personal data from children. If you think a child has sent us personal data, contact us and we will delete it.
+
+## 10. Changes
+
+We will publish any new version of this notice at https://mydesktophub.thestreamic.in/privacy.html and show it in the app before it applies to you.
+
+
+----------------------------------------
+
+# My Desktop Hub - AI and Acceptable Use Notice
+
+Version 2.0 - Effective 25 December 2026
+
+## AI in My Desktop Hub (Beta)
+
+- **Off by default.** AI works only after you turn it on and add your own free Groq key.
+- **You see what is sent.** Only the text, file text or question you choose goes to Groq, and only when you press a button or ask.
+- **Built-in actions only.** The AI can pick from a fixed list of built-in actions with checked inputs. It cannot run commands, scripts or programs, and it cannot delete, move or send anything.
+- **You approve changes.** Adding tasks, notes, reminders or shortcuts waits for your Confirm, and most have Undo.
+- **AI can be wrong.** Answers, summaries, translations and web results may be incorrect or out of date. Check them before you rely on them, publish them or send them. They are not legal, medical, financial or other professional advice.
+- **It is labelled.** AI answers are marked "AI (Beta)" and name the model used.
+- **Free limits.** Groq's free plan allows about 100 requests a day per model. When the limit is reached, built-in commands keep working.
+
+## Acceptable use
+
+Do not use My Desktop Hub, its AI or its connections to:
+
+- break the law, or infringe copyright, privacy or confidentiality;
+- access accounts, mail, meetings or files you are not allowed to access;
+- harass, deceive or impersonate people, or create spam;
+- create or spread malware, or attack the app or any service;
+- record or monitor people without their knowledge where the law requires it;
+- make decisions with legal or similarly serious effects on people based only on AI output.
+
+## Reporting
+
+Report a problem, a harmful output or a security issue to thestreamic@gmail.com.

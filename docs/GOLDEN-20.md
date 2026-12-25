@@ -1,0 +1,25 @@
+# Golden 20 – check on a real Windows PC before telling people about a release
+
+Automatic: every installer build runs `tests/golden/golden.py` (20 browser checks) and `cargo test`. If any fails, no release is published.
+By hand (10 minutes, on Windows), tick each:
+
+1. Install the new version over the old one. Your tasks, notes and settings are still there.
+2. The app opens in under 3 seconds and shows Home.
+3. The terms screen appears once (new terms version), Accept works, Decline closes the app.
+4. Gmail shows your inbox.
+5. Calendar shows the same events as before (Google, Microsoft, calendar links).
+6. A meeting's Join button opens Zoom / Teams / Meet (try an event with https://zoom.us/test).
+7. Add a task, tick it done, press Undo.
+8. Save a quick note.
+9. Weather shows your city.
+10. Home's New Document / Sheet / Presentation / Open Outlook open the right app.
+11. Layouts: 2 apps and 3 apps apply, Save, then Undo.
+12. Files: search finds a file; recent downloads list loads.
+13. Assistant: “how big is my Downloads folder” finishes.
+14. Assistant: “open notepad”, “remind me to call Mum at 6”, “run start work”.
+15. A routine runs every step.
+16. AI (Beta) with your Groq key: Summarise works and the chip shows requests left.
+17. Paperclip: a PDF is read on the PC and is sent only when you press a button.
+18. “Open as email draft” opens your mail app with the text; nothing is sent.
+19. Settings → Claude & MCP → Connect; in Claude Desktop ask “What’s on my day in My Desktop Hub?”.
+20. Settings → Backup → save, then restore; uninstall removes the app cleanly.

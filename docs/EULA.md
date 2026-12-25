@@ -1,6 +1,8 @@
 # My Desktop Hub - End User Licence Agreement
 
-Version 1.1 - Effective 22 December 2026
+Version 2.0 - Effective 25 December 2026
+
+> Draft for review by a qualified solicitor before any paid release. It is written for users in Ireland and the rest of the EU, the United Kingdom and India.
 
 Publisher: The Streamic
 Address: Adamstown, Lucan, Dublin, Ireland
@@ -18,11 +20,13 @@ It covers how you install and use My Desktop Hub ("Software").
 
 My Desktop Hub is a Windows app for organising your desktop, opening apps and websites, managing files, tasks, notes and calendars, arranging windows, and using optional AI-assisted features and third-party integrations.
 
-When you select "I Agree" in the installer, you accept this Agreement. A pre-selected box, silence or an unrelated action does not count as acceptance.
+You accept this Agreement when you select "I Agree" in the installer and, on first start or after a new version of this Agreement, tick the acceptance boxes and select "Accept and continue". A pre-selected box, silence or an unrelated action does not count as acceptance. The Software keeps a record on your PC of the version you accepted and when.
 
 If you do not agree, do not install or use the Software. You can uninstall it at any time.
 
-Read this Agreement together with the Privacy Policy at https://thestreamic.in/privacy.html, any purchase terms that apply, and the terms of any third-party service you choose to connect.
+Read this Agreement together with the Privacy Notice at https://mydesktophub.thestreamic.in/privacy.html, the AI and Acceptable Use Notice at https://mydesktophub.thestreamic.in/ai-notice.html, any purchase terms that apply, and the terms of any third-party service you choose to connect.
+
+**Age.** You must be 18 or over, or use the Software with the permission and supervision of a parent or guardian. The Publisher does not knowingly collect personal data from children.
 
 ## 2. Definitions
 
@@ -31,6 +35,7 @@ Read this Agreement together with the Privacy Policy at https://thestreamic.in/p
 - **AI Services**: external or locally run artificial intelligence models and related services that you connect to the Software.
 - **Third-Party Software**: applications, libraries, services or plugins supplied or licensed by anyone other than the Publisher.
 - **Licence Plan**: the free plan, or any paid plan we may offer later, that you activate.
+- **Beta Feature**: a feature marked "Beta" or "Early access" in the Software, such as AI, voice, Creator, Claude & MCP and floating tools.
 
 ## 3. Licence grant
 
@@ -59,6 +64,8 @@ What is available depends on your Software version, Windows version, hardware, L
 ## 5. Plans, pricing and payment
 
 The Software is currently offered free of charge (Schedule A).
+
+Some features may be marked "Pro" or "Early access". While they are free to try, you will never be charged unless you choose to buy a paid plan after seeing its price. Features that are free in your installed version will not be taken away and made paid.
 
 Opening the Software or browsing its features never creates a payment obligation.
 
@@ -89,7 +96,11 @@ You are responsible for having the right to use the content you process.
 
 We do not use your documents or generated content for advertising or public distribution. Personal data is covered by the Privacy Policy.
 
-## 8. AI features
+## 8. Beta features
+
+Beta Features are new and may change, be limited or be removed. They may be less reliable than other features and have no guaranteed availability. They are off by default or clearly marked, and you choose whether to use them.
+
+## 8A. AI features
 
 The Software may offer AI assistance for commands, summaries, writing, rewriting, extracting information and research.
 
@@ -101,7 +112,7 @@ The AI assistant is identified as an AI and does not pretend to be a person. The
 
 ## 9. Third-party AI providers and API keys
 
-You can connect AI providers such as Groq or OpenRouter using your own API key.
+You can connect an AI provider using your own API key. The current version supports Groq. Web search answers are produced by the provider's search tool from third-party websites, which the Publisher does not control; check the sources shown.
 
 - We do not supply free or unlimited third-party AI usage.
 - The provider's limits, prices and rules apply, and you pay any charges on your provider account.
@@ -137,6 +148,14 @@ The assistant can run only actions built into the Software. It never runs arbitr
 
 Review consequential actions before you approve them. Not every app or Windows setup supports every feature.
 
+## 10A. Other AI apps (Claude & MCP)
+
+If you connect another AI app, such as Claude Desktop, through the "Claude & MCP" feature, that app can ask the Software for your day overview, tasks, file names and the text of documents you point it to, and can add tasks or notes. It cannot delete, move, send or run anything through the Software. The other app and its provider (for example Anthropic for Claude) process that information under their own terms. You can disconnect at any time by removing the "my-desktop-hub" entry in that app's settings.
+
+## 10B. Creator apps
+
+The Creator page starts separate apps (Vault Studio, Vistora, ClipForge, AssetVista Pro) that you install yourself. They are covered by their own licences. Beta builds of them are test versions. The Software starts them only when you click, and never overwrites your projects.
+
 ## 11. Optional app installs (App Toolkit)
 
 The App Toolkit helps you install other free apps. It never downloads anything during installation of My Desktop Hub, and nothing is selected for you.
@@ -165,7 +184,7 @@ Follow your meeting's rules, confidentiality duties and any requirement to notif
 
 The Software asks for access to files, folders or system features only when a feature you choose needs it. Approve only what you need.
 
-We take reasonable technical and organisational security measures. Keep your own backups of important data; the Software's backup feature is not your only backup unless documented otherwise.
+We take reasonable technical and organisational security measures, including keeping sign-in keys in Windows Credential Manager and asking before actions that change data. Keep your own backups of important data; the Software's backup feature is not your only backup unless documented otherwise.
 
 Report suspected security problems to thestreamic@gmail.com.
 
@@ -203,6 +222,8 @@ Nothing in this Agreement limits liability that cannot be limited by law, includ
 
 **Consumers:** your statutory rights and remedies are unaffected. We remain responsible for supplying the Software in conformity with your contract.
 
+**Free plan:** because the Software is supplied free of charge, and as far as the law allows, our total liability to you for all claims about the free plan is limited to EUR 100. We are not liable for loss of data that a reasonable backup would have prevented, or for losses caused by a third-party service, AI output you chose to rely on, or an action you approved. Where the law makes us responsible for damage to your device or other digital content caused by our failure to use reasonable care and skill, that responsibility is not excluded.
+
 **Business users:** as far as the law allows, we are not liable for indirect or consequential losses, lost profits, lost business opportunity or lost goodwill. Our total liability to a business user is limited to the licence fees it paid for the Software in the 12 months before the claim. This does not apply where a separate signed agreement says otherwise.
 
 ## 21. Business use
@@ -219,7 +240,7 @@ Termination does not affect accrued rights or statutory remedies. Your User Cont
 
 ## 23. Privacy
 
-The Privacy Policy at https://thestreamic.in/privacy.html explains how personal data is handled. This Agreement is not a privacy notice, consent form or data processing agreement, and it does not waive your data protection rights. Business customers can ask us for a data processing agreement where needed.
+The Privacy Notice at https://mydesktophub.thestreamic.in/privacy.html explains how personal data is handled. In short: the Software has no account, no analytics and no tracking, and your data stays on your PC unless you connect a service. This Agreement is not a privacy notice, consent form or data processing agreement, and it does not waive your data protection rights. Business customers can ask us for a data processing agreement where needed.
 
 ## 24. Export controls
 
@@ -235,6 +256,12 @@ This Agreement is governed by the laws of Ireland.
 
 If you are a consumer living in another country, the mandatory consumer protections and court rights of your country still apply, and you can bring proceedings in a court that has jurisdiction under that law.
 
+**United Kingdom:** if you live in the UK, you keep the protection of UK consumer law (including the Consumer Rights Act 2015) and may bring proceedings in the courts of the part of the UK where you live.
+
+**India:** if you live in India, you keep the protection of the Consumer Protection Act 2019, the Information Technology Act 2000 and the Digital Personal Data Protection Act 2023, and may approach the consumer commission or court that has jurisdiction where you live.
+
+**EU:** EU consumers keep the protection of their country's law and may use their local courts.
+
 For business users, the courts of Ireland have jurisdiction, subject to mandatory law and any separate signed agreement.
 
 ## 27. General
@@ -243,7 +270,11 @@ If a provision is found invalid, the rest still applies. Not enforcing a provisi
 
 This Agreement, your Licence Plan and the documents it refers to form the whole agreement for your use of the Software. A separate signed business agreement takes precedence where it expressly conflicts.
 
-## 28. Contact
+## 28. Contact and grievances
+
+Questions, complaints and privacy requests: thestreamic@gmail.com, subject "My Desktop Hub". We aim to acknowledge within 7 days and reply within 30 days (within the time the law requires, if shorter).
+
+Grievance officer (India): [NAME], thestreamic@gmail.com.
 
 The Streamic, trading as My Desktop Hub
 Adamstown, Lucan, Dublin, Ireland
@@ -259,8 +290,8 @@ Website: https://mydesktophub.thestreamic.in
 | Users / devices | 1 user, on the PCs you use |
 | Personal use | Included |
 | Commercial use | Included |
-| AI features | Optional; your own provider API key required |
-| Updates | Included, through the website and GitHub Releases |
+| AI features | Optional and Beta; your own Groq API key required |
+| Updates | Included, through the website, GitHub Releases and, when available, the Microsoft Store |
 | Support | Email, best effort |
 | Renewal / cancellation | None needed; uninstall at any time |
 

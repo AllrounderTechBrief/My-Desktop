@@ -19,6 +19,13 @@ jobs:
         with: { workspaces: "./src-tauri -> target" }
       - run: npm ci
       - run: npm run build
+      - name: Golden 20 browser checks (mock build)
+        env: { VITE_MOCK: "1" }
+        run: |
+          npx vite build --base ./ --outDir mock-dist
+          python -m pip install --quiet playwright
+          python -m playwright install chromium
+          python tests/golden/golden.py mock-dist
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - run: npx tauri build
       - name: Install and launch it

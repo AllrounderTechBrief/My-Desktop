@@ -491,6 +491,23 @@ async fn attach_read(path: String) -> R<attach::Attached> {
 async fn attach_save(path: String, text: String) -> R<u64> {
     attach::save(&path, &text).map_err(Into::into)
 }
+/// Opens one of the fixed legal pages (never a URL passed in from the page).
+#[tauri::command]
+async fn legal_open(app: AppHandle, doc: String) -> R<()> {
+    let page = match doc.as_str() {
+        "eula" => "eula",
+        "privacy" => "privacy",
+        "ai" => "ai-notice",
+        _ => return fail("Unknown document"),
+    };
+    app.opener().open_url(format!("https://mydesktophub.thestreamic.in/{page}.html"), None::<&str>).map_err(|e| AppErr::from(e.to_string()))
+}
+/// "Decline and exit" on the terms screen.
+#[tauri::command]
+async fn app_quit(app: AppHandle) -> R<()> {
+    app.exit(0);
+    Ok(())
+}
 #[tauri::command]
 async fn open_help(app: AppHandle) -> R<()> {
     app.opener().open_url("https://mydesktophub.thestreamic.in/help.html", None::<&str>).map_err(|e| AppErr::from(e.to_string()))
@@ -1068,7 +1085,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            agent_usage, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
+            agent_usage, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,

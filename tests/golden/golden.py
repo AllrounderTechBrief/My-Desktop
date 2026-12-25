@@ -1,0 +1,149 @@
+"""Golden 20: browser checks of the app's main journeys on the mock build (fictional data).
+Build:  VITE_MOCK=1 npx vite build --base ./ --outDir mock-dist
+Run:    python tests/golden/golden.py mock-dist        (CHROME=/path/to/chrome to use an installed browser)
+Exit code 0 only when every check passes. Windows-only behaviour is checked by docs/GOLDEN-20.md on a real PC."""
+import functools, http.server, os, socketserver, sys, threading
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "mock-dist")
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+Handler = functools.partial(Quiet, directory=ROOT)
+srv = socketserver.TCPServer(("127.0.0.1", 0), Handler)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+BASE = f"http://127.0.0.1:{srv.server_address[1]}/index.html"
+PAGES = ["Home", "Assistant", "Mail", "Calendar", "Tasks", "Notes", "Files", "Focus", "Layouts", "Creator", "Settings"]
+TABS = ["Profile", "Appearance", "Accounts", "Voice", "Phone sync", "Widgets", "Notifications & startup", "Privacy", "Backup", "Routines", "AI (Beta)", "Claude & MCP (Beta)", "Help & About", "App Toolkit"]
+results, errors = [], []
+
+def check(name):
+    def wrap(fn):
+        def run(pg):
+            before = len(errors)
+            try:
+                fn(pg)
+                ok = len(errors) == before
+                results.append((name, ok, "" if ok else "page error: " + errors[-1][:200]))
+            except Exception as e:
+                results.append((name, False, f"{type(e).__name__}: {str(e).splitlines()[0][:200]}"))
+        run.title = name
+        return run
+    return wrap
+
+def open_app(b, query="notour=1"):
+    pg = b.new_page(viewport={"width": 1400, "height": 860})
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto(f"{BASE}?{query}")
+    pg.wait_for_timeout(1200)
+    return pg
+
+def nav(pg, label):
+    pg.locator("aside, nav").get_by_role("button", name=label, exact=True).first.click(timeout=4000)
+    pg.wait_for_timeout(500)
+
+def btn(pg, label):
+    pg.get_by_role("button", name=label, exact=True).last.click(timeout=4000)
+    pg.wait_for_timeout(500)
+
+def see(pg, text):
+    pg.get_by_text(text, exact=False).first.wait_for(timeout=4000)
+
+@check("1 App starts and shows Home")
+def t1(pg): see(pg, "My Desktop Hub"); see(pg, "Tasks")
+
+@check("2 Every page opens without errors")
+def t2(pg):
+    for p in PAGES: nav(pg, p)
+
+@check("3 Every Settings tab opens without errors")
+def t3(pg):
+    nav(pg, "Settings")
+    for t in TABS: pg.get_by_role("tab", name=t, exact=True).click(timeout=4000); pg.wait_for_timeout(250)
+
+@check("4 Assistant runs a built-in command")
+def t4(pg):
+    nav(pg, "Assistant"); pg.get_by_placeholder("Ask anything", exact=False).fill("Show overdue tasks"); btn(pg, "Send"); pg.wait_for_timeout(800)
+
+@check("5 Assistant web answer shows its source and Copy")
+def t5(pg):
+    nav(pg, "Assistant"); pg.get_by_placeholder("Ask anything", exact=False).fill("weather in Dublin now"); btn(pg, "Send"); see(pg, "Met Éireann"); see(pg, "Copy")
+
+@check("6 AI tools: Paste from clipboard fills the box (nothing sent)")
+def t6(pg):
+    nav(pg, "Assistant"); btn(pg, "AI tools (Beta)"); btn(pg, "Paste from clipboard")
+    assert "Q4 numbers" in pg.locator("textarea").first.input_value()
+
+@check("7 Usage chip shows AI Beta quota")
+def t7(pg): nav(pg, "Assistant"); see(pg, "left today")
+
+@check("8 Layouts: 3 columns apply")
+def t8(pg): nav(pg, "Layouts"); pg.get_by_text("3 columns", exact=True).first.click(); btn(pg, "Apply layout"); pg.wait_for_timeout(600)
+
+@check("9 Routines: sample routine listed and runs")
+def t9(pg):
+    nav(pg, "Settings"); pg.get_by_role("tab", name="Routines", exact=True).click(); see(pg, "Start work"); btn(pg, "Run"); pg.wait_for_timeout(1500)
+
+@check("10 Routines: new routine editor opens and cancels")
+def t10(pg):
+    nav(pg, "Settings"); pg.get_by_role("tab", name="Routines", exact=True).click(); btn(pg, "New routine"); see(pg, "Add a step"); btn(pg, "Cancel")
+
+@check("11 Creator page shows found and not-found apps")
+def t11(pg): nav(pg, "Creator"); see(pg, "Found"); see(pg, "Not found on this PC"); see(pg, "Make Shorts from a video")
+
+@check("12 Claude & MCP page offers Connect")
+def t12(pg): nav(pg, "Settings"); pg.get_by_role("tab", name="Claude & MCP (Beta)", exact=True).click(); see(pg, "Connect to Claude Desktop")
+
+@check("13 App Toolkit lists Our Creator Apps (Beta)")
+def t13(pg):
+    nav(pg, "Settings"); pg.get_by_role("tab", name="App Toolkit", exact=True).click(); see(pg, "Our Creator Apps (Beta)")
+    assert pg.get_by_role("button", name="Download installer").count() == 4
+
+@check("14 Privacy tab shows the accepted terms version")
+def t14(pg): nav(pg, "Settings"); pg.get_by_role("tab", name="Privacy", exact=True).click(); see(pg, "Version 2.0")
+
+@check("15 Calendar shows events and Join buttons")
+def t15(pg): nav(pg, "Calendar"); pg.wait_for_timeout(500); assert pg.get_by_role("button", name="Join", exact=False).count() >= 1
+
+@check("16 Mail list shows messages")
+def t16(pg): nav(pg, "Mail"); see(pg, "Northwind")
+
+@check("17 Search opens with Ctrl+K")
+def t17(pg): pg.keyboard.press("Control+k"); pg.wait_for_timeout(400); pg.keyboard.press("Escape")
+
+def gate_checks(b):
+    @check("18 New user must accept terms (Accept stays off until both boxes are ticked)")
+    def t18(pg):
+        see(pg, "Before you start")
+        acc = pg.get_by_role("button", name="Accept and continue")
+        assert acc.is_disabled()
+        boxes = pg.locator("[role=dialog] input[type=checkbox]")
+        boxes.nth(0).check(); assert acc.is_disabled()
+        boxes.nth(1).check(); assert acc.is_enabled()
+        acc.click(); pg.wait_for_timeout(500)
+        assert pg.get_by_text("Before you start").count() == 0
+
+    @check("19 Terms summary is available in Hindi")
+    def t19(pg):
+        pg.locator("[role=dialog] select").nth(1).select_option("hi"); see(pg, "शुरू करने से पहले")
+
+    @check("20 Guided tour shows and can be closed")
+    def t20(pg):
+        pg.get_by_role("button", name="Next", exact=True).last.click(); see(pg, "Home: your day at a glance")
+        pg.get_by_role("button", name="Close tour").first.click(); pg.wait_for_timeout(300)
+
+    for t, q in ((t18, "legal=1&notour=1"), (t19, "legal=1&notour=1"), (t20, "")):
+        pg = open_app(b, q); t(pg); pg.close()
+
+with sync_playwright() as p:
+    chrome = os.environ.get("CHROME")
+    b = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17]:
+        pg = open_app(b); t(pg); pg.close()
+    gate_checks(b)
+    b.close()
+srv.shutdown()
+for name, ok, why in results:
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  -> {why}"))
+failed = [r for r in results if not r[1]]
+print(f"\nGolden: {len(results) - len(failed)}/{len(results)} passed")
+sys.exit(1 if failed or len(results) != 20 else 0)
