@@ -138,7 +138,7 @@ export async function installMock(){
       case 'creator_launch':return {app:'ClipForge',out:null}
       case 'creator_progress':return null
       case 'creator_set_path':return null
-      case 'mcp_info':return {exe:'C:\\Users\\Sam\\AppData\\Local\\My Desktop Hub\\my-workdesk.exe',snippet:'{ }',claudeFound:true,connected:false,configPath:''}
+      case 'mcp_info':return {exe:'C:\\Users\\Sam\\AppData\\Local\\MyDesktop Ultra\\my-workdesk.exe',snippet:'{ }',claudeFound:true,connected:false,configPath:''}
       case 'mcp_connect_claude':return null
       case 'toolkit_catalog':return toolkitCat
       case 'toolkit_detect':return {wingetAvailable:true,installedIds:['vlc'],msOfficeDetected:false}
@@ -148,6 +148,8 @@ export async function installMock(){
       case 'windows_arrange':return {done:(a.placements??[]).length,too_big:[]}
       case 'app_fill':return null
       case 'legal_open':return null
+      case 'screen_look':return {title:'Install failed - Windows Installer',app:'msiexec.exe',png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',text:'Error 1603: A fatal error occurred during installation.',blocked:false}
+      case 'screen_ask':return {text:'Error 1603 means the installer could not finish. 1. Restart the PC. 2. Run the installer again as administrator.',provider:'groq',model:'mock',ms:5,truncated:false}
       case 'quick_ask':case 'quick_hide':case 'quickbar_set':return null
       case 'auto_backups_list':return [['C:\\Users\\Sam\\AppData\\Roaming\\com.workdesk.desktop\\backups\\auto-20261225-081500-before-2.3.2-from-2.3.1.sqlite','auto-20261225-081500-before-2.3.2-from-2.3.1.sqlite']]
       case 'debug_info':return '{"app":"2.3.2"}'

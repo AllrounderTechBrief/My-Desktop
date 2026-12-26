@@ -48,7 +48,7 @@ export function LegalGate(){
         <label className="flex items-start gap-2.5"><input type="checkbox" className="mt-1 h-4 w-4 accent-blue-600" checked={updates} onChange={e=>setUpdates(e.target.checked)}/>{t.updates}</label>
       </div>
       <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <button className="btn" onClick={()=>{if(window.confirm('Close My Desktop Hub? You can accept the terms next time you open it.'))api.appQuit().catch(()=>{})}}>{t.decline}</button>
+        <button className="btn" onClick={()=>{if(window.confirm('Close MyDesktop Ultra? You can accept the terms next time you open it.'))api.appQuit().catch(()=>{})}}>{t.decline}</button>
         <button className="btn btn-p" disabled={!adult||!privacy} onClick={accept}>{t.accept}</button>
       </div>
       <p className="t3 mb-0 mt-3 text-[11.5px]">Version {LEGAL_VERSION} · saved on this PC with the date you accepted · The Streamic, Dublin, Ireland</p>

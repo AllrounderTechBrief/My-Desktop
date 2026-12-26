@@ -381,7 +381,7 @@ export function VoiceCheckModal({onClose}:{onClose:()=>void}){
   const best=[...scores].sort((a,b)=>b.hits-a.hits||((a.model.id==='tiny_en')?-1:1))[0]
 
   return <Modal title="Check my voice" onClose={onClose} w={560} foot={<button className="btn" onClick={onClose}>Close</button>}>
-    <p className="t2 mt-0 mb-3 text-[13px]">Say 10 short commands aloud. My Desktop Hub tests every downloaded speech model on your voice and recommends the one that understands you best.</p>
+    <p className="t2 mt-0 mb-3 text-[13px]">Say 10 short commands aloud. MyDesktop Ultra tests every downloaded speech model on your voice and recommends the one that understands you best.</p>
     {models.length===0?<div className="rounded-xl p-3 text-[13px]" style={{background:'var(--card2)'}}>Download at least one speech model first in <b>Settings &gt; Voice</b>.</div>:
     !done&&cur?<div className="space-y-3">
       <div className="flex items-center justify-between text-[12px]"><span className="t2">Command {idx+1} of {prompts.length}</span><span className="t3">Testing: {models.map(m=>m.name).join(', ')}</span></div>

@@ -49,7 +49,7 @@ def see(pg, text):
     pg.get_by_text(text, exact=False).first.wait_for(timeout=4000)
 
 @check("1 App starts and shows Home")
-def t1(pg): see(pg, "My Desktop Hub"); see(pg, "Tasks")
+def t1(pg): see(pg, "MyDesktop Ultra"); see(pg, "Tasks")
 
 @check("2 Every page opens without errors")
 def t2(pg):
@@ -142,6 +142,15 @@ def t26(pg):
     pg.get_by_role("button", name="Skip", exact=True).click(); pg.wait_for_timeout(300)
     assert pg.get_by_text("starts in").count() == 0
 
+@check("27 Ultra: Look at my screen shows the text, sends only text, answers")
+def t27(pg):
+    nav(pg, "Assistant"); pg.get_by_role("button", name="Look at my screen").click()
+    see(pg, "Only this text is sent to AI")
+    assert "Error 1603" in pg.get_by_label("Text from the screen").input_value()
+    pg.get_by_role("button", name="Send text to AI").click(); see(pg, "Restart the PC")
+    pg.get_by_role("dialog", name="Look at my screen").get_by_role("button", name="Close", exact=True).click(); pg.wait_for_timeout(200)
+    assert pg.get_by_text("Only this text is sent to AI").count() == 0
+
 @check("17 Search opens with Ctrl+K")
 def t17(pg): pg.keyboard.press("Control+k"); pg.wait_for_timeout(400); pg.keyboard.press("Escape")
 
@@ -183,7 +192,7 @@ def gate_checks(b):
 with sync_playwright() as p:
     chrome = os.environ.get("CHROME")
     b = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
-    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21, t24, t25, t26]:
+    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21, t24, t25, t26, t27]:
         pg = open_app(b); t(pg); pg.close()
     gate_checks(b)
     b.close()

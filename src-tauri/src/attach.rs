@@ -363,3 +363,8 @@ mod doc_tests {
         assert_eq!(col_index("AA1"), 26);
     }
 }
+
+/// Used by Ultra screen look.
+pub(crate) fn ocr_path(path: &str) -> Result<String, String> {
+    ocr(path)
+}

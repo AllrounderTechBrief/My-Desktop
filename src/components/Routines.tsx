@@ -62,7 +62,7 @@ export function RoutinesView(){
       </div>
       <div className="glass space-y-2 rounded-lg p-3 text-[13px]"><div className="flex items-center gap-2"><b className="flex-1">Run by itself <span className="chip !px-2 !py-0 !text-[11px]">Pro · free in early access</span></b><Switch on={!!ed.at?.on} label="Run this routine by itself" onChange={on=>setEd({...ed,at:{time:ed.at?.time??'09:00',days:ed.at?.days??[1,2,3,4,5],on}})}/></div>
         {ed.at?.on&&<div className="flex flex-wrap items-center gap-2"><input type="time" className="input !w-auto" aria-label="Time" value={ed.at.time} onChange={e=>setEd({...ed,at:{...ed.at!,time:e.target.value}})}/>{DAYS.map((d,i)=><button key={d} role="checkbox" aria-checked={ed.at!.days.includes(i)} aria-label={d} className={cn('chip',ed.at!.days.includes(i)&&'on')} onClick={()=>{const ds=ed.at!.days;setEd({...ed,at:{...ed.at!,days:ds.includes(i)?ds.filter(x=>x!==i):[...ds,i].sort()}})}}>{d}</button>)}</div>}
-        {ed.at?.on&&<div className="t3 text-[12px]">While My Desktop Hub is running. You get 10 seconds to skip it each time.</div>}</div>
+        {ed.at?.on&&<div className="t3 text-[12px]">While MyDesktop Ultra is running. You get 10 seconds to skip it each time.</div>}</div>
       <div className="flex justify-end gap-2"><button className="btn" onClick={()=>setEd(null)}>Cancel</button><button className="btn btn-p" onClick={save}>Save routine</button></div>
     </div>}
   </div>

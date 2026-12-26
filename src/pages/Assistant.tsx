@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
-import {Trash2,Sparkles,Mic,Send,Volume2,VolumeX,Radio,Settings as Gear,Loader2,Undo2,ExternalLink,ArrowRight,Mail,CheckSquare,CalendarDays,Timer,Sun,Pause,Play,Square,Paperclip,Copy} from 'lucide-react'
+import {lookNow} from '../components/ScreenLook'
+import {ScanEye,Trash2,Sparkles,Mic,Send,Volume2,VolumeX,Radio,Settings as Gear,Loader2,Undo2,ExternalLink,ArrowRight,Mail,CheckSquare,CalendarDays,Timer,Sun,Pause,Play,Square,Paperclip,Copy} from 'lucide-react'
 import {useApp,type Page} from '../lib/store'
 import {takeQuickAsk} from '../lib/quickask'
 import {api,listen,errMsg,type VoiceAction,type WakeStatus,type AiTurn,type AgentUsage} from '../lib/api'
@@ -232,6 +233,7 @@ export function AssistantPage(){
           <button className="ib" aria-label="Stop speaking" title="Stop speaking" onClick={stopTts}><Square size={14}/></button>
         </>}
         {msgs.length>0&&<button className="ib" aria-label="Clear chat history" title="Clear chat history" onClick={()=>{if(window.confirm('Clear the chat history?'))setMsgs([])}}><Trash2 size={15}/></button>}
+        <button className="btn !py-1 text-[12.5px]" title="Or press Ctrl+Alt+L in any window" onClick={()=>lookNow(toast)}><ScanEye size={14}/>Look at my screen</button>
         <button className="btn !py-1 text-[12.5px]" onClick={()=>setTools({})}><Sparkles size={14}/>AI tools (Beta)</button>
         <button className="btn !py-1 text-[12.5px]" onClick={()=>goSettings('ai')}><Gear size={14}/>AI setup</button>
       </div>

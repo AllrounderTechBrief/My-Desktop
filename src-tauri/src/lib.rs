@@ -1,6 +1,7 @@
 mod cal;
 mod core;
 mod creator;
+mod screen;
 mod desktop;
 mod winlayout;
 mod desk;
@@ -61,7 +62,52 @@ fn register_voice_shortcut(app: &AppHandle, shortcut: &str) -> R<()> {
         })
         .map_err(|e| AppErr::from(format!("Could not register shortcut \"{sc_str}\": {e}")));
     register_quick_shortcut(app);
+    register_look_shortcut(app);
     r
+}
+
+/// Ultra: Ctrl+Alt+L looks at the window in front, then opens the preview in the main window.
+const LOOK_SHORTCUT: &str = "Ctrl+Alt+L";
+fn register_look_shortcut(app: &AppHandle) {
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+    let Ok(sc) = LOOK_SHORTCUT.parse::<Shortcut>() else { return };
+    let gs = app.global_shortcut();
+    if gs.is_registered(sc) {
+        return;
+    }
+    if let Err(e) = gs.on_shortcut(sc, |app, _sc, ev| {
+        if ev.state() == ShortcutState::Pressed {
+            let a = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let r = look_now(&a).await;
+                show_main(&a);
+                let _ = a.emit("screen-look", match r { Ok(c) => json!({"capture": c}), Err(e) => json!({"error": e.msg}) });
+            });
+        }
+    }) {
+        eprintln!("look shortcut: {e}");
+    }
+}
+async fn look_now(app: &AppHandle) -> R<screen::Capture> {
+    let extra: Vec<String> = app.try_state::<Arc<Core>>().and_then(|c| c.setting_str("ultraBlockApps")).unwrap_or_default().split(',').map(String::from).collect();
+    tauri::async_runtime::spawn_blocking(move || screen::capture(&extra)).await.map_err(|e| AppErr::from(e.to_string()))?.map_err(AppErr::from)
+}
+/// Button version: hides this window briefly so the window behind it is captured.
+#[tauri::command]
+async fn screen_look(app: AppHandle) -> R<screen::Capture> {
+    let w = app.get_webview_window("main");
+    if let Some(w) = &w {
+        let _ = w.minimize();
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    let r = look_now(&app).await;
+    show_main(&app);
+    r
+}
+#[tauri::command]
+async fn screen_ask(s: S<'_>, app_name: String, title: String, text: String, question: String) -> R<ai::Reply> {
+    let (sys, user) = screen::prompt(&app_name, &title, &text, &question);
+    ai::chat(&s, &sys, &user, 900, false).await
 }
 
 /// Labs: floating quick bar. Ctrl+Alt+Space, because Ctrl+Space selects a column in Excel and switches some keyboards.
@@ -1024,14 +1070,14 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(app, "open", "Open My Desktop Hub", true, None::<&str>)?,
+            &MenuItem::with_id(app, "open", "Open MyDesktop Ultra", true, None::<&str>)?,
             &MenuItem::with_id(app, "new", "New task", true, None::<&str>)?,
             &MenuItem::with_id(app, "sync", "Sync now", true, None::<&str>)?,
             &MenuItem::with_id(app, "desk", "Use as my desktop (on/off)", true, None::<&str>)?,
             &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
         ],
     )?;
-    let mut b = TrayIconBuilder::with_id("main").tooltip("My Desktop Hub").menu(&menu).show_menu_on_left_click(false);
+    let mut b = TrayIconBuilder::with_id("main").tooltip("MyDesktop Ultra").menu(&menu).show_menu_on_left_click(false);
     if let Some(i) = app.default_window_icon() {
         b = b.icon(i.clone());
     }
@@ -1182,12 +1228,12 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            agent_usage, quick_ask, quick_hide, quickbar_set, auto_backups_list, debug_info, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
+            agent_usage, screen_look, screen_ask, quick_ask, quick_hide, quickbar_set, auto_backups_list, debug_info, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,
             voice_ai_status, voice_ai_download, voice_ai_delete, voice_ai_stop, voice_ai_warm, voice_wake_status, voice_wake_sample_stop, voice_wake_finish, voice_wake_clear, voice_wake_set_enabled, site_check, win_shell, open_office, windows_list, windows_arrange, windows_undo, start_apps_list, app_window, toolkit_catalog, toolkit_detect, toolkit_install, toolkit_cancel, toolkit_open_url, toolkit_open_store, toolkit_ai_configured, toolkit_ai_key_set, ai_status, ai_models, ai_test, ai_run, ai_quick_add, ai_briefing, app_fill, open_help, attach_read, attach_save
         ])
         .run(tauri::generate_context!())
-        .expect("error while running My Desktop Hub");
+        .expect("error while running MyDesktop Ultra");
 }

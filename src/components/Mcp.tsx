@@ -10,7 +10,7 @@ export function McpView(){
   useEffect(()=>{if(!import.meta.env.VITE_DEMO)load()},[])
   if(import.meta.env.VITE_DEMO)return <p className="t2 m-0">Available in the Windows app.</p>
   if(!info)return <Loader2 className="animate-spin" size={18}/>
-  const connect=async()=>{if(!window.confirm('Add My Desktop Hub to Claude Desktop? Only the "my-desktop-hub" entry in Claude\'s settings file is added; a backup of the file is kept.'))return
+  const connect=async()=>{if(!window.confirm('Add MyDesktop Ultra to Claude Desktop? Only the "my-desktop-hub" entry in Claude\'s settings file is added; a backup of the file is kept.'))return
     setBusy(true);try{await api.mcpConnectClaude();toast('Connected. Quit Claude Desktop fully (system tray → Quit) and open it again.','ok');load()}catch(e){toast(errMsg(e),'err')}setBusy(false)}
   return <div className="space-y-3 text-[13.5px]">
     <p className="t2 m-0">Lets Claude Desktop (or another MCP app) read your tasks, today's overview and local documents, and add tasks or notes. It cannot delete, move, send or run anything.</p>

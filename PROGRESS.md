@@ -1,4 +1,5 @@
 # Progress
+- ULTRA branch (separate app MyDesktop Ultra 1.0.0, id com.workdesk.ultra, no installer hooks): Phase 1 Look at my screen (Ctrl+Alt+L / Assistant button; one capture, local OCR, user-approved text only to AI; private windows blocked). Golden 27/27. Next: Phase 2 'Show me where' overlay.
 - 2.3.5 Phase D (part): scheduled routines, labelled 'Pro · free in early access' (Routine.at {time,days,on}; RoutineScheduler in App: runs while the app is open, 10-second notice with Skip / Run now, never runs a missed time later, last run kept in setting routineLastRun). Golden 26/26. No prices, trials or countdown offers (owner decision pending).
 - Next: Outlook mail (separate consent) → rest of D (multi-monitor layouts, Workspaces) → E Creator tier.
 - 2.3.4 Phase C (part): profile picker in Settings → Profile (Everything default for existing users; Simple/Office/Student/Creator hide pages via `PROFILE_HIDE`, Home/Settings/current page always shown); 'My day' widget (src/widgets/Day.tsx, off by default, Office profile turns it on): next meeting + Join + meeting note (Agenda/Decisions/Actions), done/left today, move unfinished non-repeating tasks to tomorrow after confirm. Golden 25/25.
@@ -22,4 +23,3 @@
 - 1.4: Offline voice command assistant (`voice.rs`, `voice_intent.rs`, `voice_models.rs`). Hold `Ctrl+Shift+Space` or bottom-dock mic button; Rust `cpal` 16 kHz mono capture, CPU-only `whisper-rs` (MIT) with SHA-256 pinned `base` / `small` models, SQLite FTS5, confirmation + Undo, optional Windows `System.Speech` replies, and "Check my voice" (10 commands).
 - Phone intents (`CALL_CONTACT`, `TEXT_CONTACT`, `WHATSAPP_CONTACT`) intentionally omitted in 1.4 until Contacts arrives in 1.5.
 - Accent note: installed Windows TTS voices checked locally are `en-US` (David, Zira) and `en-GB` (Hazel). Irish (`en-IE`) and Indian (`en-IN`) voices are not installed; accuracy with real accents has not been measured until the owner runs "Check my voice".
-- Wake word: not bundled (disabled by default; no non-commercial openWakeWord models included). Store note: future Store package requires `microphone` capability.
