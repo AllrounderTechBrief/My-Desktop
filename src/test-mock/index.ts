@@ -148,7 +148,8 @@ export async function installMock(){
       case 'windows_arrange':return {done:(a.placements??[]).length,too_big:[]}
       case 'app_fill':return null
       case 'legal_open':return null
-      case 'screen_look':return {title:'Install failed - Windows Installer',app:'msiexec.exe',png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',text:'Error 1603: A fatal error occurred during installation.',blocked:false}
+      case 'screen_look':return {title:'Install failed - Windows Installer',app:'msiexec.exe',png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',text:'Error 1603: A fatal error occurred during installation.',blocked:false,controls:[{name:'Retry',kind:'button',x:10,y:10,w:80,h:30},{name:'Cancel',kind:'button',x:100,y:10,w:80,h:30}]}
+      case 'screen_point':return {found:true,say:'Click Retry',name:'Retry'}
       case 'screen_ask':return {text:'Error 1603 means the installer could not finish. 1. Restart the PC. 2. Run the installer again as administrator.',provider:'groq',model:'mock',ms:5,truncated:false}
       case 'quick_ask':case 'quick_hide':case 'quickbar_set':return null
       case 'auto_backups_list':return [['C:\\Users\\Sam\\AppData\\Roaming\\com.workdesk.desktop\\backups\\auto-20261225-081500-before-2.3.2-from-2.3.1.sqlite','auto-20261225-081500-before-2.3.2-from-2.3.1.sqlite']]

@@ -148,6 +148,7 @@ def t27(pg):
     see(pg, "Only this text is sent to AI")
     assert "Error 1603" in pg.get_by_label("Text from the screen").input_value()
     pg.get_by_role("button", name="Send text to AI").click(); see(pg, "Restart the PC")
+    pg.get_by_label("Your question").fill("try again"); pg.get_by_role("button", name="Show me where").click(); see(pg, "Look for the blue box: Click Retry")
     pg.get_by_role("dialog", name="Look at my screen").get_by_role("button", name="Close", exact=True).click(); pg.wait_for_timeout(200)
     assert pg.get_by_text("Only this text is sent to AI").count() == 0
 

@@ -11,6 +11,34 @@ pub struct Capture {
     pub png: String,
     pub text: String,
     pub blocked: bool,
+    /// Buttons, menus, tabs and fields Windows reports for that window (Phase 2).
+    pub controls: Vec<Control>,
+}
+
+#[derive(Serialize, serde::Deserialize, Clone, Debug)]
+pub struct Control {
+    pub name: String,
+    pub kind: String,
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+}
+
+pub fn pick_prompt(controls: &[Control], app: &str, title: &str, question: &str) -> (String, String) {
+    let sys = "You point a Windows user at the ONE control they should click next. Reply only JSON: {\"index\": <number from the list or -1>, \"say\": \"<short instruction, max 12 words>\"}. \
+Use -1 if no listed control fits; then say what they should do instead.";
+    let list: String = controls.iter().enumerate().map(|(i, c)| format!("{i}. [{}] {}\n", c.kind, c.name)).collect();
+    (sys.into(), format!("App: {app}\nWindow: {title}\nControls:\n{list}\nUser wants: {}", question.trim()))
+}
+
+/// Accepts only an index that exists in the list; anything else is "not found".
+pub fn parse_pick(reply: &str, n: usize) -> (Option<usize>, String) {
+    let j = reply.find('{').and_then(|a| reply.rfind('}').map(|b| &reply[a..=b])).unwrap_or("");
+    let v: serde_json::Value = serde_json::from_str(j).unwrap_or_default();
+    let say: String = v["say"].as_str().unwrap_or("").chars().take(120).collect();
+    let idx = v["index"].as_i64().filter(|i| *i >= 0 && (*i as usize) < n).map(|i| i as usize);
+    (idx, say)
 }
 
 const BLOCK_APPS: &[&str] = &["keepass", "1password", "bitwarden", "lastpass", "dashlane", "keeper", "enpass", "nordpass", "roboform", "protonpass"];
@@ -52,8 +80,9 @@ pub fn capture(extra: &[String]) -> Result<Capture, String> {
         return Err("Click the window you want me to look at, then press Ctrl+Alt+L.".into());
     }
     if is_blocked(&app, &title, extra) {
-        return Ok(Capture { title: "Private window".into(), app, png: String::new(), text: String::new(), blocked: true });
+        return Ok(Capture { title: "Private window".into(), app, png: String::new(), text: String::new(), blocked: true, controls: vec![] });
     }
+    let controls = controls().unwrap_or_default();
     let (rgba, w, h) = grab()?;
     let png = encode_png(&rgba, w, h)?;
     let tmp = std::env::temp_dir().join(format!("ultra-look-{}.png", uuid::Uuid::new_v4()));
@@ -61,7 +90,7 @@ pub fn capture(extra: &[String]) -> Result<Capture, String> {
     let text = crate::attach::ocr_path(&tmp.to_string_lossy()).unwrap_or_default();
     let _ = std::fs::remove_file(&tmp);
     use base64::Engine;
-    Ok(Capture { title, app, png: base64::engine::general_purpose::STANDARD.encode(&png), text, blocked: false })
+    Ok(Capture { title, app, png: base64::engine::general_purpose::STANDARD.encode(&png), text, blocked: false, controls })
 }
 
 #[cfg(windows)]
@@ -134,6 +163,45 @@ fn grab() -> Result<(Vec<u8>, u32, u32), String> {
     }
 }
 
+#[cfg(windows)]
+fn controls() -> Result<Vec<Control>, String> {
+    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED};
+    use windows::Win32::UI::Accessibility::{CUIAutomation, IUIAutomation, TreeScope_Descendants};
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let ua: IUIAutomation = CoCreateInstance(&CUIAutomation, None::<&windows::core::IUnknown>, CLSCTX_INPROC_SERVER).map_err(|e| e.message().to_string())?;
+        let root = ua.ElementFromHandle(GetForegroundWindow()).map_err(|e| e.message().to_string())?;
+        let all = root.FindAll(TreeScope_Descendants, &ua.CreateTrueCondition().map_err(|e| e.message().to_string())?).map_err(|e| e.message().to_string())?;
+        let mut out = Vec::new();
+        for i in 0..all.Length().unwrap_or(0).min(3000) {
+            let Ok(el) = all.GetElement(i) else { continue };
+            let kind = match el.CurrentControlType().map(|t| t.0).unwrap_or(0) {
+                50000 => "button", 50002 => "checkbox", 50003 => "dropdown", 50004 => "text box", 50005 => "link",
+                50007 => "list item", 50011 => "menu item", 50013 => "option", 50019 => "tab", 50024 => "tree item", 50031 => "split button",
+                _ => continue,
+            };
+            if el.CurrentIsOffscreen().map(|b| b.as_bool()).unwrap_or(true) {
+                continue;
+            }
+            let name = el.CurrentName().map(|b| b.to_string()).unwrap_or_default().trim().chars().take(60).collect::<String>();
+            let Ok(r) = el.CurrentBoundingRectangle() else { continue };
+            if name.is_empty() || r.right - r.left < 4 || r.bottom - r.top < 4 {
+                continue;
+            }
+            out.push(Control { name, kind: kind.into(), x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top });
+            if out.len() >= 250 {
+                break;
+            }
+        }
+        Ok(out)
+    }
+}
+#[cfg(not(windows))]
+fn controls() -> Result<Vec<Control>, String> {
+    Ok(vec![])
+}
+
 #[cfg(not(windows))]
 fn front() -> Result<(String, String, u32), String> {
     Err("Screen look needs Windows".into())
@@ -161,6 +229,13 @@ mod tests {
         let (_, u) = prompt("a.exe", "t", &"x".repeat(9000), " ");
         assert!(u.contains("What is this"));
         assert!(u.len() < 6200);
+    }
+    #[test]
+    fn pick_only_accepts_listed_index() {
+        assert_eq!(parse_pick(r#"ok {"index": 2, "say": "Click File"}"#, 3), (Some(2), "Click File".into()));
+        assert_eq!(parse_pick(r#"{"index": 7, "say": "x"}"#, 3).0, None);
+        assert_eq!(parse_pick(r#"{"index": -1, "say": "Not here"}"#, 3), (None, "Not here".into()));
+        assert_eq!(parse_pick("rm -rf /", 3).0, None);
     }
     #[test]
     fn png_roundtrip_size() {

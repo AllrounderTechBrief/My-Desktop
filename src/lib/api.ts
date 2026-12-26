@@ -49,6 +49,7 @@ export const api={
   agentUsage:()=>c<AgentUsage>('agent_usage'),
   quickAsk:(text:string)=>c('quick_ask',{text}),
   screenLook:()=>c<import('../components/ScreenLook').Capture>('screen_look'),
+  screenPoint:(appName:string,title:string,controls:any[],question:string)=>c<{found:boolean;say:string;name?:string}>('screen_point',{appName,title,controls,question}),
   screenAsk:(appName:string,title:string,text:string,question:string)=>c<AiReply>('screen_ask',{appName,title,text,question}),
   quickHide:()=>c('quick_hide'),
   quickbarSet:(on:boolean)=>c('quickbar_set',{on}),
