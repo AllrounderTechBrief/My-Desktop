@@ -6,7 +6,7 @@ Version 2.0 - Effective 25 December 2026
 
 Publisher: The Streamic
 Address: Adamstown, Lucan, Dublin, Ireland
-Contact: thestreamic@gmail.com
+Contact: feedback@thestreamic.in
 Product website: https://mydesktophub.thestreamic.in
 Publisher website: https://www.thestreamic.in
 
@@ -186,7 +186,7 @@ The Software asks for access to files, folders or system features only when a fe
 
 We take reasonable technical and organisational security measures, including keeping sign-in keys in Windows Credential Manager and asking before actions that change data. Keep your own backups of important data; the Software's backup feature is not your only backup unless documented otherwise.
 
-Report suspected security problems to thestreamic@gmail.com.
+Report suspected security problems to feedback@thestreamic.in.
 
 ## 15. Updates and compatibility
 
@@ -202,7 +202,7 @@ The Software will not report an external action as successful without confirmati
 
 ## 17. Support
 
-Support for the free plan is by email to thestreamic@gmail.com, on a best-effort basis, with no guaranteed response time. This does not limit your consumer rights.
+Support for the free plan is by email to feedback@thestreamic.in, on a best-effort basis, with no guaranteed response time. This does not limit your consumer rights.
 
 ## 18. Your responsibilities
 
@@ -272,13 +272,13 @@ This Agreement, your Licence Plan and the documents it refers to form the whole 
 
 ## 28. Contact and grievances
 
-Questions, complaints and privacy requests: thestreamic@gmail.com, subject "My Desktop Hub". We aim to acknowledge within 7 days and reply within 30 days (within the time the law requires, if shorter).
+Questions, complaints and privacy requests: feedback@thestreamic.in, subject "My Desktop Hub". We aim to acknowledge within 7 days and reply within 30 days (within the time the law requires, if shorter).
 
-Grievance officer (India): [NAME], thestreamic@gmail.com.
+Grievance officer (India): [NAME], feedback@thestreamic.in.
 
 The Streamic, trading as My Desktop Hub
 Adamstown, Lucan, Dublin, Ireland
-Email: thestreamic@gmail.com
+Email: feedback@thestreamic.in
 Website: https://mydesktophub.thestreamic.in
 
 ## Schedule A - Current licence plan

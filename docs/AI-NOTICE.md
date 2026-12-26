@@ -25,4 +25,4 @@ Do not use My Desktop Hub, its AI or its connections to:
 
 ## Reporting
 
-Report a problem, a harmful output or a security issue to thestreamic@gmail.com.
+Report a problem, a harmful output or a security issue to feedback@thestreamic.in.

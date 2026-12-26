@@ -14,9 +14,9 @@ Version 2.0 - Effective 25 December 2026
 
 ## 1. Who we are
 
-The Streamic ("we", "us"), Adamstown, Lucan, Dublin, Ireland, publishes My Desktop Hub ("the app"). Contact for privacy questions and requests: thestreamic@gmail.com (subject "Privacy").
+The Streamic ("we", "us"), Adamstown, Lucan, Dublin, Ireland, publishes My Desktop Hub ("the app"). Contact for privacy questions and requests: feedback@thestreamic.in (subject "Privacy").
 
-For India: grievance officer [NAME], thestreamic@gmail.com.
+For India: grievance officer [NAME], feedback@thestreamic.in.
 
 ## 2. What the app keeps on your PC
 
@@ -72,7 +72,7 @@ In the app:
 - **Disconnect Claude & MCP:** remove "my-desktop-hub" from that app's settings.
 - **Review the terms you accepted:** Settings → Privacy.
 
-For data we hold (section 4), email thestreamic@gmail.com to ask for access, correction, deletion, restriction, a copy (portability), to object, or (India) to nominate someone to exercise your rights. We reply within one month (EU/UK) or within the time the Indian rules set.
+For data we hold (section 4), email feedback@thestreamic.in to ask for access, correction, deletion, restriction, a copy (portability), to object, or (India) to nominate someone to exercise your rights. We reply within one month (EU/UK) or within the time the Indian rules set.
 
 **Complaints:** please contact us first. You can also complain to the Data Protection Commission (Ireland, www.dataprotection.ie), the Information Commissioner's Office (UK, ico.org.uk), your local EU data protection authority, or, in India, the Data Protection Board of India after using our grievance process.
 

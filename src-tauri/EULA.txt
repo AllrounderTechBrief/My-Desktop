@@ -6,7 +6,7 @@ Version 2.0 - Effective 25 December 2026
 
 Publisher: The Streamic
 Address: Adamstown, Lucan, Dublin, Ireland
-Contact: thestreamic@gmail.com
+Contact: feedback@thestreamic.in
 Product website: https://mydesktophub.thestreamic.in
 Publisher website: https://www.thestreamic.in
 
@@ -186,7 +186,7 @@ The Software asks for access to files, folders or system features only when a fe
 
 We take reasonable technical and organisational security measures, including keeping sign-in keys in Windows Credential Manager and asking before actions that change data. Keep your own backups of important data; the Software's backup feature is not your only backup unless documented otherwise.
 
-Report suspected security problems to thestreamic@gmail.com.
+Report suspected security problems to feedback@thestreamic.in.
 
 ## 15. Updates and compatibility
 
@@ -202,7 +202,7 @@ The Software will not report an external action as successful without confirmati
 
 ## 17. Support
 
-Support for the free plan is by email to thestreamic@gmail.com, on a best-effort basis, with no guaranteed response time. This does not limit your consumer rights.
+Support for the free plan is by email to feedback@thestreamic.in, on a best-effort basis, with no guaranteed response time. This does not limit your consumer rights.
 
 ## 18. Your responsibilities
 
@@ -272,13 +272,13 @@ This Agreement, your Licence Plan and the documents it refers to form the whole 
 
 ## 28. Contact and grievances
 
-Questions, complaints and privacy requests: thestreamic@gmail.com, subject "My Desktop Hub". We aim to acknowledge within 7 days and reply within 30 days (within the time the law requires, if shorter).
+Questions, complaints and privacy requests: feedback@thestreamic.in, subject "My Desktop Hub". We aim to acknowledge within 7 days and reply within 30 days (within the time the law requires, if shorter).
 
-Grievance officer (India): [NAME], thestreamic@gmail.com.
+Grievance officer (India): [NAME], feedback@thestreamic.in.
 
 The Streamic, trading as My Desktop Hub
 Adamstown, Lucan, Dublin, Ireland
-Email: thestreamic@gmail.com
+Email: feedback@thestreamic.in
 Website: https://mydesktophub.thestreamic.in
 
 ## Schedule A - Current licence plan
@@ -320,9 +320,9 @@ Version 2.0 - Effective 25 December 2026
 
 ## 1. Who we are
 
-The Streamic ("we", "us"), Adamstown, Lucan, Dublin, Ireland, publishes My Desktop Hub ("the app"). Contact for privacy questions and requests: thestreamic@gmail.com (subject "Privacy").
+The Streamic ("we", "us"), Adamstown, Lucan, Dublin, Ireland, publishes My Desktop Hub ("the app"). Contact for privacy questions and requests: feedback@thestreamic.in (subject "Privacy").
 
-For India: grievance officer [NAME], thestreamic@gmail.com.
+For India: grievance officer [NAME], feedback@thestreamic.in.
 
 ## 2. What the app keeps on your PC
 
@@ -378,7 +378,7 @@ In the app:
 - **Disconnect Claude & MCP:** remove "my-desktop-hub" from that app's settings.
 - **Review the terms you accepted:** Settings → Privacy.
 
-For data we hold (section 4), email thestreamic@gmail.com to ask for access, correction, deletion, restriction, a copy (portability), to object, or (India) to nominate someone to exercise your rights. We reply within one month (EU/UK) or within the time the Indian rules set.
+For data we hold (section 4), email feedback@thestreamic.in to ask for access, correction, deletion, restriction, a copy (portability), to object, or (India) to nominate someone to exercise your rights. We reply within one month (EU/UK) or within the time the Indian rules set.
 
 **Complaints:** please contact us first. You can also complain to the Data Protection Commission (Ireland, www.dataprotection.ie), the Information Commissioner's Office (UK, ico.org.uk), your local EU data protection authority, or, in India, the Data Protection Board of India after using our grievance process.
 
@@ -420,4 +420,4 @@ Do not use My Desktop Hub, its AI or its connections to:
 
 ## Reporting
 
-Report a problem, a harmful output or a security issue to thestreamic@gmail.com.
+Report a problem, a harmful output or a security issue to feedback@thestreamic.in.
