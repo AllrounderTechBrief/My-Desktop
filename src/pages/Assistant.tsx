@@ -1,7 +1,10 @@
+import {Rich} from '../components/ui'
 import {useEffect,useRef,useState} from 'react'
 import {lookNow} from '../components/ScreenLook'
 import {ScanEye,Trash2,Sparkles,Mic,Send,Volume2,VolumeX,Radio,Settings as Gear,Loader2,Undo2,ExternalLink,ArrowRight,Mail,CheckSquare,CalendarDays,Timer,Sun,Pause,Play,Square,Paperclip,Copy} from 'lucide-react'
 import {useApp,type Page} from '../lib/store'
+import {localAnswer} from '../lib/organiser'
+import {openOrganiser} from './Organiser'
 import {takeQuickAsk} from '../lib/quickask'
 import {api,listen,errMsg,type VoiceAction,type WakeStatus,type AiTurn,type AgentUsage} from '../lib/api'
 import {focus} from '../lib/hooks'
@@ -17,11 +20,15 @@ export interface ChatMsg{
   text:string
   action?:VoiceAction
   undo?:any
+  join?:{url:string;title:string}
+  tab?:string
 }
 
 const SUGGESTIONS=[
   {label:'Open Gmail',q:'Open Gmail',icon:Mail},
   {label:"What's on my day?",q:"What's on my day?",icon:Sun},
+  {label:'Join next meeting',q:'Join next meeting',icon:CalendarDays},
+  {label:'Morning briefing',q:'Morning briefing',icon:Sun},
   {label:'Overdue tasks',q:'Show overdue tasks',icon:CheckSquare},
   {label:'Latest tech news (web)',q:'What are the top tech news stories today?',icon:Sparkles},
   {label:'Open Calendar',q:'Show my calendar',icon:CalendarDays},
@@ -29,7 +36,7 @@ const SUGGESTIONS=[
 ]
 
 export function AssistantPage(){
-  const {settings,set,go,goSettings,setEditTask,reload,run,toast}=useApp()
+  const {settings,set,go,goSettings,setEditTask,reload,run,toast,tasks,dates,notes,accounts}=useApp()
   const [msgs,setMsgs]=useState<ChatMsg[]>(()=>{
     try{const s=localStorage.getItem('mdh_chat')??sessionStorage.getItem('mdh_chat');return s?JSON.parse(s):[]}catch{return[]}
   })
@@ -131,6 +138,8 @@ export function AssistantPage(){
     if(rt){setMsgs(m=>[...m,{id:String(Date.now())+'a',role:'assistant',text:`Running "${rt.name}": ${rt.steps.map(s=>s.label).join(' → ')}`}]);runRoutine(rt,{go,toast});return}
     setBusy(true)
     try{
+      const l=await localAnswer(text,{tasks,dates,notes,accounts,settings})
+      if(l){setMsgs(m=>[...m,{id:String(Date.now())+'a',role:'assistant',text:l.text,tab:l.tab,join:l.join?{url:l.join.joinUrl!,title:l.join.title}:undefined}]);if(l.changed)reload(l.changed);setBusy(false);return}
       const hist=msgsRef.current.slice(-6).map(m=>({role:m.role,content:m.text}))
       const a=await api.voiceResolveText(text,hist)
       const undo=await runAction(a)
@@ -254,9 +263,11 @@ export function AssistantPage(){
       </div>}
 
       {msgs.map(m=><div key={m.id} className={cn('flex flex-col gap-1.5',m.role==='user'?'items-end':'items-start')}>
-        <div className={cn('max-w-[82%] rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed',m.role==='user'?'bg-blue-600 text-white':'')} style={m.role==='assistant'?{background:'var(--card2)',border:'1px solid var(--bd)'}:undefined}>
-          {m.text}
+        <div className={cn('max-w-[82%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed',m.role==='user'?'bg-blue-600 text-white':'')} style={m.role==='assistant'?{background:'var(--card2)',border:'1px solid var(--bd)'}:undefined}>
+          {m.role==='assistant'?<Rich t={m.text}/>:m.text}
         </div>
+        {(m.join||m.tab)&&<div className="flex gap-1.5">{m.join&&<button className="chip" onClick={()=>run(api.joinOpen(m.join!.url))}>Join now</button>}{m.tab&&<button className="chip" onClick={()=>openOrganiser(m.tab!,go)}>Open in Organiser<ArrowRight size={12}/></button>}</div>}
+        {m.role==='assistant'&&m.action?.kind==='ai_turn'&&m.text.length>80&&<button className="chip" onClick={async()=>{const q=msgs[msgs.indexOf(m)-1]?.text??'Assistant answer';if(await run(api.save('note',{title:`Research: ${q.slice(0,70)}`,body:m.text+'\n\n(Written by AI. Check important facts.)',tags:['research'],pinned:false,color:'blue'}),'Saved to Notes'))reload('note')}}>Save to Notes</button>}
         {m.action?.kind==='ai_turn'&&(m.action.payload as AiTurn)?.steps?.length>0&&<div className="flex flex-wrap gap-1.5">
           {(m.action.payload as AiTurn).steps.map((st,i)=><button key={i} className="chip hover:bg-[var(--card3)]" onClick={()=>{if(st.page)go(st.page as Page);else if(st.target)run(api.open(st.target))}}>
             <span>✓ {st.label}</span>

@@ -516,6 +516,9 @@ pub async fn refresh_account(c: &Arc<Core>, a: &Account, explicit: bool) -> R<()
         set_cal_status(c, &a.id, "reconnect", a.error.as_deref(), false);
         return fail(RECONNECT);
     }
+    if a.provider == "google" && !crate::google::has(c, &a.id, "calendar") {
+        return Ok(());
+    }
     if !explicit && a.cal_status == "consent" {
         return fail(CONSENT_MSG);
     }

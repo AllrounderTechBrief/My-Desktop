@@ -137,7 +137,8 @@ fn grab() -> Result<(Vec<u8>, u32, u32), String> {
         let mdc = CreateCompatibleDC(sdc);
         let bmp = CreateCompatibleBitmap(sdc, w, h);
         let old = SelectObject(mdc, bmp);
-        let ok = BitBlt(mdc, 0, 0, w, h, sdc, r.left, r.top, SRCCOPY);
+        // Ask the window to draw itself, so other windows lying on top are not captured. Screen copy only if it cannot.
+        let mut ok = if windows::Win32::Storage::Xps::PrintWindow(hw, mdc, windows::Win32::Storage::Xps::PRINT_WINDOW_FLAGS(2)).as_bool() { Ok(()) } else { BitBlt(mdc, 0, 0, w, h, sdc, r.left, r.top, SRCCOPY) };
         let mut bi = BITMAPINFO::default();
         bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
         bi.bmiHeader.biWidth = w;
@@ -146,7 +147,11 @@ fn grab() -> Result<(Vec<u8>, u32, u32), String> {
         bi.bmiHeader.biBitCount = 32;
         bi.bmiHeader.biCompression = BI_RGB.0;
         let mut px = vec![0u8; (w * h * 4) as usize];
-        let lines = GetDIBits(mdc, bmp, 0, h as u32, Some(px.as_mut_ptr() as *mut _), &mut bi, DIB_RGB_COLORS);
+        let mut lines = GetDIBits(mdc, bmp, 0, h as u32, Some(px.as_mut_ptr() as *mut _), &mut bi, DIB_RGB_COLORS);
+        if px.chunks_exact(4).all(|c| c[..3] == px[..3]) {
+            ok = BitBlt(mdc, 0, 0, w, h, sdc, r.left, r.top, SRCCOPY);
+            lines = GetDIBits(mdc, bmp, 0, h as u32, Some(px.as_mut_ptr() as *mut _), &mut bi, DIB_RGB_COLORS);
+        }
         SelectObject(mdc, old);
         let _ = DeleteObject(bmp);
         let _ = DeleteDC(mdc);

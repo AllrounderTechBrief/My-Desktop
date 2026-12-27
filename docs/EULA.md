@@ -1,16 +1,16 @@
 # My Desktop Hub - End User Licence Agreement
 
-Version 2.0 - Effective 25 December 2026
+Version 2.1 - Effective 27 December 2026
 
 > Draft for review by a qualified solicitor before any paid release. It is written for users in Ireland and the rest of the EU, the United Kingdom and India.
 
 Publisher: The Streamic
 Address: Adamstown, Lucan, Dublin, Ireland
-Contact: thestreamic@gmail.com
+Contact: feedback@thestreamic.in
 Product website: https://mydesktophub.thestreamic.in
 Publisher website: https://www.thestreamic.in
 
-Product: My Desktop Hub (also called WorkDesk), a Windows 10/11 desktop productivity app, with its modules, updates and companion phone page.
+Product: My Desktop Hub and MyDesktop Ultra (also called WorkDesk), a Windows 10/11 desktop productivity app, with its modules, updates and companion phone page.
 
 ## 1. Introduction and acceptance
 
@@ -156,6 +156,16 @@ If you connect another AI app, such as Claude Desktop, through the "Claude & MCP
 
 The Creator page starts separate apps (Vault Studio, Vistora, ClipForge, AssetVista Pro) that you install yourself. They are covered by their own licences. Beta builds of them are test versions. The Software starts them only when you click, and never overwrites your projects.
 
+## 10C. Organiser, file tidying and conversion
+
+Before files are moved or renamed, the Software shows you the full list and waits for your approval. It does not delete or overwrite your files, conversions create new files, and the last change can be undone unless files were moved or changed since. Check the list before you approve it and keep a backup of important files.
+
+Bills, amounts and dates read from a document can be wrong or incomplete. Check them against the original. Reminders depend on your PC and the Software running. The Software does not make payments, connect to your bank, or give financial, tax, legal or medical advice, and you remain responsible for paying on time.
+
+The PC check only reads information from Windows and gives general suggestions. Weather information may be late or wrong; do not rely on it for safety.
+
+Convert only files you own or have permission to use.
+
 ## 11. Optional app installs (App Toolkit)
 
 The App Toolkit helps you install other free apps. It never downloads anything during installation of My Desktop Hub, and nothing is selected for you.
@@ -186,7 +196,7 @@ The Software asks for access to files, folders or system features only when a fe
 
 We take reasonable technical and organisational security measures, including keeping sign-in keys in Windows Credential Manager and asking before actions that change data. Keep your own backups of important data; the Software's backup feature is not your only backup unless documented otherwise.
 
-Report suspected security problems to thestreamic@gmail.com.
+Report suspected security problems to feedback@thestreamic.in.
 
 ## 15. Updates and compatibility
 
@@ -202,7 +212,7 @@ The Software will not report an external action as successful without confirmati
 
 ## 17. Support
 
-Support for the free plan is by email to thestreamic@gmail.com, on a best-effort basis, with no guaranteed response time. This does not limit your consumer rights.
+Support for the free plan is by email to feedback@thestreamic.in, on a best-effort basis, with no guaranteed response time. This does not limit your consumer rights.
 
 ## 18. Your responsibilities
 
@@ -258,7 +268,7 @@ If you are a consumer living in another country, the mandatory consumer protecti
 
 **United Kingdom:** if you live in the UK, you keep the protection of UK consumer law (including the Consumer Rights Act 2015) and may bring proceedings in the courts of the part of the UK where you live.
 
-**India:** if you live in India, you keep the protection of the Consumer Protection Act 2019, the Information Technology Act 2000 and the Digital Personal Data Protection Act 2023, and may approach the consumer commission or court that has jurisdiction where you live.
+**India:** if you live in India, you keep the protection of the Consumer Protection Act 2019, the Information Technology Act 2000 and the Digital Personal Data Protection Act 2023, and may approach the consumer commission or court that has jurisdiction where you live. Nothing in this Agreement limits liability that Indian law does not allow to be limited, including product liability and unfair contract protections under the Consumer Protection Act 2019.
 
 **EU:** EU consumers keep the protection of their country's law and may use their local courts.
 
@@ -272,13 +282,13 @@ This Agreement, your Licence Plan and the documents it refers to form the whole 
 
 ## 28. Contact and grievances
 
-Questions, complaints and privacy requests: thestreamic@gmail.com, subject "My Desktop Hub". We aim to acknowledge within 7 days and reply within 30 days (within the time the law requires, if shorter).
+Questions, complaints and privacy requests: feedback@thestreamic.in, subject "My Desktop Hub". We aim to acknowledge within 7 days and reply within 30 days (within the time the law requires, if shorter).
 
-Grievance officer (India): [NAME], thestreamic@gmail.com.
+Grievance officer (India): Prerak Mehta (The Streamic), feedback@thestreamic.in, subject "Grievance". For consumers in India we aim to acknowledge a complaint within 48 hours and resolve it within one month.
 
 The Streamic, trading as My Desktop Hub
 Adamstown, Lucan, Dublin, Ireland
-Email: thestreamic@gmail.com
+Email: feedback@thestreamic.in
 Website: https://mydesktophub.thestreamic.in
 
 ## Schedule A - Current licence plan
@@ -297,6 +307,6 @@ Website: https://mydesktophub.thestreamic.in
 
 ## Schedule B - Third-party components
 
-The Software uses open-source components (including Tauri, React, SQLite, whisper.cpp and others). Their licences and copyright notices are included with the source code at https://github.com/AllrounderTechBrief/My-Desktop and in the respective package licence files.
+The Software uses open-source components (including Tauri, React, SQLite, whisper.cpp and others). Weather data comes from MET Norway (CC BY 4.0) and city names from GeoNames (CC BY 4.0). The full list with licences and copyright notices is included with the Software (Settings → Privacy → Open-source licences) and with the source code at https://github.com/AllrounderTechBrief/My-Desktop and in the respective package licence files.
 
 Apps installed through the App Toolkit are covered by their own publishers' licences.

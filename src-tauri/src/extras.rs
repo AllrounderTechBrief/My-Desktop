@@ -65,18 +65,50 @@ pub fn search_computer() -> R<()> {
 }
 
 // ---------- weather ----------
+/// MET Norway (CC BY 4.0, commercial use allowed with credit). Coordinates are cut to 2 decimals: about 1 km, enough for weather and kinder to privacy.
 pub async fn weather(c: &Core, lat: f64, lon: f64) -> R<Value> {
     if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
-        return fail("Invalid coordinates");
+        return fail("Bad location");
     }
-    let q = [("latitude", lat.to_string()), ("longitude", lon.to_string()), ("current", "temperature_2m,weather_code,is_day".into()), ("daily", "temperature_2m_max,temperature_2m_min".into()), ("timezone", "auto".into()), ("forecast_days", "1".into())];
-    let v = parse(send(c, || c.http.get("https://api.open-meteo.com/v1/forecast").query(&q)).await?).await?;
-    weather_from(&v)
+    static CACHE: std::sync::Mutex<Option<(String, Instant, Value)>> = std::sync::Mutex::new(None);
+    let key = format!("{lat:.2},{lon:.2}");
+    if let Some((k, t, v)) = CACHE.lock().unwrap().as_ref() {
+        if *k == key && t.elapsed() < Duration::from_secs(30 * 60) {
+            return Ok(v.clone());
+        }
+    }
+    let q = [("lat", format!("{lat:.2}")), ("lon", format!("{lon:.2}"))];
+    let v = parse(send(c, || c.http.get("https://api.met.no/weatherapi/locationforecast/2.0/compact").header("user-agent", "MyDesktopHub/1.3 feedback@thestreamic.in").query(&q)).await?).await?;
+    let w = weather_from(&v)?;
+    *CACHE.lock().unwrap() = Some((key, Instant::now(), w.clone()));
+    Ok(w)
 }
+/// MET symbol name to the weather codes the app already draws.
+fn symbol_code(s: &str) -> i64 {
+    let s = s.split('_').next().unwrap_or("");
+    match s {
+        "clearsky" => 0,
+        "fair" => 1,
+        "partlycloudy" => 2,
+        "cloudy" => 3,
+        "fog" => 45,
+        x if x.contains("thunder") => 95,
+        x if x.contains("snow") => 71,
+        x if x.contains("sleet") => 67,
+        x if x.contains("showers") => 80,
+        x if x.contains("rain") => 61,
+        _ => 3,
+    }
+}
+/// Now, plus the highest and lowest of the next 24 hours.
 pub fn weather_from(v: &Value) -> R<Value> {
-    let cur = &v["current"];
-    let (Some(t), Some(code)) = (cur["temperature_2m"].as_f64(), cur["weather_code"].as_i64()) else { return fail("Weather service returned no data") };
-    Ok(json!({"temp": t, "code": code, "isDay": cur["is_day"].as_i64().unwrap_or(1) == 1, "high": v["daily"]["temperature_2m_max"][0].as_f64().unwrap_or(t), "low": v["daily"]["temperature_2m_min"][0].as_f64().unwrap_or(t)}))
+    let ts = v["properties"]["timeseries"].as_array().filter(|a| !a.is_empty()).ok_or_else(|| AppErr::from("Weather service returned no data".to_string()))?;
+    let temp = |x: &Value| x["data"]["instant"]["details"]["air_temperature"].as_f64();
+    let Some(t) = temp(&ts[0]) else { return fail("Weather service returned no data") };
+    let next = ["next_1_hours", "next_6_hours", "next_12_hours"].iter().find_map(|k| ts[0]["data"][*k]["summary"]["symbol_code"].as_str()).unwrap_or("cloudy");
+    let start = ts[0]["time"].as_str().and_then(parse_ts);
+    let day: Vec<f64> = ts.iter().filter(|x| match (start, x["time"].as_str().and_then(parse_ts)) { (Some(a), Some(b)) => (b - a).num_hours() < 24, _ => false }).filter_map(temp).collect();
+    Ok(json!({"temp": t, "code": symbol_code(next), "isDay": !next.ends_with("_night"), "high": day.iter().cloned().fold(t, f64::max), "low": day.iter().cloned().fold(t, f64::min)}))
 }
 /// One quick look at a website the user listed. Any answer counts as reachable; the page decides how to show the code.
 pub async fn site_check(c: &Core, url: &str) -> R<Value> {
@@ -96,28 +128,21 @@ pub async fn site_check(c: &Core, url: &str) -> R<Value> {
     }
     fail("No answer")
 }
-pub async fn city_search(c: &Core, q: &str) -> R<Vec<Value>> {
-    if q.trim().len() < 2 {
-        return Ok(vec![]);
+/// City names come from a list inside the app (GeoNames, CC BY 4.0), so typing a city sends nothing anywhere.
+pub fn city_search(q: &str) -> Vec<Value> {
+    let q = q.trim().to_lowercase();
+    if q.chars().count() < 2 {
+        return vec![];
     }
-    let qs = [("name", q.trim().to_string()), ("count", "8".into()), ("language", "en".into()), ("format", "json".into())];
-    let v = parse(send(c, || c.http.get("https://geocoding-api.open-meteo.com/v1/search").query(&qs)).await?).await?;
-    Ok(cities_from(&v))
-}
-pub fn cities_from(v: &Value) -> Vec<Value> {
-    v["results"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|r| {
-            let admin = r["admin1"].as_str().filter(|a| *a != r["name"].as_str().unwrap_or(""));
-            let name = match admin {
-                Some(a) => format!("{}, {a}", r["name"].as_str()?),
-                None => r["name"].as_str()?.to_string(),
-            };
-            Some(json!({"name": name, "country": r["country"].as_str().unwrap_or(""), "lat": r["latitude"].as_f64()?, "lon": r["longitude"].as_f64()?}))
-        })
-        .collect()
+    let rows = || include_str!("cities.tsv").lines().filter_map(|l| {
+        let mut p = l.split('\t');
+        Some((p.next()?, p.next()?, p.next()?.parse::<f64>().ok()?, p.next()?.parse::<f64>().ok()?))
+    });
+    let mut out: Vec<_> = rows().filter(|r| r.0.to_lowercase().starts_with(&q)).take(8).collect();
+    if out.len() < 8 {
+        out.extend(rows().filter(|r| { let n = r.0.to_lowercase(); !n.starts_with(&q) && n.contains(&q) }).take(8 - out.len()));
+    }
+    out.into_iter().map(|(n, c, la, lo)| json!({"name": n, "country": c, "lat": la, "lon": lo})).collect()
 }
 
 // ---------- clipboard (in-memory only) ----------
@@ -170,6 +195,59 @@ pub fn fire_at(d: &Value) -> Option<DateTime<Utc>> {
         (Some(a), Some(b)) => Some(a.max(b)),
         (a, b) => a.or(b),
     }
+}
+/// Next time a saved date comes round (bills, renewals, birthdays). One-off dates in the past give None.
+pub fn next_date(d: &Value, today: NaiveDate) -> Option<NaiveDate> {
+    use chrono::Datelike;
+    let base = NaiveDate::parse_from_str(d["date"].as_str()?.get(..10)?, "%Y-%m-%d").ok()?;
+    let rep = d["repeat"].as_str().unwrap_or(if d["yearly"].as_bool().unwrap_or(false) { "yearly" } else { "none" });
+    let on = |y: i32, m: u32| (1..=base.day()).rev().find_map(|x| NaiveDate::from_ymd_opt(y, m, x));
+    if base >= today {
+        return Some(base);
+    }
+    match rep {
+        "yearly" => on(today.year(), base.month()).filter(|x| *x >= today).or_else(|| on(today.year() + 1, base.month())),
+        "monthly" => on(today.year(), today.month()).filter(|x| *x >= today).or_else(|| if today.month() == 12 { on(today.year() + 1, 1) } else { on(today.year(), today.month() + 1) }),
+        _ => None,
+    }
+}
+/// From 9 in the morning: one notice 2 days before and one on the day, for bills, renewals and birthdays added in Organiser.
+pub fn dates_tick(c: &Core, now: DateTime<Local>) -> R<Vec<String>> {
+    use chrono::Timelike;
+    if now.hour() < 9 {
+        return Ok(vec![]);
+    }
+    let today = now.date_naive();
+    let mut out = vec![];
+    for it in crate::items::list(c, "date")? {
+        let Some(cat) = it.data["category"].as_str().filter(|x| ["bill", "renewal", "birthday"].contains(x)) else { continue };
+        let Some(d) = next_date(&it.data, today) else { continue };
+        let n = (d - today).num_days();
+        if n != 0 && n != 2 {
+            continue;
+        }
+        let (id, key) = (format!("date:{}", it.id), format!("{d}|{n}"));
+        let new = c.db(|q| {
+            let old: Option<String> = q.query_row("SELECT key FROM reminded WHERE task_id=?", [&id], |r| r.get(0)).ok();
+            if old.as_deref() == Some(&key) {
+                return Ok(false);
+            }
+            q.execute("INSERT INTO reminded(task_id,key) VALUES(?,?) ON CONFLICT(task_id) DO UPDATE SET key=excluded.key", params![id, key])?;
+            Ok(true)
+        })?;
+        if new {
+            let when = if n == 0 { "today" } else { "in 2 days" };
+            let t = it.data["title"].as_str().unwrap_or("Date");
+            let msg = match cat {
+                "birthday" => format!("{t} is {when}"),
+                "renewal" => format!("{t} renews {when}"),
+                _ => format!("{t} is due {when}"),
+            };
+            c.toast("My Organiser", &msg);
+            out.push(msg);
+        }
+    }
+    Ok(out)
 }
 pub fn reminders_tick(c: &Core, now: DateTime<Utc>) -> R<Vec<String>> {
     let tasks = c.db(crate::items::list_all_tasks)?;
@@ -250,11 +328,35 @@ mod tests {
     }
     #[test]
     fn weather_and_cities() {
-        let w = weather_from(&json!({"current":{"temperature_2m":12.5,"weather_code":3,"is_day":0},"daily":{"temperature_2m_max":[15.0],"temperature_2m_min":[8.0]}})).unwrap();
-        assert_eq!((w["temp"].as_f64(), w["isDay"].as_bool(), w["low"].as_f64()), (Some(12.5), Some(false), Some(8.0)));
+        let row = |t: &str, d: f64| json!({"time": t, "data": {"instant": {"details": {"air_temperature": d}}, "next_1_hours": {"summary": {"symbol_code": "lightrainshowers_night"}}}});
+        let w = weather_from(&json!({"properties":{"timeseries":[row("2026-12-27T18:00:00Z", 6.0), row("2026-12-28T03:00:00Z", 2.0), row("2026-12-28T14:00:00Z", 9.0), row("2026-12-29T14:00:00Z", 30.0)]}})).unwrap();
+        assert_eq!((w["temp"].as_f64(), w["isDay"].as_bool(), w["low"].as_f64(), w["high"].as_f64(), w["code"].as_i64()), (Some(6.0), Some(false), Some(2.0), Some(9.0), Some(80)));
         assert!(weather_from(&json!({})).is_err());
-        let c = cities_from(&json!({"results":[{"name":"Dublin","admin1":"Leinster","country":"Ireland","latitude":53.3,"longitude":-6.2}]}));
-        assert_eq!(c[0]["name"], "Dublin, Leinster");
+        assert_eq!((city_search("ahmed")[0]["name"].as_str(), city_search("Dublin")[0]["country"].as_str()), (Some("Ahmedabad"), Some("IE")));
+        assert!(city_search("x").is_empty());
+    }
+    #[tokio::test]
+    #[ignore]
+    async fn live_weather() {
+        let (c, _d) = test_core();
+        let w = weather(&c, 23.026, 72.587).await.unwrap();
+        println!("{w}");
+        assert!(w["temp"].as_f64().unwrap() > -20.0);
+    }
+    #[test]
+    fn bills_and_dates_repeat_and_remind_once() {
+        let day = |s: &str| NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap();
+        let n = |v: Value, t: &str| next_date(&v, day(t)).map(|d| d.to_string());
+        assert_eq!(n(json!({"date":"2026-01-31","repeat":"monthly"}), "2026-02-10").as_deref(), Some("2026-02-28"));
+        assert_eq!(n(json!({"date":"2024-02-29","yearly":true}), "2026-01-01").as_deref(), Some("2026-02-28"));
+        assert_eq!(n(json!({"date":"2026-01-01"}), "2026-01-02"), None);
+        let (c, _d) = test_core();
+        let now = Local.with_ymd_and_hms(2026, 3, 8, 10, 0, 0).unwrap();
+        save(&c, "date", None, json!({"title":"Rent","date":"2026-01-10","repeat":"monthly","category":"bill"})).unwrap();
+        save(&c, "date", None, json!({"title":"Old style","date":"2026-03-08","yearly":true})).unwrap();
+        assert_eq!(dates_tick(&c, now).unwrap(), vec!["Rent is due in 2 days"]);
+        assert!(dates_tick(&c, now).unwrap().is_empty());
+        assert_eq!(dates_tick(&c, now + chrono::Duration::days(2)).unwrap(), vec!["Rent is due today"]);
     }
     #[test]
     fn clipboard_is_capped_and_deduped() {

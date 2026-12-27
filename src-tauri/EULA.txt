@@ -1,16 +1,16 @@
 ﻿# My Desktop Hub - End User Licence Agreement
 
-Version 2.0 - Effective 25 December 2026
+Version 2.1 - Effective 27 December 2026
 
 > Draft for review by a qualified solicitor before any paid release. It is written for users in Ireland and the rest of the EU, the United Kingdom and India.
 
 Publisher: The Streamic
 Address: Adamstown, Lucan, Dublin, Ireland
-Contact: thestreamic@gmail.com
+Contact: feedback@thestreamic.in
 Product website: https://mydesktophub.thestreamic.in
 Publisher website: https://www.thestreamic.in
 
-Product: My Desktop Hub (also called WorkDesk), a Windows 10/11 desktop productivity app, with its modules, updates and companion phone page.
+Product: My Desktop Hub and MyDesktop Ultra (also called WorkDesk), a Windows 10/11 desktop productivity app, with its modules, updates and companion phone page.
 
 ## 1. Introduction and acceptance
 
@@ -156,6 +156,16 @@ If you connect another AI app, such as Claude Desktop, through the "Claude & MCP
 
 The Creator page starts separate apps (Vault Studio, Vistora, ClipForge, AssetVista Pro) that you install yourself. They are covered by their own licences. Beta builds of them are test versions. The Software starts them only when you click, and never overwrites your projects.
 
+## 10C. Organiser, file tidying and conversion
+
+Before files are moved or renamed, the Software shows you the full list and waits for your approval. It does not delete or overwrite your files, conversions create new files, and the last change can be undone unless files were moved or changed since. Check the list before you approve it and keep a backup of important files.
+
+Bills, amounts and dates read from a document can be wrong or incomplete. Check them against the original. Reminders depend on your PC and the Software running. The Software does not make payments, connect to your bank, or give financial, tax, legal or medical advice, and you remain responsible for paying on time.
+
+The PC check only reads information from Windows and gives general suggestions. Weather information may be late or wrong; do not rely on it for safety.
+
+Convert only files you own or have permission to use.
+
 ## 11. Optional app installs (App Toolkit)
 
 The App Toolkit helps you install other free apps. It never downloads anything during installation of My Desktop Hub, and nothing is selected for you.
@@ -186,7 +196,7 @@ The Software asks for access to files, folders or system features only when a fe
 
 We take reasonable technical and organisational security measures, including keeping sign-in keys in Windows Credential Manager and asking before actions that change data. Keep your own backups of important data; the Software's backup feature is not your only backup unless documented otherwise.
 
-Report suspected security problems to thestreamic@gmail.com.
+Report suspected security problems to feedback@thestreamic.in.
 
 ## 15. Updates and compatibility
 
@@ -202,7 +212,7 @@ The Software will not report an external action as successful without confirmati
 
 ## 17. Support
 
-Support for the free plan is by email to thestreamic@gmail.com, on a best-effort basis, with no guaranteed response time. This does not limit your consumer rights.
+Support for the free plan is by email to feedback@thestreamic.in, on a best-effort basis, with no guaranteed response time. This does not limit your consumer rights.
 
 ## 18. Your responsibilities
 
@@ -258,7 +268,7 @@ If you are a consumer living in another country, the mandatory consumer protecti
 
 **United Kingdom:** if you live in the UK, you keep the protection of UK consumer law (including the Consumer Rights Act 2015) and may bring proceedings in the courts of the part of the UK where you live.
 
-**India:** if you live in India, you keep the protection of the Consumer Protection Act 2019, the Information Technology Act 2000 and the Digital Personal Data Protection Act 2023, and may approach the consumer commission or court that has jurisdiction where you live.
+**India:** if you live in India, you keep the protection of the Consumer Protection Act 2019, the Information Technology Act 2000 and the Digital Personal Data Protection Act 2023, and may approach the consumer commission or court that has jurisdiction where you live. Nothing in this Agreement limits liability that Indian law does not allow to be limited, including product liability and unfair contract protections under the Consumer Protection Act 2019.
 
 **EU:** EU consumers keep the protection of their country's law and may use their local courts.
 
@@ -272,13 +282,13 @@ This Agreement, your Licence Plan and the documents it refers to form the whole 
 
 ## 28. Contact and grievances
 
-Questions, complaints and privacy requests: thestreamic@gmail.com, subject "My Desktop Hub". We aim to acknowledge within 7 days and reply within 30 days (within the time the law requires, if shorter).
+Questions, complaints and privacy requests: feedback@thestreamic.in, subject "My Desktop Hub". We aim to acknowledge within 7 days and reply within 30 days (within the time the law requires, if shorter).
 
-Grievance officer (India): [NAME], thestreamic@gmail.com.
+Grievance officer (India): Prerak Mehta (The Streamic), feedback@thestreamic.in, subject "Grievance". For consumers in India we aim to acknowledge a complaint within 48 hours and resolve it within one month.
 
 The Streamic, trading as My Desktop Hub
 Adamstown, Lucan, Dublin, Ireland
-Email: thestreamic@gmail.com
+Email: feedback@thestreamic.in
 Website: https://mydesktophub.thestreamic.in
 
 ## Schedule A - Current licence plan
@@ -297,7 +307,7 @@ Website: https://mydesktophub.thestreamic.in
 
 ## Schedule B - Third-party components
 
-The Software uses open-source components (including Tauri, React, SQLite, whisper.cpp and others). Their licences and copyright notices are included with the source code at https://github.com/AllrounderTechBrief/My-Desktop and in the respective package licence files.
+The Software uses open-source components (including Tauri, React, SQLite, whisper.cpp and others). Weather data comes from MET Norway (CC BY 4.0) and city names from GeoNames (CC BY 4.0). The full list with licences and copyright notices is included with the Software (Settings → Privacy → Open-source licences) and with the source code at https://github.com/AllrounderTechBrief/My-Desktop and in the respective package licence files.
 
 Apps installed through the App Toolkit are covered by their own publishers' licences.
 
@@ -306,7 +316,7 @@ Apps installed through the App Toolkit are covered by their own publishers' lice
 
 # My Desktop Hub - Privacy Notice
 
-Version 2.0 - Effective 25 December 2026
+Version 2.1 - Effective 27 December 2026
 
 > Draft for review by a qualified solicitor before any paid release. Written for users in Ireland and the rest of the EU, the United Kingdom and India.
 
@@ -320,9 +330,9 @@ Version 2.0 - Effective 25 December 2026
 
 ## 1. Who we are
 
-The Streamic ("we", "us"), Adamstown, Lucan, Dublin, Ireland, publishes My Desktop Hub ("the app"). Contact for privacy questions and requests: thestreamic@gmail.com (subject "Privacy").
+The Streamic ("we", "us"), Adamstown, Lucan, Dublin, Ireland, publishes My Desktop Hub and MyDesktop Ultra ("the app"). Contact for privacy questions and requests: feedback@thestreamic.in (subject "Privacy").
 
-For India: grievance officer [NAME], thestreamic@gmail.com.
+For India: grievance officer Prerak Mehta (The Streamic), feedback@thestreamic.in, subject "Grievance".
 
 ## 2. What the app keeps on your PC
 
@@ -340,9 +350,22 @@ The app connects to these only when you set them up or use them. Each one receiv
 | Groq (AI, Beta) | Only the text, file text or question you send, with your own API key | To produce the answer you asked for |
 | Your own Supabase project (phone sync, optional) | Tasks, notes, dates and bookmarks you sync | To show them on your phone |
 | Claude Desktop or another MCP app (Beta) | Results of tools it asks for: day overview, tasks, file names, text of documents you point it to | To answer your questions in that app |
-| Open-Meteo (weather) | The coordinates of the city you choose | To show the weather |
+| MET Norway, api.met.no (weather) | The position of the city you choose, rounded to about 1 km. City names are searched inside the app, not online | To show the weather |
+| Your own AI site (ChatGPT, Gemini, Copilot or Claude), only in MyDesktop Ultra | Nothing from us. The app copies the text and opens the site; you decide whether to paste and send it under your own account | To let you use your own AI |
 | Wallpaper sites you pick | Your search words | To show pictures |
 | Microsoft Store / GitHub (updates) | A normal download request | To install or update the app |
+
+### Google user data
+
+You choose which Google services the app may use (Calendar, Tasks, Gmail, Drive) before Google asks you to allow them. The app uses this data only to show and update the features you see: your events, two-way task sync, a read-only inbox and Drive file names. It is stored only in the app's database on your PC, is never sent to us, and is never sold, used for advertising, used to judge creditworthiness, or read by us. It goes to an AI service only if you yourself choose text and press send for that one request.
+
+**My Desktop Hub's use and transfer of information received from Google APIs to any other app will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.** Google user data is not used to develop, improve or train generalised AI or machine-learning models.
+
+To stop: Settings → Accounts → Remove (this deletes the saved mail and events and tells Google to cancel access), or remove the app at https://myaccount.google.com/permissions.
+
+### Organiser features
+
+Bills, dates, lists, the clipboard helper, file tidying, conversion and the PC check run only on your PC. The clipboard helper is off until you turn it on, and keeps its list only in memory. Reading a bill uses text recognition on your PC, not AI in the cloud.
 
 ## 4. Data we may receive
 
@@ -359,6 +382,14 @@ We receive personal data only if you send it to us:
 - Update emails: your consent, which you can withdraw at any time.
 - Purchases and invoices (if any): performance of a contract and our legal obligations.
 - For users in India, where the Digital Personal Data Protection Act 2023 applies, we process the personal data you give us for the purpose stated when you give it, on the basis of your consent or a legitimate use the Act allows. You can withdraw consent as easily as you gave it.
+
+### Notice for users in India
+
+- **Personal data and purpose:** only what section 4 lists, only for the purpose shown there. What stays on your PC is not collected by us.
+- **Your rights:** get a summary of your data, correct or erase it, withdraw consent, and nominate someone to act for you. Email feedback@thestreamic.in with the subject "Privacy India".
+- **Grievances:** the grievance officer in section 1 aims to acknowledge within 48 hours and answer within one month, and in any case within the 90 days the DPDP Rules 2025 allow.
+- **Complaint:** if you are not satisfied, you may complain to the Data Protection Board of India once its complaint process applies to your case.
+- **Language:** a Hindi summary is shown in the app. Ask us if you need this notice in another language listed in the Eighth Schedule to the Constitution of India.
 
 ## 6. Sharing and transfers
 
@@ -378,7 +409,7 @@ In the app:
 - **Disconnect Claude & MCP:** remove "my-desktop-hub" from that app's settings.
 - **Review the terms you accepted:** Settings → Privacy.
 
-For data we hold (section 4), email thestreamic@gmail.com to ask for access, correction, deletion, restriction, a copy (portability), to object, or (India) to nominate someone to exercise your rights. We reply within one month (EU/UK) or within the time the Indian rules set.
+For data we hold (section 4), email feedback@thestreamic.in to ask for access, correction, deletion, restriction, a copy (portability), to object, or (India) to nominate someone to exercise your rights. We reply within one month (EU/UK) or within the time the Indian rules set.
 
 **Complaints:** please contact us first. You can also complain to the Data Protection Commission (Ireland, www.dataprotection.ie), the Information Commissioner's Office (UK, ico.org.uk), your local EU data protection authority, or, in India, the Data Protection Board of India after using our grievance process.
 
@@ -395,7 +426,7 @@ We will publish any new version of this notice at https://mydesktophub.thestream
 
 # My Desktop Hub - AI and Acceptable Use Notice
 
-Version 2.0 - Effective 25 December 2026
+Version 2.1 - Effective 27 December 2026
 
 ## AI in My Desktop Hub (Beta)
 
@@ -420,4 +451,4 @@ Do not use My Desktop Hub, its AI or its connections to:
 
 ## Reporting
 
-Report a problem, a harmful output or a security issue to thestreamic@gmail.com.
+Report a problem, a harmful output or a security issue to feedback@thestreamic.in.

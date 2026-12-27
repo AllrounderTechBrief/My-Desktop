@@ -6,6 +6,9 @@ import type {Item,Kind,Task,Account,Mail,CalEvent,CalInfo,Provider,SyncStatus,Wa
 export type * from '../../shared/types'
 export type Settings=Record<string,any>
 export interface Hit{id:string;kind:Kind;title:string;snippet:string}
+export interface OrgPlan{id:string;moves:{from:string;to:string}[];skipped:number}
+export interface OrgDone{done:number;failed:string[]}
+export interface Finding{ok:boolean;title:string;fix:string}
 export interface Weather{temp:number;code:number;isDay:boolean;high:number;low:number}
 export interface City{name:string;country:string;lat:number;lon:number}
 export interface DriveFile{accountId:string;name:string;url:string;icon:string;modified:string}
@@ -28,7 +31,7 @@ export interface AiCfg{enabled:boolean;consent:boolean;order:string[];keys:{groq
 export interface Attached{path:string;name:string;size:number;kind:'text'|'image';text:string}
 export interface AiReply{text:string;provider:string;model:string;ms:number;truncated:boolean;cached?:boolean}
 export interface QuickTask{title:string;date?:string|null;time?:string|null;priority:'H'|'M'|'L';notes:string}
-export interface AiBriefing{overdue:string[];today:string[];summary?:AiReply|null;aiError?:string|null}
+export interface AiBriefing{overdue:string[];today:string[];summary?:AiReply|null;aiError?:string|null;weather?:string|null}
 export interface AiTurn{reply:string;steps:ExecutedStep[];navigatePage?:string|null;openTaskId?:string|null;openTargets:string[];startFocusMins?:number|null}
 export interface TkApp{id:string;name:string;category:string;kind:'winget'|'companion'|'ai_provider'|'download';wingetId:string|null;msStoreId:string|null;officialUrl:string;license:string;osiApproved:boolean;detectNames:string[];rating:number|null;popularityNote:string|null;description:string;note:string|null}
 export interface TkCat{id:string;name:string;mode:'single'|'multi';collapsed:boolean}
@@ -92,6 +95,7 @@ export const api={
   gConfigured:()=>c<boolean>('google_configured'),
   accounts:()=>c<Account[]>('accounts_list'),
   msCredsSet:(clientId:string,tenant?:string)=>c('ms_creds_set',{clientId,tenant:tenant||null}),
+  googleServices:()=>c<{chosen:string[];granted:Record<string,string[]>;builtin:boolean}>('google_services'),
   msConfigured:()=>c<boolean>('ms_configured'),
   accountAdd:(provider:Provider='google')=>c<Account>('account_add',{provider}),
   icsAdd:(url:string,label:string,color:string)=>c<Account>('ics_add',{url,label,color}),
@@ -132,6 +136,13 @@ export const api={
   startApps:()=>c<[string,string][]>('start_apps_list'),
   appWindow:(id:string,name:string,launch=true)=>c<{hwnd:number;title:string;exe:string}>('app_window',{id,name,launch}),
   siteCheck:(url:string)=>c<{status:number;ms:number;error?:string;noframe?:boolean}>('site_check',{url}),
+  orgTidy:(dir:string,mode:string,word:string)=>c<OrgPlan>('org_plan_tidy',{dir,mode,word}),
+  orgRename:(dir:string,find:string,withText:string,base:string)=>c<OrgPlan>('org_plan_rename',{dir,find,with:withText,base}),
+  orgApply:(id:string)=>c<OrgDone>('org_apply',{id}),
+  orgUndo:()=>c<OrgDone>('org_undo'),
+  orgConvert:(paths:string[],to:string,maxWidth:number,quality:number)=>c<{done:{from:string;to:string;before:number;after:number}[];failed:string[]}>('org_convert',{paths,to,maxWidth,quality}),
+  orgHasFfmpeg:()=>c<boolean>('org_has_ffmpeg'),
+  orgPcCheck:()=>c<Finding[]>('org_pc_check'),
   weather:(lat:number,lon:number)=>c<Weather>('weather',{lat,lon}),
   cities:(q:string)=>c<City[]>('city_search',{q}),
   clips:()=>c<Clip[]>('clipboard_list'),

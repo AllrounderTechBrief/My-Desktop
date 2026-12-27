@@ -378,6 +378,7 @@ pub struct Briefing {
     pub today: Vec<String>,
     pub summary: Option<Reply>,
     pub ai_error: Option<String>,
+    pub weather: Option<String>,
 }
 
 /// Local, deterministic: which open tasks are overdue or due today.
@@ -424,13 +425,36 @@ pub fn day_lists(tasks: &[Item], now: DateTime<Local>) -> (Vec<String>, Vec<Stri
     (od, td)
 }
 
+/// Plain words for the WMO weather code, no AI.
+pub fn weather_line(city: &str, w: &serde_json::Value) -> String {
+    let code = w["code"].as_i64().unwrap_or(-1);
+    let what = match code {
+        0 => "clear",
+        1..=3 => "partly cloudy",
+        45 | 48 => "fog",
+        51..=57 => "drizzle",
+        61..=67 | 80..=82 => "rain",
+        71..=77 | 85 | 86 => "snow",
+        95..=99 => "thunderstorms",
+        _ => "mixed",
+    };
+    let f = |k: &str| w[k].as_f64().map(|x| format!("{:.0}°C", x)).unwrap_or_default();
+    format!("{}: {} now, {}, high {} / low {}", if city.is_empty() { "Weather" } else { city }, f("temp"), what, f("high"), f("low"))
+}
 pub async fn briefing(core: &Core, use_ai: bool) -> R<Briefing> {
     let tasks = core.db(|c| items::list_all_tasks(c))?;
     let (overdue, today) = day_lists(&tasks, Local::now());
-    let mut b = Briefing { overdue, today, summary: None, ai_error: None };
+    let mut b = Briefing { overdue, today, summary: None, ai_error: None, weather: None };
+    if let Some(city) = core.setting("city").filter(|v| v.is_object()) {
+        if let (Some(lat), Some(lon)) = (city["lat"].as_f64(), city["lon"].as_f64()) {
+            if let Ok(w) = crate::extras::weather(core, lat, lon).await {
+                b.weather = Some(weather_line(city["name"].as_str().unwrap_or(""), &w));
+            }
+        }
+    }
     if use_ai && enabled(core) && !(b.overdue.is_empty() && b.today.is_empty()) {
         let now = Local::now();
-        let txt = format!("Today: {}\nOverdue:\n- {}\nDue today:\n- {}", now.format("%A %d %B"), b.overdue.join("\n- "), b.today.join("\n- "));
+        let txt = format!("Today: {}{}\nOverdue:\n- {}\nDue today:\n- {}", now.format("%A %d %B"), b.weather.as_ref().map(|w| format!("\nWeather: {w}")).unwrap_or_default(), b.overdue.join("\n- "), b.today.join("\n- "));
         let sys = "Write a short, friendly morning briefing (max 5 sentences) from the task list: what matters first and a sensible order. Do not invent tasks.";
         match chat(core, sys, &txt, 400, false).await {
             Ok(r) => b.summary = Some(r),
@@ -445,6 +469,11 @@ mod tests {
     use super::*;
     use chrono::TimeZone;
 
+    #[test]
+    fn weather_line_is_plain_words() {
+        let l = weather_line("Dublin, Ireland", &serde_json::json!({"temp": 7.6, "code": 61, "high": 9.0, "low": 3.2}));
+        assert_eq!(l, "Dublin, Ireland: 8°C now, rain, high 9°C / low 3°C");
+    }
     #[test]
     fn think_blocks_removed() {
         assert_eq!(clean("<think>x</think> Hello "), "Hello");

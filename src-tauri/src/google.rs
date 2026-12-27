@@ -92,11 +92,53 @@ pub fn parse_ts_opt(s: Option<&str>) -> Option<chrono::DateTime<chrono::Utc>> {
 }
 
 // ---------- credentials / accounts ----------
+/// Built into the installer by CI (GitHub secrets). A desktop client secret is not confidential (Google docs); PKCE protects the flow.
+pub const BUILTIN_ID: Option<&str> = option_env!("GOOGLE_CLIENT_ID");
+pub const BUILTIN_SECRET: Option<&str> = option_env!("GOOGLE_CLIENT_SECRET");
+pub fn builtin() -> bool {
+    matches!((BUILTIN_ID, BUILTIN_SECRET), (Some(a), Some(b)) if !a.is_empty() && !b.is_empty())
+}
 pub fn creds(c: &Core) -> R<(String, String)> {
     match (c.secrets.get("google_client_id"), c.secrets.get("google_client_secret")) {
         (Some(a), Some(b)) => Ok((a, b)),
+        _ if builtin() => Ok((BUILTIN_ID.unwrap_or_default().into(), BUILTIN_SECRET.unwrap_or_default().into())),
         _ => fail("Add your Google client ID and secret in Settings first"),
     }
+}
+/// Services the user can pick. Gmail and Drive are Google "restricted" scopes, so they are off unless chosen.
+pub const SERVICES: [(&str, &[&str]); 4] = [
+    ("calendar", &["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly"]),
+    ("tasks", &["https://www.googleapis.com/auth/tasks"]),
+    ("gmail", &["https://www.googleapis.com/auth/gmail.readonly"]),
+    ("drive", &["https://www.googleapis.com/auth/drive.metadata.readonly"]),
+];
+pub fn chosen(c: &Core) -> Vec<String> {
+    let v: Vec<String> = c.setting("googleServices").and_then(|v| serde_json::from_value(v).ok()).unwrap_or_else(|| {
+        // People who set up their own Google project before keep everything they had.
+        let own = c.secrets.get("google_client_id").is_some();
+        (if own { vec!["calendar", "tasks", "gmail", "drive"] } else { vec!["calendar", "tasks"] }).into_iter().map(String::from).collect()
+    });
+    let v: Vec<String> = v.into_iter().filter(|s| SERVICES.iter().any(|(n, _)| n == s)).collect();
+    if v.is_empty() { vec!["calendar".into()] } else { v }
+}
+pub fn scopes_for(svcs: &[String]) -> Vec<&'static str> {
+    let mut out = vec!["openid", "email", "profile"];
+    for (n, sc) in SERVICES {
+        if svcs.iter().any(|s| s == n) {
+            out.extend_from_slice(sc);
+        }
+    }
+    out
+}
+/// Which services this account's sign-in actually granted. Accounts from before 2.3.6 have no record: treat as all.
+pub fn granted(c: &Core, id: &str) -> Vec<String> {
+    match c.secrets.get(&format!("gscope:{id}")) {
+        Some(s) => SERVICES.iter().filter(|(_, sc)| s.contains(sc[0])).map(|(n, _)| n.to_string()).collect(),
+        None => SERVICES.iter().map(|(n, _)| n.to_string()).collect(),
+    }
+}
+pub fn has(c: &Core, id: &str, svc: &str) -> bool {
+    granted(c, id).iter().any(|s| s == svc)
 }
 pub fn configured(c: &Core) -> bool {
     creds(c).is_ok()
@@ -223,6 +265,7 @@ pub struct Tokens {
     pub refresh: String,
     pub access: String,
     pub expires_in: u64,
+    pub scope: String,
 }
 pub fn pkce_challenge(verifier: &str) -> String {
     B64.encode(Sha256::digest(verifier.as_bytes()))
@@ -296,7 +339,7 @@ pub async fn run_flow(c: &Core, open: impl Fn(&str) -> R<()>, hint: Option<&str>
         ("client_id", cid.clone()),
         ("redirect_uri", redirect.clone()),
         ("response_type", "code".into()),
-        ("scope", SCOPES.join(" ")),
+        ("scope", scopes_for(&chosen(c)).join(" ")),
         ("code_challenge", pkce_challenge(&verifier)),
         ("code_challenge_method", "S256".into()),
         ("state", state.clone()),
@@ -310,20 +353,31 @@ pub async fn run_flow(c: &Core, open: impl Fn(&str) -> R<()>, hint: Option<&str>
     let code = wait_callback(l, &state, timeout_secs).await?;
     let r = send(c, || c.http.post(&c.ep.token).form(&[("grant_type", "authorization_code"), ("code", code.as_str()), ("client_id", cid.as_str()), ("client_secret", sec.as_str()), ("code_verifier", verifier.as_str()), ("redirect_uri", redirect.as_str())])).await?;
     let v = parse(r).await.map_err(|e| AppErr::from(format!("Google rejected the sign-in: {}", e.msg)))?;
-    let scope = v["scope"].as_str().unwrap_or("");
-    for need in &SCOPES[..3] {
-        if !scope.contains(need) {
-            return fail("Some permissions were not granted. Sign in again and tick every permission box.");
-        }
+    let scope = v["scope"].as_str().unwrap_or("").to_string();
+    if !SERVICES.iter().any(|(_, sc)| scope.contains(sc[0])) {
+        return fail("No service was allowed. Sign in again and tick at least one box (for example Calendar).");
     }
     let (Some(rt), Some(at)) = (v["refresh_token"].as_str(), v["access_token"].as_str()) else { return fail("Google did not return a refresh token. Remove My Desktop Hub at myaccount.google.com/permissions and retry.") };
     let at = at.to_string();
     let u = parse(send(c, || c.http.get(&c.ep.userinfo).bearer_auth(&at)).await?).await?;
     let email = u["email"].as_str().ok_or_else(|| AppErr::from("Google did not share the email address"))?.to_lowercase();
-    Ok(Tokens { email, refresh: rt.into(), access: at, expires_in: v["expires_in"].as_u64().unwrap_or(3600) })
+    Ok(Tokens { email, refresh: rt.into(), access: at, expires_in: v["expires_in"].as_u64().unwrap_or(3600), scope })
 }
 async fn store_tokens(c: &Core, id: &str, t: &Tokens) -> R<()> {
     c.secrets.set(&format!("gtoken:{id}"), &t.refresh)?;
+    if !t.scope.is_empty() {
+        c.secrets.set(&format!("gscope:{id}"), &t.scope)?;
+        if !has(c, id, "gmail") {
+            // Gmail was not allowed this time: do not keep old copies of it.
+            c.db(|d| {
+                d.execute("DELETE FROM mail WHERE account_id=?", [id])?;
+                Ok(d.execute("UPDATE accounts SET unread=0 WHERE id=?", [id])?)
+            })?;
+        }
+        if !has(c, id, "calendar") {
+            c.db(|d| Ok(d.execute("DELETE FROM events WHERE account_id=?", [id])?))?;
+        }
+    }
     c.tokens.lock().await.insert(id.into(), (t.access.clone(), Instant::now() + Duration::from_secs(t.expires_in)));
     Ok(())
 }
@@ -376,7 +430,7 @@ pub async fn account_remove(c: &Arc<Core>, id: &str) -> R<()> {
             let _ = send(c, || c.http.post(&c.ep.revoke).form(&[("token", rt.as_str())])).await;
         }
     }
-    for k in ["gtoken", "mstoken", "icsurl"] {
+    for k in ["gtoken", "gscope", "mstoken", "icsurl"] {
         c.secrets.del(&format!("{k}:{id}"));
     }
     c.tokens.lock().await.remove(id);
@@ -499,8 +553,10 @@ async fn gmail_refresh_one(c: &Arc<Core>, a: &str) -> R<()> {
 pub async fn refresh_account(c: &Arc<Core>, id: &str) -> R<()> {
     let a = google_account(c, id)?;
     let r = async {
-        gmail_refresh_one(c, id).await?;
-        c.emit("mail-changed", json!({}));
+        if has(c, id, "gmail") {
+            gmail_refresh_one(c, id).await?;
+            c.emit("mail-changed", json!({}));
+        }
         Ok::<(), AppErr>(())
     }
     .await;
@@ -518,6 +574,9 @@ pub async fn gmail_refresh(c: &Arc<Core>) -> R<Vec<Value>> {
     for a in google_accounts(c)? {
         if a.status == "reconnect" {
             out.push(json!({"accountId": a.id, "error": "Reconnect needed"}));
+            continue;
+        }
+        if !has(c, &a.id, "gmail") {
             continue;
         }
         let r = async {
@@ -573,7 +632,7 @@ pub async fn gmail_search(c: &Arc<Core>, q: &str, acct: Option<&str>) -> R<Vec<M
         Some(a) => vec![account(c, a)?],
         None => usable(c)?,
     };
-    for a in list {
+    for a in list.into_iter().filter(|a| has(c, &a.id, "gmail")) {
         let r = async {
             let ids = list_ids(c, &a.id, &[("q", q.to_string()), ("maxResults", "25".into())]).await?;
             fetch_meta(c, &a.id, ids).await
@@ -604,7 +663,7 @@ pub async fn drive_search(c: &Arc<Core>, q: &str) -> R<Vec<Value>> {
     let esc = q.replace('\\', "\\\\").replace('\'', "\\'");
     let mut out: Vec<Value> = vec![];
     let mut err = None;
-    for a in usable(c)? {
+    for a in usable(c)?.into_iter().filter(|a| has(c, &a.id, "drive")) {
         let qs = [("q", format!("name contains '{esc}' and trashed=false")), ("pageSize", "10".into()), ("orderBy", "modifiedTime desc".into()), ("fields", "files(id,name,webViewLink,iconLink,modifiedTime)".into())];
         match gcall(c, &a.id, Method::GET, &format!("{}/files", c.ep.drive), &qs, None).await {
             Ok(v) => out.extend(v["files"].as_array().into_iter().flatten().map(|f| json!({"accountId": a.id, "name": f["name"], "url": f["webViewLink"], "icon": f["iconLink"], "modified": f["modifiedTime"]}))),
@@ -694,6 +753,7 @@ mod tests {
         let srv = Srv::start(google_fake).await;
         let (c, d, spy) = test_core_ep(eps(&srv.base));
         creds_set(&c, "cid", "csecret").unwrap();
+        c.set_setting("googleServices", &json!(["calendar", "tasks", "gmail", "drive"])).unwrap();
         (c, d, spy, srv)
     }
 
@@ -799,5 +859,17 @@ mod tests {
     fn parsers() {
         assert_eq!(gmail_url("a+b@x.com", "t1"), "https://mail.google.com/mail/u/a%2Bb%40x.com/#all/t1");
         assert!(mail_from_msg("a", &json!({"id":"1"})).is_none());
+    }
+
+    #[test]
+    fn services_default_to_calendar_and_tasks_and_partial_grants_are_kept() {
+        let d = tempfile::tempdir().unwrap();
+        let c = Core::new(d.path().into(), Box::new(|_, _| {}), Box::new(|_, _| {})).unwrap();
+        assert_eq!(chosen(&c), vec!["calendar", "tasks"]);
+        let sc = scopes_for(&chosen(&c)).join(" ");
+        assert!(sc.contains("calendar.events") && sc.contains("/auth/tasks") && !sc.contains("gmail") && !sc.contains("drive"));
+        assert_eq!(granted(&c, "old").len(), 4);
+        c.secrets.set("gscope:x", "openid https://www.googleapis.com/auth/tasks").unwrap();
+        assert!(has(&c, "x", "tasks") && !has(&c, "x", "gmail") && !has(&c, "x", "calendar"));
     }
 }

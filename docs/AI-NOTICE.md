@@ -1,6 +1,6 @@
 # My Desktop Hub - AI and Acceptable Use Notice
 
-Version 2.0 - Effective 25 December 2026
+Version 2.1 - Effective 27 December 2026
 
 ## AI in My Desktop Hub (Beta)
 
@@ -25,4 +25,4 @@ Do not use My Desktop Hub, its AI or its connections to:
 
 ## Reporting
 
-Report a problem, a harmful output or a security issue to thestreamic@gmail.com.
+Report a problem, a harmful output or a security issue to feedback@thestreamic.in.

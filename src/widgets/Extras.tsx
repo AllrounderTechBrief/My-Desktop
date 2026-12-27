@@ -4,7 +4,8 @@ import {Card,Empty,Modal,Field} from '../components/ui'
 import {useApp} from '../lib/store'
 import {api,errMsg,type RecentFile,type Clip,type DriveFile} from '../lib/api'
 import {focus} from '../lib/hooks'
-import {fromYmd,sod,ymd,fmtDay,ago,pad} from '../lib/util'
+import {nextDate,repeatOf} from '../lib/organiser'
+import {sod,ymd,fmtDay,ago,pad} from '../lib/util'
 export const fmtClock=(s:number)=>`${pad(Math.floor(s/60))}:${pad(s%60)}`
 export function FocusWidget(){const f=focus.use();const {go}=useApp()
   return <Card title="Focus timer" icon={<Timer size={21} className="text-emerald-400"/>} className="h-full" actions={<button className="t2 border-0 bg-transparent text-[12px] underline" onClick={()=>go('focus')}>Open</button>}>
@@ -12,11 +13,10 @@ export function FocusWidget(){const f=focus.use();const {go}=useApp()
    <div className="flex gap-2"><button className="btn btn-p" onClick={()=>f.running?focus.pause():focus.start()}>{f.running?<Pause size={16}/>:<Play size={16}/>}{f.running?'Pause':'Start'}</button><button className="btn" aria-label="Reset" onClick={()=>focus.reset()}><RotateCcw size={16}/></button></div></div></Card>}
 export function DatesWidget(){
   const {dates,run,reload}=useApp();const [add,setAdd]=useState(false),[t,setT]=useState(''),[d,setD]=useState(ymd(new Date())),[y,setY]=useState(true)
-  const nxt=(x:{date:string;yearly:boolean})=>{const n=sod(new Date());let dt=fromYmd(x.date);if(x.yearly){dt=new Date(n.getFullYear(),dt.getMonth(),dt.getDate());if(dt<n)dt=new Date(n.getFullYear()+1,dt.getMonth(),dt.getDate())}return dt}
-  const l=dates.map(i=>({i,dt:nxt(i.data)})).filter(x=>x.dt>=sod(new Date())).sort((a,b)=>+a.dt-+b.dt)
+  const l=dates.map(i=>({i,dt:nextDate(i.data)})).filter((x):x is {i:typeof dates[0];dt:Date}=>!!x.dt).sort((a,b)=>+a.dt-+b.dt)
   const save=async()=>{if(!t.trim())return;await run(api.save('date',{title:t.trim(),date:d,yearly:y}));reload('date');setAdd(false);setT('')}
   return <Card title="Important dates" icon={<CalendarHeart size={21} className="text-pink-400"/>} className="h-full" actions={<button className="ib" aria-label="Add date" onClick={()=>setAdd(true)}><Plus size={18}/></button>}>
-   <div className="scroll h-full">{l.length===0?<Empty title="No upcoming dates" text="Add birthdays, deadlines or anniversaries."/>:l.map(({i,dt})=>{const n=Math.round((+dt-+sod(new Date()))/864e5);return <div key={i.id} className="row group"><div className="min-w-0 flex-1"><div className="truncate">{i.data.title}</div><div className="t3 text-[12px]">{fmtDay(dt)}{i.data.yearly?' · yearly':''}</div></div><span className="chip">{n===0?'Today':`${n} d`}</span><button className="ib opacity-0 group-hover:opacity-100 focus:opacity-100" aria-label={`Delete ${i.data.title}`} onClick={()=>run(api.del(i.id)).then(()=>reload('date'))}><Trash2 size={15}/></button></div>})}</div>
+   <div className="scroll h-full">{l.length===0?<Empty title="No upcoming dates" text="Add birthdays, deadlines or anniversaries."/>:l.map(({i,dt})=>{const n=Math.round((+dt-+sod(new Date()))/864e5);return <div key={i.id} className="row group"><div className="min-w-0 flex-1"><div className="truncate">{i.data.title}</div><div className="t3 text-[12px]">{fmtDay(dt)}{repeatOf(i.data)==='none'?'':` · ${repeatOf(i.data)}`}</div></div><span className="chip">{n===0?'Today':`${n} d`}</span><button className="ib opacity-0 group-hover:opacity-100 focus:opacity-100" aria-label={`Delete ${i.data.title}`} onClick={()=>run(api.del(i.id)).then(()=>reload('date'))}><Trash2 size={15}/></button></div>})}</div>
    {add&&<Modal title="Add important date" onClose={()=>setAdd(false)} w={380} foot={<button className="btn btn-p" onClick={save}>Save</button>}><Field label="Title"><input className="input" value={t} onChange={e=>setT(e.target.value)} onKeyDown={e=>e.key==='Enter'&&save()}/></Field><Field label="Date"><input type="date" className="input" value={d} onChange={e=>setD(e.target.value)}/></Field><label className="flex items-center gap-2"><input type="checkbox" className="cb" checked={y} onChange={e=>setY(e.target.checked)}/>Repeats every year</label></Modal>}</Card>}
 export function BookmarksWidget(){
   const {bookmarks,run,reload}=useApp();const [add,setAdd]=useState(false),[t,setT]=useState(''),[u,setU]=useState('https://')

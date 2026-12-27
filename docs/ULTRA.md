@@ -23,3 +23,7 @@ MyDesktop Ultra is a separate app from My Desktop Hub. It installs in its own fo
 - Tester installer: private draft release, see `docs/TESTER-PROGRAM.md`.
 - Test "Ask my own AI": Ctrl+Alt+L on Notepad → pick Gemini → **Ask my own AI** → Gemini opens → Ctrl+V pastes the text.
 - Test consent (tester): Settings → AI (Beta) → type name → **Open consent e-mail** → Send → tick box → Withdraw consent.
+
+## 1.3.0 (one bundle)
+
+One-click Google/Microsoft sign-in with service choice (`docs/OWNER-GOOGLE-MICROSOFT.md`), Organiser page (`organiser.rs`, `src/lib/organiser.ts`, `src/pages/Organiser.tsx`), local typed answers before AI, weather from MET Norway, offline city list, terms 2.1 installed with the app, `docs/THIRD-PARTY.txt` from `scripts/third_party.py`. Both releases are drafts until the owner approves.

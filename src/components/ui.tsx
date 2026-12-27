@@ -29,3 +29,6 @@ export const Empty=({icon,title,text,action}:{icon?:ReactNode;title:string;text?
 export const IconTile=({color,children,size=28}:{color:string;children:ReactNode;size?:number})=><span className="tile" style={{background:color,width:size,height:size}}>{children}</span>
 export const Pri=({p}:{p:'H'|'M'|'L'})=><span className={`pri-${p} rounded-full px-2 py-0.5 text-[11px] font-semibold`}>{p==='H'?'High':p==='M'?'Medium':'Low'}</span>
 export function Confirm({msg,onYes,onNo,yes='Delete'}:{msg:string;onYes:()=>void;onNo:()=>void;yes?:string}){return <Modal title="Are you sure?" onClose={onNo} w={380} foot={<><button className="btn" onClick={onNo}>Cancel</button><button className="btn btn-p" style={{background:'#dc2626'}} onClick={onYes}>{yes}</button></>}><p className="t2 m-0 pt-1">{msg}</p></Modal>}
+
+/** AI answers use **bold**, # headings and * bullets. Shown as text only, never as HTML. */
+export const Rich=({t}:{t:string})=><>{t.replace(/^#{1,6}\s+(.+)$/gm,'**$1**').replace(/^(\s*)[*-]\s+/gm,'$1• ').split(/(\*\*[^*\n]+\*\*)/g).map((x,i)=>/^\*\*[^*\n]+\*\*$/.test(x)?<b key={i}>{x.slice(2,-2).replace(/^\*\*|\*\*$/g,'')}</b>:x)}</>

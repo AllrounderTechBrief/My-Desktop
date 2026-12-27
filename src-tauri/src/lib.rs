@@ -3,6 +3,7 @@ mod core;
 mod creator;
 mod screen;
 mod edition;
+mod organiser;
 mod desktop;
 mod winlayout;
 mod desk;
@@ -534,12 +535,33 @@ async fn accounts_list(s: S<'_>) -> R<Vec<google::Account>> {
 #[tauri::command]
 async fn account_add(app: AppHandle, s: S<'_>, provider: Option<String>) -> R<google::Account> {
     let open = |u: &str| Ok(app.opener().open_url(u, None::<&str>)?);
-    match provider.as_deref().unwrap_or("google") {
+    let r = match provider.as_deref().unwrap_or("google") {
         "google" => google::account_add(s.inner(), open).await,
         "microsoft" => msgraph::account_add(s.inner(), open).await,
         "ics" => fail("Use ics_add for calendar links"),
         _ => fail("Unknown account type"),
+    };
+    bring_back(&app);
+    r
+}
+/// After the browser sign-in, put My Desktop Hub back in front so the user sees the result.
+fn bring_back(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_always_on_top(true);
+        let _ = w.set_focus();
+        let _ = w.set_always_on_top(false);
     }
+}
+/// What the user ticked, and what each connected Google account really allowed.
+#[tauri::command]
+async fn google_services(s: S<'_>) -> R<Value> {
+    let mut g = serde_json::Map::new();
+    for a in google::google_accounts(&s)? {
+        g.insert(a.id.clone(), json!(google::granted(&s, &a.id)));
+    }
+    Ok(json!({"chosen": google::chosen(&s), "granted": g, "builtin": google::builtin()}))
 }
 #[tauri::command]
 async fn ms_creds_set(s: S<'_>, client_id: String, tenant: Option<String>) -> R<()> {
@@ -559,7 +581,9 @@ async fn account_update(s: S<'_>, id: String, label: String, color: String) -> R
 }
 #[tauri::command]
 async fn account_reconnect(app: AppHandle, s: S<'_>, id: String) -> R<google::Account> {
-    google::account_reconnect(s.inner(), &id, |u| Ok(app.opener().open_url(u, None::<&str>)?)).await
+    let r = google::account_reconnect(s.inner(), &id, |u| Ok(app.opener().open_url(u, None::<&str>)?)).await;
+    bring_back(&app);
+    r
 }
 #[tauri::command]
 async fn account_remove(s: S<'_>, id: String) -> R<()> {
@@ -712,12 +736,19 @@ async fn attach_save(path: String, text: String) -> R<u64> {
 /// Opens one of the fixed legal pages (never a URL passed in from the page).
 #[tauri::command]
 async fn legal_open(app: AppHandle, doc: String) -> R<()> {
-    let page = match doc.as_str() {
-        "eula" => "eula",
-        "privacy" => "privacy",
-        "ai" => "ai-notice",
+    let (page, file) = match doc.as_str() {
+        "eula" => ("eula", "Licence.txt"),
+        "privacy" => ("privacy", "Privacy.txt"),
+        "ai" => ("ai-notice", "AI-notice.txt"),
+        "licences" => ("eula", "Open-source-licences.txt"),
         _ => return fail("Unknown document"),
     };
+    // The copy installed with this version is exactly what the user accepts.
+    if let Ok(p) = app.path().resource_dir().map(|d| d.join("legal").join(file)) {
+        if p.is_file() {
+            return app.opener().open_path(p.to_string_lossy().trim_start_matches("\\\\?\\"), None::<&str>).map_err(|e| AppErr::from(e.to_string()));
+        }
+    }
     app.opener().open_url(format!("https://mydesktophub.thestreamic.in/{page}.html"), None::<&str>).map_err(|e| AppErr::from(e.to_string()))
 }
 /// "Decline and exit" on the terms screen.
@@ -755,8 +786,38 @@ async fn site_check(s: S<'_>, url: String) -> R<Value> {
     extras::site_check(&s, &url).await
 }
 #[tauri::command]
-async fn city_search(s: S<'_>, q: String) -> R<Vec<Value>> {
-    extras::city_search(&s, &q).await
+async fn city_search(q: String) -> R<Vec<Value>> {
+    Ok(extras::city_search(&q))
+}
+#[tauri::command]
+async fn org_plan_tidy(dir: String, mode: String, word: String) -> R<organiser::Plan> {
+    tokio::task::spawn_blocking(move || organiser::plan_tidy(&dir, &mode, &word)).await?
+}
+#[tauri::command]
+async fn org_plan_rename(dir: String, find: String, with: String, base: String) -> R<organiser::Plan> {
+    tokio::task::spawn_blocking(move || organiser::plan_rename(&dir, &find, &with, &base)).await?
+}
+#[tauri::command]
+async fn org_apply(s: S<'_>, id: String) -> R<organiser::Done> {
+    let c = s.inner().clone();
+    tokio::task::spawn_blocking(move || organiser::apply(&c, &id)).await?
+}
+#[tauri::command]
+async fn org_undo(s: S<'_>) -> R<organiser::Done> {
+    let c = s.inner().clone();
+    tokio::task::spawn_blocking(move || organiser::undo(&c)).await?
+}
+#[tauri::command]
+async fn org_convert(paths: Vec<String>, to: String, max_width: u32, quality: u8) -> R<Value> {
+    tokio::task::spawn_blocking(move || organiser::convert(&paths, &to, max_width, quality)).await?
+}
+#[tauri::command]
+async fn org_has_ffmpeg() -> R<bool> {
+    Ok(organiser::ffmpeg().is_some())
+}
+#[tauri::command]
+async fn org_pc_check() -> R<Vec<organiser::Finding>> {
+    tokio::task::spawn_blocking(organiser::pc_check).await?
 }
 #[tauri::command]
 async fn clipboard_list(s: S<'_>) -> R<Vec<Clip>> {
@@ -1097,6 +1158,7 @@ fn start_loops(c: Arc<Core>, app: AppHandle) {
         tokio::time::sleep(Duration::from_secs(3)).await;
         loop {
             let _ = extras::reminders_tick(&a, chrono::Utc::now());
+            let _ = extras::dates_tick(&a, chrono::Local::now());
             tokio::time::sleep(Duration::from_secs(20)).await;
         }
     });
@@ -1305,9 +1367,9 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            agent_usage, screen_look, screen_ask, screen_point, screen_hint_close, edition_info, tester_consent_email, ask_own_ai, quick_ask, quick_hide, quickbar_set, auto_backups_list, debug_info, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
+            agent_usage, screen_look, screen_ask, screen_point, screen_hint_close, edition_info, tester_consent_email, ask_own_ai, quick_ask, quick_hide, quickbar_set, auto_backups_list, debug_info, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, google_services, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
-            sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
+            sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, org_plan_tidy, org_plan_rename, org_apply, org_undo, org_convert, org_has_ffmpeg, org_pc_check, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,
             voice_ai_status, voice_ai_download, voice_ai_delete, voice_ai_stop, voice_ai_warm, voice_wake_status, voice_wake_sample_stop, voice_wake_finish, voice_wake_clear, voice_wake_set_enabled, site_check, win_shell, open_office, windows_list, windows_arrange, windows_undo, start_apps_list, app_window, toolkit_catalog, toolkit_detect, toolkit_install, toolkit_cancel, toolkit_open_url, toolkit_open_store, toolkit_ai_configured, toolkit_ai_key_set, ai_status, ai_models, ai_test, ai_run, ai_quick_add, ai_briefing, app_fill, open_help, attach_read, attach_save
         ])

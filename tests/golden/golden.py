@@ -17,7 +17,7 @@ def serve_dir(d):
     s2 = socketserver.TCPServer(("127.0.0.1", 0), h)
     threading.Thread(target=s2.serve_forever, daemon=True).start()
     return f"http://127.0.0.1:{s2.server_address[1]}/index.html"
-PAGES = ["Home", "Assistant", "Mail", "Calendar", "Tasks", "Notes", "Files", "Focus", "Layouts", "Creator", "Settings"]
+PAGES = ["Home", "Assistant", "Mail", "Calendar", "Tasks", "Notes", "Files", "Organiser", "Focus", "Layouts", "Creator", "Settings"]
 TABS = ["Profile", "Appearance", "Accounts", "Voice", "Phone sync", "Widgets", "Notifications & startup", "Privacy", "Backup", "Routines", "AI (Beta)", "Claude & MCP (Beta)", "Help & About", "App Toolkit"]
 results, errors = [], []
 
@@ -104,7 +104,7 @@ def t13(pg):
     assert pg.get_by_role("button", name="Download installer").count() == 4
 
 @check("14 Privacy tab shows the accepted terms version")
-def t14(pg): nav(pg, "Settings"); pg.get_by_role("tab", name="Privacy", exact=True).click(); see(pg, "Version 2.0")
+def t14(pg): nav(pg, "Settings"); pg.get_by_role("tab", name="Privacy", exact=True).click(); see(pg, "Version 2.1")
 
 @check("15 Calendar shows events and Join buttons")
 def t15(pg): nav(pg, "Calendar"); pg.wait_for_timeout(500); assert pg.get_by_role("button", name="Join", exact=False).count() >= 1
@@ -213,10 +213,49 @@ def gate_checks(b):
     for t, q in ((t18, "legal=1&notour=1"), (t19, "legal=1&notour=1"), (t20, ""), (t22, "quick=1"), (t23, "quick=1")):
         pg = open_app(b, q); t(pg); pg.close()
 
+def ask(pg, q):
+    nav(pg, "Assistant"); bx = pg.locator("textarea, input[type=text], input:not([type])").last; bx.fill(q); bx.press("Enter")
+def org(pg, tab):
+    nav(pg, "Organiser"); pg.get_by_role("tab", name=tab, exact=True).click()
+
+@check("31 Bill is read from a file, checked by the user, saved, and found by the Assistant")
+def t31(pg):
+    org(pg, "Bills & dates"); pg.get_by_role("button", name="Read a bill or receipt").click()
+    assert pg.get_by_label("Amount (optional)").input_value() == "84.3", "total, not subtotal"
+    assert pg.get_by_label("Due date").input_value() == "2030-02-14"; assert pg.get_by_label("Name").input_value() == "BrightPower Energy"
+    import datetime; soon = (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
+    pg.get_by_label("Due date").fill(soon); pg.get_by_label("Repeats").select_option("monthly"); pg.get_by_role("button", name="Save", exact=True).click()
+    see(pg, "Repeating costs: about €84.30 a month"); ask(pg, "Which bills are due in the next seven days?"); see(pg, "BrightPower Energy €84.30")
+    ask(pg, "which bills are due today?"); see(pg, "Nothing due in the next 0 days")
+
+@check("32 Tidy files: preview first, change on approval, undo")
+def t32(pg):
+    org(pg, "Tidy files"); pg.get_by_role("button", name="Choose folder").click(); pg.get_by_role("button", name="Preview").click(); see(pg, "2 files will change"); see(pg, "Documents / invoice.pdf")
+    pg.get_by_role("button", name="Yes, change 2 files").click(); see(pg, "2 files changed"); pg.get_by_role("button", name="Undo last change").click(); see(pg, "2 files put back")
+
+@check("33 Convert pictures shows new files; sound asks for FFmpeg")
+def t33(pg):
+    org(pg, "Convert files"); pg.get_by_role("button", name="Choose files").click(); see(pg, "2.3 MB → 303 KB")
+    pg.get_by_label("Convert to").select_option("mp3"); see(pg, "winget install Gyan.FFmpeg")
+
+@check("34 Lists, briefing, printer check and next meeting work by typing")
+def t34(pg):
+    ask(pg, "add milk and brown bread to my shopping list"); see(pg, "Added 2 items to your Shopping list")
+    ask(pg, "show my shopping list"); see(pg, "Brown bread"); ask(pg, "my printer is not working"); see(pg, "Office Printer is offline")
+    ask(pg, "What do I need to do tomorrow?"); see(pg, "Tomorrow's meetings"); ask(pg, "Give me my morning briefing"); see(pg, "Bills and dates in 7 days")
+    ask(pg, "Join next meeting"); pg.wait_for_timeout(500); t = pg.locator("body").inner_text(); assert any(x in t for x in ["Opening \"", "Your next meeting", "No meetings found", "You have 2 meetings now"]), "no meeting answer"
+    org(pg, "Lists"); see(pg, "Milk"); org(pg, "PC check"); pg.get_by_role("button", name="Check my PC").click(); see(pg, "same Wi-Fi")
+
+@check("35 Google: choose services, simple connect")
+def t35(pg):
+    nav(pg, "Settings"); pg.get_by_role("tab", name="Accounts", exact=True).click(); see(pg, "Choose what MyDesktop Ultra can use")
+    assert pg.get_by_label("Calendar: see and add events").is_checked() and not pg.get_by_label("Gmail: read-only inbox (needs Google approval for public use)").is_checked()
+    see(pg, "Connect Google account"); see(pg, "allowed: calendar, tasks, gmail")
+
 with sync_playwright() as p:
     chrome = os.environ.get("CHROME")
     b = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
-    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21, t24, t25, t26, t27, t28, t29]:
+    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21, t24, t25, t26, t27, t28, t29, t31, t32, t33, t34, t35]:
         pg = open_app(b); t(pg); pg.close()
     gate_checks(b)
     pub = sys.argv[2] if len(sys.argv) > 2 else None

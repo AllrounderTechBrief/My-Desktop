@@ -1,6 +1,6 @@
 # My Desktop Hub - Privacy Notice
 
-Version 2.0 - Effective 25 December 2026
+Version 2.1 - Effective 27 December 2026
 
 > Draft for review by a qualified solicitor before any paid release. Written for users in Ireland and the rest of the EU, the United Kingdom and India.
 
@@ -14,9 +14,9 @@ Version 2.0 - Effective 25 December 2026
 
 ## 1. Who we are
 
-The Streamic ("we", "us"), Adamstown, Lucan, Dublin, Ireland, publishes My Desktop Hub ("the app"). Contact for privacy questions and requests: thestreamic@gmail.com (subject "Privacy").
+The Streamic ("we", "us"), Adamstown, Lucan, Dublin, Ireland, publishes My Desktop Hub and MyDesktop Ultra ("the app"). Contact for privacy questions and requests: feedback@thestreamic.in (subject "Privacy").
 
-For India: grievance officer [NAME], thestreamic@gmail.com.
+For India: grievance officer Prerak Mehta (The Streamic), feedback@thestreamic.in, subject "Grievance".
 
 ## 2. What the app keeps on your PC
 
@@ -34,9 +34,22 @@ The app connects to these only when you set them up or use them. Each one receiv
 | Groq (AI, Beta) | Only the text, file text or question you send, with your own API key | To produce the answer you asked for |
 | Your own Supabase project (phone sync, optional) | Tasks, notes, dates and bookmarks you sync | To show them on your phone |
 | Claude Desktop or another MCP app (Beta) | Results of tools it asks for: day overview, tasks, file names, text of documents you point it to | To answer your questions in that app |
-| Open-Meteo (weather) | The coordinates of the city you choose | To show the weather |
+| MET Norway, api.met.no (weather) | The position of the city you choose, rounded to about 1 km. City names are searched inside the app, not online | To show the weather |
+| Your own AI site (ChatGPT, Gemini, Copilot or Claude), only in MyDesktop Ultra | Nothing from us. The app copies the text and opens the site; you decide whether to paste and send it under your own account | To let you use your own AI |
 | Wallpaper sites you pick | Your search words | To show pictures |
 | Microsoft Store / GitHub (updates) | A normal download request | To install or update the app |
+
+### Google user data
+
+You choose which Google services the app may use (Calendar, Tasks, Gmail, Drive) before Google asks you to allow them. The app uses this data only to show and update the features you see: your events, two-way task sync, a read-only inbox and Drive file names. It is stored only in the app's database on your PC, is never sent to us, and is never sold, used for advertising, used to judge creditworthiness, or read by us. It goes to an AI service only if you yourself choose text and press send for that one request.
+
+**My Desktop Hub's use and transfer of information received from Google APIs to any other app will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.** Google user data is not used to develop, improve or train generalised AI or machine-learning models.
+
+To stop: Settings → Accounts → Remove (this deletes the saved mail and events and tells Google to cancel access), or remove the app at https://myaccount.google.com/permissions.
+
+### Organiser features
+
+Bills, dates, lists, the clipboard helper, file tidying, conversion and the PC check run only on your PC. The clipboard helper is off until you turn it on, and keeps its list only in memory. Reading a bill uses text recognition on your PC, not AI in the cloud.
 
 ## 4. Data we may receive
 
@@ -53,6 +66,14 @@ We receive personal data only if you send it to us:
 - Update emails: your consent, which you can withdraw at any time.
 - Purchases and invoices (if any): performance of a contract and our legal obligations.
 - For users in India, where the Digital Personal Data Protection Act 2023 applies, we process the personal data you give us for the purpose stated when you give it, on the basis of your consent or a legitimate use the Act allows. You can withdraw consent as easily as you gave it.
+
+### Notice for users in India
+
+- **Personal data and purpose:** only what section 4 lists, only for the purpose shown there. What stays on your PC is not collected by us.
+- **Your rights:** get a summary of your data, correct or erase it, withdraw consent, and nominate someone to act for you. Email feedback@thestreamic.in with the subject "Privacy India".
+- **Grievances:** the grievance officer in section 1 aims to acknowledge within 48 hours and answer within one month, and in any case within the 90 days the DPDP Rules 2025 allow.
+- **Complaint:** if you are not satisfied, you may complain to the Data Protection Board of India once its complaint process applies to your case.
+- **Language:** a Hindi summary is shown in the app. Ask us if you need this notice in another language listed in the Eighth Schedule to the Constitution of India.
 
 ## 6. Sharing and transfers
 
@@ -72,7 +93,7 @@ In the app:
 - **Disconnect Claude & MCP:** remove "my-desktop-hub" from that app's settings.
 - **Review the terms you accepted:** Settings → Privacy.
 
-For data we hold (section 4), email thestreamic@gmail.com to ask for access, correction, deletion, restriction, a copy (portability), to object, or (India) to nominate someone to exercise your rights. We reply within one month (EU/UK) or within the time the Indian rules set.
+For data we hold (section 4), email feedback@thestreamic.in to ask for access, correction, deletion, restriction, a copy (portability), to object, or (India) to nominate someone to exercise your rights. We reply within one month (EU/UK) or within the time the Indian rules set.
 
 **Complaints:** please contact us first. You can also complain to the Data Protection Commission (Ireland, www.dataprotection.ie), the Information Commissioner's Office (UK, ico.org.uk), your local EU data protection authority, or, in India, the Data Protection Board of India after using our grievance process.
 

@@ -1,3 +1,4 @@
+import {Rich} from './ui'
 import {OwnAi} from './OwnAi'
 import {useEffect,useState} from 'react'
 import {api,listen,type AiReply} from '../lib/api'
@@ -35,7 +36,7 @@ export function ScreenLook(){
         <textarea aria-label="Text from the screen" className="input mt-1 h-28 w-full" value={text} onChange={e=>setText(e.target.value)} placeholder="No text was found in this window."/>
         <input aria-label="Your question" className="input mt-2 w-full" value={q} onChange={e=>setQ(e.target.value)} placeholder="What is this, and what should I do?" onKeyDown={e=>e.key==='Enter'&&!busy&&ask()}/>
         {pt&&<p className="mt-2 text-[14px]" aria-label="Pointer result">{pt}</p>}
-        {ans&&<div className="mt-3 whitespace-pre-wrap rounded bg-black/10 p-3 text-[14px]" aria-label="Answer">{ans.text}</div>}
+        {ans&&<div className="mt-3 whitespace-pre-wrap rounded bg-black/10 p-3 text-[14px]" aria-label="Answer"><Rich t={ans.text}/></div>}
       </>}
       <div className="mt-4 flex justify-end gap-2">
         <button className="btn" onClick={close}>Close</button>

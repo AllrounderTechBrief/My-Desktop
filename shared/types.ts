@@ -4,7 +4,7 @@ export interface Item<T=any>{id:string;kind:Kind;data:T;updated_at:string;delete
 export interface Task{title:string;notes?:string;due?:string|null;hasTime?:boolean;priority:'H'|'M'|'L';category?:string;recur?:'daily'|'weekly'|'monthly'|null;done:boolean;doneAt?:string|null;snoozeUntil?:string|null;gtask?:{account:string;id:string;updated?:string}|null;gevent?:{account:string;id:string}|null}
 export interface Note{title:string;body:string;checklist:{text:string;done:boolean;head?:boolean}[];tags:string[];pinned:boolean;color?:'yellow'|'blue'|'green'|'pink'|'purple'}
 export interface Category{name:string;color:string}
-export interface ImportantDate{title:string;date:string;yearly:boolean}
+export interface ImportantDate{title:string;date:string;yearly:boolean;repeat?:"none"|"monthly"|"yearly";category?:"bill"|"renewal"|"birthday";amount?:number|null;currency?:string}
 export interface Shortcut{name:string;target:string;group:string;icon?:string;order?:number}
 export interface Bookmark{title:string;url:string}
 export interface WallItem{provider:'builtin'|'local'|'wikimedia'|'unsplash'|'bing';url:string;thumb:string;title:string;author?:string;source?:string;license?:string;licenseUrl?:string}

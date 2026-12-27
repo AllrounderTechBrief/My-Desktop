@@ -24,7 +24,7 @@ add('note',{title:'Packing',body:'',checklist:[{text:'Passport',done:true},{text
 add('date',{title:'Sam birthday',date:ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+9)),yearly:true})
 add('bookmark',{title:'Example docs',url:'https://example.com/docs'})
 ;[['Work','folder','work'],['Projects','code','work'],['Video','video','work'],['Photos','image','Personal'],['Travel','plane','Personal'],['Backup','cloud','Tools'],['Tools','wrench','Tools']].forEach(([name,icon,group],i)=>add('shortcut',{name,icon,group:group==='work'?'Work':group,target:'C:\\Sample\\'+name,order:i}))
-let settings:Record<string,any>={userName:'Sam',theme:'dark',welcomed:!!new URLSearchParams(location.search).get('welcomed')||!new URLSearchParams(location.search).has('welcome'),calTz:'Europe/Dublin',city:{name:'Springfield, US',lat:39.8,lon:-89.6},clipboardOn:false,toolkitShown:!new URLSearchParams(location.search).has('toolkit'),tourHide:new URLSearchParams(location.search).has('notour'),...(new URLSearchParams(location.search).has('legal')?{}:{legalAccepted:{version:'2.0',at:'2026-12-25T08:00:00Z',region:'eu',lang:'en',adult:true,privacy:true,updates:false}}),routines:[{id:'r1',name:'Start work',steps:[{kind:'app',target:'startapp:outlook',label:'Outlook'},{kind:'app',target:'startapp:teams',label:'Microsoft Teams'},{kind:'site',target:'https://github.com',label:'github.com'},{kind:'focus',target:'25',label:'Focus timer'}]}]}
+let settings:Record<string,any>={userName:'Sam',theme:'dark',welcomed:!!new URLSearchParams(location.search).get('welcomed')||!new URLSearchParams(location.search).has('welcome'),calTz:'Europe/Dublin',city:{name:'Springfield, US',lat:39.8,lon:-89.6},clipboardOn:false,toolkitShown:!new URLSearchParams(location.search).has('toolkit'),tourHide:new URLSearchParams(location.search).has('notour'),...(new URLSearchParams(location.search).has('legal')?{}:{legalAccepted:{version:'2.1',at:'2026-12-25T08:00:00Z',region:'eu',lang:'en',adult:true,privacy:true,updates:false}}),routines:[{id:'r1',name:'Start work',steps:[{kind:'app',target:'startapp:outlook',label:'Outlook'},{kind:'app',target:'startapp:teams',label:'Microsoft Teams'},{kind:'site',target:'https://github.com',label:'github.com'},{kind:'focus',target:'25',label:'Focus timer'}]}]}
 const th=new URLSearchParams(location.search).get('theme');if(th)settings.theme=th
 const accounts:any[]=[{id:'a1',provider:'google',email:'sam.sample@example.com',label:'Personal',color:'#ef4444',unread:8,status:'ok',lastSync:ago(2),calStatus:'ok',calLastSync:ago(2)},{id:'a2',provider:'google',email:'sam.work@example.org',label:'Project',color:'#10b981',unread:14,status:'ok',lastSync:ago(2),calStatus:'ok',calLastSync:ago(4)},{id:'a3',provider:'microsoft',email:'sam@contoso-example.com',label:'Work (M365)',color:'#3b82f6',unread:0,status:'ok',calStatus:'ok',calLastSync:ago(1)},{id:'a4',provider:'ics',email:'iCloud family link',label:'Family (iCloud)',color:'#f59e0b',unread:0,status:'ok',calStatus:'ok',calLastSync:ago(35)},{id:'a5',provider:'microsoft',email:'sam@fabrikam-example.net',label:'Client B',color:'#8b5cf6',unread:0,status:'ok',calStatus:'consent',calLastSync:null}]
 const cals:any[]=[{accountId:'a1',id:'c1',provider:'google',name:'Sam (primary)',editable:true,visible:true,primary:true},{accountId:'a1',id:'c1b',provider:'google',name:'Holidays',editable:false,visible:true,primary:false},{accountId:'a2',id:'c2',provider:'google',name:'Project Atlas',editable:true,visible:true,primary:true},{accountId:'a3',id:'c3',provider:'microsoft',name:'Calendar',editable:true,visible:true,primary:true},{accountId:'a4',id:'c4',provider:'ics',name:'Family',editable:false,visible:true,primary:true},{accountId:'a5',id:'c5',provider:'microsoft',name:'Calendar',editable:true,visible:false,primary:true}].map(c=>({...c,color:accounts.find(a=>a.id===c.accountId).color}))
@@ -74,6 +74,17 @@ export async function installMock(){
       case 'settings_get':return settings
       case 'setting_set':settings={...settings,[a.key]:a.value};return
       case 'accounts_list':return accounts
+      case 'org_plan_tidy':return {id:'p1',moves:[{from:'C:\\Sample\\Downloads\\invoice.pdf',to:'C:\\Sample\\Downloads\\Documents\\invoice.pdf'},{from:'C:\\Sample\\Downloads\\beach.png',to:'C:\\Sample\\Downloads\\Images\\beach.png'}],skipped:1}
+      case 'org_plan_rename':return {id:'p2',moves:[],skipped:0}
+      case 'org_apply':return a.id==='p1'?{done:2,failed:[]}:{done:0,failed:['x']}
+      case 'org_undo':return {done:2,failed:[]}
+      case 'org_has_ffmpeg':return false
+      case 'org_convert':return {done:(a.paths??[]).map((p:string)=>({from:p,to:p.replace(/[^\\]+$/,'Converted\\beach.'+a.to),before:2400000,after:310000})),failed:[]}
+      case 'org_pc_check':return [{ok:false,title:'Office Printer is offline',fix:'Check it is switched on and on the same Wi-Fi or cable.'},{ok:true,title:'Drive C: has 120 GB free of 476 GB',fix:''}]
+      case 'join_open':(window as any).__joined=a.url;return null
+      case 'plugin:dialog|open':return a?.options?.directory?'C:\\Sample\\Downloads':a?.options?.multiple?['C:\\Sample\\beach.png']:'C:\\Sample\\bill.pdf'
+      case 'attach_read':return {path:a.path,name:'bill.pdf',size:900,kind:'document',text:'BrightPower Energy\nInvoice 5521\nSubtotal €70.00\nTotal due €84.30\nDue date 14/02/2030'}
+      case 'google_services':return {chosen:['calendar','tasks'],granted:{a1:['calendar','tasks','gmail']},builtin:true}
       case 'google_configured':return true
       case 'gmail_list':return a.accountId?mails.filter(m=>m.accountId===a.accountId):mails
       case 'gmail_search':return mails.filter(m=>(m.subject+m.from).toLowerCase().includes(a.q.toLowerCase()))
@@ -154,7 +165,7 @@ export async function installMock(){
       case 'tester_consent_email':if(!String(a?.name??'').trim())throw {msg:'Type your full name first.'};(window as any).__consentMail=a.name;return null
       case 'ask_own_ai':(window as any).__ownAi={target:a.target,text:a.text};return null
       case 'screen_point':return {found:true,say:'Click Retry',name:'Retry'}
-      case 'screen_ask':return {text:'Error 1603 means the installer could not finish. 1. Restart the PC. 2. Run the installer again as administrator.',provider:'groq',model:'mock',ms:5,truncated:false}
+      case 'screen_ask':return {text:'**Fix:** Error 1603 means the installer could not finish. 1. Restart the PC. 2. Run the installer again as administrator.',provider:'groq',model:'mock',ms:5,truncated:false}
       case 'quick_ask':case 'quick_hide':case 'quickbar_set':return null
       case 'auto_backups_list':return [['C:\\Users\\Sam\\AppData\\Roaming\\com.workdesk.desktop\\backups\\auto-20261225-081500-before-2.3.2-from-2.3.1.sqlite','auto-20261225-081500-before-2.3.2-from-2.3.1.sqlite']]
       case 'debug_info':return '{"app":"2.3.2"}'
