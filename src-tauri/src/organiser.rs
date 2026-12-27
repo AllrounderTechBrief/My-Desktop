@@ -457,13 +457,17 @@ mod tests {
     use super::*;
     use crate::testutil::*;
 
+    // The Windows temp folder is inside AppData, which safe_dir refuses on purpose.
+    fn user_dir() -> tempfile::TempDir {
+        if cfg!(windows) { tempfile::tempdir_in(dirs::home_dir().unwrap()).unwrap() } else { tempfile::tempdir().unwrap() }
+    }
     fn touch(d: &Path, n: &str) {
         std::fs::write(d.join(n), n).unwrap();
     }
     #[test]
     fn tidy_previews_moves_never_overwrites_and_undoes() {
         let (c, _k) = test_core();
-        let t = tempfile::tempdir().unwrap();
+        let t = user_dir();
         let d = t.path();
         for n in ["a.pdf", "b.JPG", "c.lnk", "d.tmp", "odd"] {
             touch(d, n);
@@ -485,7 +489,7 @@ mod tests {
     #[test]
     fn file_that_appears_after_preview_is_not_replaced() {
         let (c, _k) = test_core();
-        let t = tempfile::tempdir().unwrap();
+        let t = user_dir();
         touch(t.path(), "x.pdf");
         let p = plan_tidy(&t.path().to_string_lossy(), "type", "").unwrap();
         std::fs::create_dir(t.path().join("Documents")).unwrap();
@@ -497,7 +501,7 @@ mod tests {
     }
     #[test]
     fn dated_folder_filter_and_rename() {
-        let t = tempfile::tempdir().unwrap();
+        let t = user_dir();
         for n in ["report 1.docx", "report 2.docx", "photo.png"] {
             touch(t.path(), n);
         }
@@ -515,7 +519,9 @@ mod tests {
     fn risky_folders_refused() {
         assert!(safe_dir("/").is_err() && safe_dir("relative").is_err());
         assert!(safe_dir(&dirs::home_dir().unwrap().to_string_lossy()).is_err());
-        let t = tempfile::tempdir().unwrap();
+        #[cfg(windows)]
+        assert!(safe_dir(&tempfile::tempdir().unwrap().path().to_string_lossy()).is_err(), "AppData is refused");
+        let t = user_dir();
         touch(t.path(), "package.json");
         std::fs::create_dir(t.path().join("src")).unwrap();
         assert!(safe_dir(&t.path().join("src").to_string_lossy()).is_err());
