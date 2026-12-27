@@ -2,6 +2,7 @@ mod cal;
 mod core;
 mod creator;
 mod screen;
+mod edition;
 mod desktop;
 mod winlayout;
 mod desk;
@@ -139,6 +140,36 @@ async fn screen_point(app: AppHandle, s: S<'_>, app_name: String, title: String,
         }
     });
     Ok(json!({"found": true, "say": say, "name": c.name}))
+}
+#[tauri::command]
+fn edition_info() -> serde_json::Value {
+    serde_json::json!({"edition": edition::EDITION, "consentVersion": edition::CONSENT_VERSION})
+}
+/// Opens the user's own mail app with the consent e-mail to the owner. Nothing is sent by Ultra.
+#[tauri::command]
+fn tester_consent_email(name: String) -> R<()> {
+    let url = edition::consent_mailto(&name)?;
+    if let Ok(mut c) = arboard::Clipboard::new() {
+        let _ = c.set_text(format!("{}\n\n{}", edition::consent_subject(), edition::consent_body(&name)));
+    }
+    #[cfg(windows)]
+    {
+        desktop::hidden_command("explorer.exe").arg(&url).spawn()?;
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = url;
+        fail("E-mail opens only on Windows.")
+    }
+}
+/// Copies text to the clipboard and opens the user's own AI site from a fixed list. Ultra sends nothing.
+#[tauri::command]
+async fn ask_own_ai(app: AppHandle, target: String, text: String) -> R<()> {
+    let u = edition::own_ai_url(&target)?;
+    arboard::Clipboard::new().and_then(|mut c| c.set_text(text)).map_err(|_| AppErr::from("Could not copy to the clipboard.".to_string()))?;
+    app.opener().open_url(u, None::<&str>)?;
+    Ok(())
 }
 #[tauri::command]
 async fn screen_hint_close(app: AppHandle) -> R<()> {
@@ -416,6 +447,9 @@ async fn ai_briefing(s: S<'_>, use_ai: bool) -> R<ai::Briefing> {
 }
 #[tauri::command]
 async fn toolkit_ai_key_set(s: S<'_>, provider: String, api_key: Option<String>) -> R<()> {
+    if api_key.is_some() && !edition::cloud_allowed() {
+        return fail("This edition uses only AI on your PC. Cloud AI keys are not used.");
+    }
     let acct = toolkit::ai_account(&provider)?;
     match api_key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty()) {
         Some(k) if k.len() <= 512 && !k.chars().any(char::is_whitespace) => s.secrets.set(acct, &k),
@@ -1271,7 +1305,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            agent_usage, screen_look, screen_ask, screen_point, screen_hint_close, quick_ask, quick_hide, quickbar_set, auto_backups_list, debug_info, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
+            agent_usage, screen_look, screen_ask, screen_point, screen_hint_close, edition_info, tester_consent_email, ask_own_ai, quick_ask, quick_hide, quickbar_set, auto_backups_list, debug_info, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,

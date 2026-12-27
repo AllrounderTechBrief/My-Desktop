@@ -1,3 +1,4 @@
+import {OwnAi} from './OwnAi'
 import {useEffect,useState} from 'react'
 import {api,listen,type AiReply} from '../lib/api'
 import {useApp} from '../lib/store'
@@ -30,7 +31,7 @@ export function ScreenLook(){
       {c.blocked?<p className="mt-3">This looks like a private window (passwords, banking or sign-in), so nothing was captured.</p>:<>
         <p className="mt-1 text-[13px] opacity-70">{c.app} · {c.title}</p>
         {c.png&&<img src={`data:image/png;base64,${c.png}`} alt="Captured window" className="mt-3 max-h-[220px] w-full rounded object-contain"/>}
-        <p className="mt-3 text-[13px]">Only this text is sent to AI. The picture stays on this PC and isn't saved. Delete anything private first.</p>
+        <p className="mt-3 text-[13px]">Only this text is sent to AI, or copied to your own AI. The picture stays on this PC and isn't saved. Delete anything private first.</p>
         <textarea aria-label="Text from the screen" className="input mt-1 h-28 w-full" value={text} onChange={e=>setText(e.target.value)} placeholder="No text was found in this window."/>
         <input aria-label="Your question" className="input mt-2 w-full" value={q} onChange={e=>setQ(e.target.value)} placeholder="What is this, and what should I do?" onKeyDown={e=>e.key==='Enter'&&!busy&&ask()}/>
         {pt&&<p className="mt-2 text-[14px]" aria-label="Pointer result">{pt}</p>}
@@ -38,6 +39,7 @@ export function ScreenLook(){
       </>}
       <div className="mt-4 flex justify-end gap-2">
         <button className="btn" onClick={close}>Close</button>
+        {!c.blocked&&<OwnAi text={(q.trim()?q.trim()+'\n\n':'')+text}/>}
         {!c.blocked&&c.controls?.length>0&&<button className="btn" disabled={busy} onClick={point} title="Draws a box around the button. You click it yourself.">Show me where</button>}
         {!c.blocked&&<button className="btn btn-p" disabled={busy||!text.trim()} onClick={ask}>{busy?'Asking…':'Send text to AI'}</button>}
       </div>

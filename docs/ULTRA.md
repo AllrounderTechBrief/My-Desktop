@@ -17,3 +17,9 @@ MyDesktop Ultra is a separate app from My Desktop Hub. It installs in its own fo
 5. Click **Send text to AI**. Check: you get steps back.
 6. Open a password manager or bank page and press **Ctrl+Alt+L**. Check: it says nothing was captured.
 7. Press Ctrl+Alt+L on Notepad again, type `open the File menu`, click **Show me where**. Check: a blue box appears around **File** in Notepad and disappears after 20 seconds. Clicking through it still works.
+
+## 1.2.0: two editions
+- Public installer: `MyDesktopUltra-Setup.exe` (Releases page). Settings → AI (Beta) shows "This edition uses only AI on your PC".
+- Tester installer: private draft release, see `docs/TESTER-PROGRAM.md`.
+- Test "Ask my own AI": Ctrl+Alt+L on Notepad → pick Gemini → **Ask my own AI** → Gemini opens → Ctrl+V pastes the text.
+- Test consent (tester): Settings → AI (Beta) → type name → **Open consent e-mail** → Send → tick box → Withdraw consent.

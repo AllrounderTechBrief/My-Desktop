@@ -24,7 +24,7 @@ export interface WakeStatus{enabled:boolean;listening:boolean;enrolled:boolean;s
 export interface ExecutedStep{op:string;label:string;page?:string|null;itemId?:string|null;target?:string|null;undo?:any}
 export interface CreatorApp{id:string;name:string;exe:string;path:string|null}
 export interface AgentUsage{ready:boolean;today:number;limit:number|null;remaining:number|null;model:string;resetAt?:number|null}
-export interface AiCfg{enabled:boolean;consent:boolean;order:string[];keys:{groq:boolean;openrouter:boolean};models:Record<string,string>}
+export interface AiCfg{enabled:boolean;consent:boolean;order:string[];keys:{groq:boolean;openrouter:boolean};models:Record<string,string>;edition?:'public'|'tester'}
 export interface Attached{path:string;name:string;size:number;kind:'text'|'image';text:string}
 export interface AiReply{text:string;provider:string;model:string;ms:number;truncated:boolean;cached?:boolean}
 export interface QuickTask{title:string;date?:string|null;time?:string|null;priority:'H'|'M'|'L';notes:string}
@@ -46,6 +46,9 @@ export const api={
   tkAiConfigured:()=>c<{groq:boolean;openrouter:boolean}>('toolkit_ai_configured'),
   tkAiKeySet:(provider:'groq'|'openrouter',apiKey:string|null)=>c('toolkit_ai_key_set',{provider,apiKey}),
   aiStatus:()=>c<AiCfg>('ai_status'),
+  editionInfo:()=>c<{edition:'public'|'tester';consentVersion:string}>('edition_info'),
+  testerConsentEmail:(name:string)=>c('tester_consent_email',{name}),
+  askOwnAi:(target:string,text:string)=>c('ask_own_ai',{target,text}),
   agentUsage:()=>c<AgentUsage>('agent_usage'),
   quickAsk:(text:string)=>c('quick_ask',{text}),
   screenLook:()=>c<import('../components/ScreenLook').Capture>('screen_look'),

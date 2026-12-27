@@ -4,6 +4,7 @@ import {useApp} from '../lib/store'
 import {api,errMsg,type AiCfg,type AiReply,type QuickTask,type AiBriefing} from '../lib/api'
 import {Switch,Drawer} from './ui'
 import {makeDue} from '../lib/util'
+import {OwnAi} from './OwnAi'
 
 const NAME:Record<string,string>={groq:'Groq (cloud, free key, about 100 requests a day)',openrouter:'OpenRouter (cloud, free models)',ollama:'Ollama (on this PC, private)'}
 const demo=!!import.meta.env.VITE_DEMO
@@ -23,11 +24,10 @@ export function AiSettings(){
   const setModel=(p:string,m:string)=>{set(`aiModel_${p}`,m);setCfg(c=>c&&({...c,models:{...c.models,[p]:m}}))}
   return <div className="space-y-3">
     <div className="row !px-0"><div className="flex-1"><div>Use AI</div><div className="t3 text-[12px]">Off by default. Opening apps, files and folders never uses AI.</div></div><Switch on={cfg.enabled} label="Use AI" onChange={v=>put('aiEnabled',v)}/></div>
-    <div className="rounded-lg p-3 text-[13px]" style={{background:'#f59e0b18',border:'1px solid #f59e0b55'}}>
-      <b>Your privacy choice.</b> With a cloud provider, only the text you send in a request goes to that provider, under its own privacy terms (some free models may log or train on prompts). The Streamic never receives your prompts. Built-in commands (open apps, files, folders, shortcuts, tasks) never use AI. See the Licence (EULA) section 9.1.
-      <label className="mt-2 flex items-center gap-2"><input type="checkbox" checked={cfg.consent} onChange={e=>put('aiConsent',e.target.checked)}/>I understand. Allow Groq with my own key.</label>
-    </div>
-    <div className="t2 text-[12.5px]">Only requests that are not built-in commands go to Groq. The Assistant shows how many are left today.</div>
+    {cfg.edition==='public'?<div className="rounded-lg p-3 text-[13px]" style={{background:'#10b98118',border:'1px solid #10b98155'}} aria-label="Local AI only">
+      <b>This edition uses only AI on your PC.</b> Nothing is sent to any AI company. Install Ollama (Settings → App Toolkit) for AI here, or use <b>Ask my own AI</b> to copy text to ChatGPT, Gemini, Copilot or Claude under your own account.
+      <TesterRequest public/>
+    </div>:<TesterConsent cfg={cfg} put={put}/>}
     {cfg.order.map((p,i)=><div key={p} className="glass rounded-lg p-3">
       <div className="flex items-center gap-2"><b className="flex-1 text-[14px]">{cfg.order.length>1?`${i+1}. `:''}{NAME[p]}</b>
         {p!=='ollama'&&(cfg.keys as any)[p]&&<span className="text-[12px] text-emerald-600"><CheckCircle2 size={13} className="inline"/> Key saved</span>}
@@ -42,6 +42,29 @@ export function AiSettings(){
         <button className="btn !py-1 text-[12.5px]" disabled={!!busy} onClick={()=>fetchModels(p)}>{busy==='m'+p?<Loader2 size={13} className="animate-spin"/>:null}Load models</button>
         <button className="btn !py-1 text-[12.5px]" disabled={!!busy} onClick={()=>test(p)}>{busy==='t'+p?<Loader2 size={13} className="animate-spin"/>:null}Test</button></div>
     </div>)}
+  </div>
+}
+
+/** Closed test: written consent by e-mail to the owner before cloud AI can be allowed. */
+function TesterConsent({cfg,put}:{cfg:AiCfg;put:(k:string,v:any)=>void}){
+  const {settings}=useApp() as any
+  const [mailed,setMailed]=useState(!!settings?.aiConsentAt)
+  return <div className="rounded-lg p-3 text-[13px]" style={{background:'#f59e0b18',border:'1px solid #f59e0b55'}} aria-label="Tester consent">
+    <b>Closed test: cloud AI needs your written consent.</b> With a cloud provider, only the text you send goes from this PC to that provider, under its own terms (free tiers may log or train on prompts). The Streamic never receives your prompts. Built-in commands never use AI.
+    {cfg.consent&&settings?.aiConsentName?<div className="mt-2 text-emerald-700 dark:text-emerald-400">Consent given by {settings.aiConsentName} on {String(settings.aiConsentAt??'').slice(0,10)} (version {settings.aiConsentVersion}). <button className="btn !py-1 text-[12.5px] ml-1" onClick={()=>{put('aiConsent',false);put('aiEnabled',false);put('aiConsentName',null);put('aiConsentAt',null);put('aiConsentVersion',null);setMailed(false)}}>Withdraw consent</button></div>
+    :<TesterRequest onMailed={()=>setMailed(true)}>
+      <label className="mt-2 flex items-center gap-2"><input type="checkbox" disabled={!mailed} checked={cfg.consent} onChange={async e=>{if(!e.target.checked){put('aiConsent',false);return}const v=await api.editionInfo().catch(()=>({consentVersion:'?'}) as any);put('aiConsentVersion',v.consentVersion);put('aiConsentAt',new Date().toISOString());put('aiConsent',true)}}/>I have sent the consent e-mail and I agree to its terms.</label>
+    </TesterRequest>}
+  </div>
+}
+function TesterRequest({public:pub,onMailed,children}:{public?:boolean;onMailed?:()=>void;children?:any}){
+  const {set,toast}=useApp()
+  const [name,setName]=useState('')
+  const mail=async()=>{try{await api.testerConsentEmail(name);if(!pub)set('aiConsentName',name.trim());onMailed?.();toast('Your mail app opened. Check the text and press Send yourself.','ok')}catch(e){toast(errMsg(e),'err')}}
+  return <div className="mt-2">
+    <div className="t2 text-[12.5px]">{pub?'Want to join the closed test with cloud AI? E-mail your written consent to The Streamic.':'Step 1: type your full name and open the consent e-mail. Step 2: press Send in your mail app. Step 3: tick the box.'}</div>
+    <div className="mt-1.5 flex flex-wrap items-center gap-2"><input className="input !w-auto flex-1" aria-label="Your full name" placeholder="Your full name" value={name} onChange={e=>setName(e.target.value)}/><button className="btn !py-1 text-[12.5px]" disabled={name.trim().length<2} onClick={mail}><Mail size={14}/>{pub?'Request tester access':'Open consent e-mail'}</button></div>
+    {children}
   </div>
 }
 
@@ -68,6 +91,7 @@ export function AiTools({onClose,init}:{onClose:()=>void;init?:AiToolsInit}){
       <div className="mb-1.5 flex items-center gap-2"><button className="btn !py-1 text-[12.5px]" disabled={!!busy} onClick={paste}><Spin k="paste"/><ClipboardPaste size={14}/>Paste from clipboard</button><span className="t3 text-[11.5px]">Nothing is sent until you press a button below.</span></div>
       <textarea className="input w-full" rows={8} placeholder="Paste text, or describe the email to draft, or ask a question…" value={text} onChange={e=>setText(e.target.value)}/>
       <div className="my-2 flex flex-wrap gap-1.5">{TASKS.map(([k,l])=><button key={k} className={'btn !py-1 text-[12.5px]'+(hint===k?' btn-p':'')} disabled={!!busy||!text.trim()} onClick={()=>{setHint('');runTask(k)}}><Spin k={k}/>{l}</button>)}</div>
+      <div className="mb-2"><OwnAi text={text}/></div>
       <label className="t3 flex items-center gap-2 text-[12px]">Translate to<input className="input !w-40" value={lang} onChange={e=>setLang(e.target.value)}/></label>
       {out&&<div className="glass mt-3 rounded-lg p-3"><div className="whitespace-pre-wrap text-[13.5px]">{out.text}</div>
         <div className="t3 mt-2 flex items-center gap-2 text-[11.5px]"><span className="flex-1">{out.provider} · {out.model} · {out.cached?'saved answer, 0 requests used':`${(out.ms/1000).toFixed(1)} s`}{out.truncated?' · long text was shortened':''}</span>

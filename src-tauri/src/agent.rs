@@ -178,7 +178,7 @@ fn ready(core: &Core) -> R<String> {
     if !ai::enabled(core) {
         return fail("AI is off. Turn it on in Settings → AI.");
     }
-    let Some(k) = ai::key(core, "groq") else { return fail("Add your free Groq key in Settings → AI.") };
+    let Some(k) = ai::key(core, "groq") else { return fail(if crate::edition::cloud_allowed() { "Add your free Groq key in Settings → AI." } else { "This edition uses only AI on your PC. Built-in commands still work." }) };
     if !ai::consent(core) {
         return fail("Accept the privacy notice in Settings → AI first.");
     }
@@ -465,6 +465,7 @@ mod tests {
     fn setup(c: &Core) {
         c.set_setting("aiEnabled", &json!(true)).unwrap();
         c.set_setting("aiConsent", &json!(true)).unwrap();
+        c.set_setting("aiConsentVersion", &json!(crate::edition::CONSENT_VERSION)).unwrap();
         c.secrets.set("ai:groq", "gsk_test").unwrap();
     }
 

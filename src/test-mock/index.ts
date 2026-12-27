@@ -149,6 +149,10 @@ export async function installMock(){
       case 'app_fill':return null
       case 'legal_open':return null
       case 'screen_look':return {title:'Install failed - Windows Installer',app:'msiexec.exe',png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',text:'Error 1603: A fatal error occurred during installation.',blocked:false,controls:[{name:'Retry',kind:'button',x:10,y:10,w:80,h:30},{name:'Cancel',kind:'button',x:100,y:10,w:80,h:30}]}
+      case 'ai_status':{const ed=(import.meta as any).env.VITE_EDITION||'tester';return {enabled:!!settings.aiEnabled,consent:!!settings.aiConsent,order:ed==='public'?['ollama']:['groq','openrouter','ollama'],keys:{groq:false,openrouter:false},models:{groq:'',openrouter:'',ollama:''},edition:ed}}
+      case 'edition_info':return {edition:(import.meta as any).env.VITE_EDITION||'tester',consentVersion:'2026-12-27'}
+      case 'tester_consent_email':if(!String(a?.name??'').trim())throw {msg:'Type your full name first.'};(window as any).__consentMail=a.name;return null
+      case 'ask_own_ai':(window as any).__ownAi={target:a.target,text:a.text};return null
       case 'screen_point':return {found:true,say:'Click Retry',name:'Retry'}
       case 'screen_ask':return {text:'Error 1603 means the installer could not finish. 1. Restart the PC. 2. Run the installer again as administrator.',provider:'groq',model:'mock',ms:5,truncated:false}
       case 'quick_ask':case 'quick_hide':case 'quickbar_set':return null

@@ -1,6 +1,6 @@
 """Golden 20: browser checks of the app's main journeys on the mock build (fictional data).
 Build:  VITE_MOCK=1 npx vite build --base ./ --outDir mock-dist
-Run:    python tests/golden/golden.py mock-dist        (CHROME=/path/to/chrome to use an installed browser)
+Run:    python tests/golden/golden.py mock-dist [mock-dist-public]        (CHROME=/path/to/chrome to use an installed browser)
 Exit code 0 only when every check passes. Windows-only behaviour is checked by docs/GOLDEN-20.md on a real PC."""
 import functools, http.server, os, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
@@ -12,6 +12,11 @@ Handler = functools.partial(Quiet, directory=ROOT)
 srv = socketserver.TCPServer(("127.0.0.1", 0), Handler)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f"http://127.0.0.1:{srv.server_address[1]}/index.html"
+def serve_dir(d):
+    h = functools.partial(Quiet, directory=os.path.abspath(d))
+    s2 = socketserver.TCPServer(("127.0.0.1", 0), h)
+    threading.Thread(target=s2.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{s2.server_address[1]}/index.html"
 PAGES = ["Home", "Assistant", "Mail", "Calendar", "Tasks", "Notes", "Files", "Focus", "Layouts", "Creator", "Settings"]
 TABS = ["Profile", "Appearance", "Accounts", "Voice", "Phone sync", "Widgets", "Notifications & startup", "Privacy", "Backup", "Routines", "AI (Beta)", "Claude & MCP (Beta)", "Help & About", "App Toolkit"]
 results, errors = [], []
@@ -152,6 +157,24 @@ def t27(pg):
     pg.get_by_role("dialog", name="Look at my screen").get_by_role("button", name="Close", exact=True).click(); pg.wait_for_timeout(200)
     assert pg.get_by_text("Only this text is sent to AI").count() == 0
 
+@check("28 Ultra: Ask my own AI copies the text and opens only the chosen site (Ultra sends nothing)")
+def t28(pg):
+    nav(pg, "Assistant"); pg.get_by_role("button", name="Look at my screen").click(); see(pg, "Error 1603")
+    d = pg.get_by_role("dialog", name="Look at my screen")
+    d.get_by_label("Your own AI").select_option("gemini"); d.get_by_role("button", name="Ask my own AI").click()
+    see(pg, "In Gemini, press Ctrl+V")
+    o = pg.evaluate("window.__ownAi"); assert o["target"] == "gemini" and "Error 1603" in o["text"], o
+
+@check("29 Tester: cloud AI stays locked until the consent e-mail is opened, ticked, and can be withdrawn")
+def t29(pg):
+    nav(pg, "Settings"); pg.get_by_role("tab", name="AI (Beta)", exact=True).click(); see(pg, "Closed test: cloud AI needs your written consent")
+    box = pg.get_by_label("Tester consent").locator("input[type=checkbox]")
+    assert box.is_disabled()
+    pg.get_by_label("Your full name").fill("Asha Rao"); pg.get_by_role("button", name="Open consent e-mail").click()
+    see(pg, "press Send yourself"); assert pg.evaluate("window.__consentMail") == "Asha Rao"
+    box.click(); see(pg, "Consent given by Asha Rao")
+    pg.get_by_role("button", name="Withdraw consent").click(); see(pg, "Step 1: type your full name")
+
 @check("17 Search opens with Ctrl+K")
 def t17(pg): pg.keyboard.press("Control+k"); pg.wait_for_timeout(400); pg.keyboard.press("Escape")
 
@@ -193,9 +216,20 @@ def gate_checks(b):
 with sync_playwright() as p:
     chrome = os.environ.get("CHROME")
     b = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
-    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21, t24, t25, t26, t27]:
+    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21, t24, t25, t26, t27, t28, t29]:
         pg = open_app(b); t(pg); pg.close()
     gate_checks(b)
+    pub = sys.argv[2] if len(sys.argv) > 2 else None
+    if pub:
+        @check("30 Public edition: only AI on this PC, no cloud key boxes, tester request by e-mail")
+        def t30(pg):
+            nav(pg, "Settings"); pg.get_by_role("tab", name="AI (Beta)", exact=True).click(); see(pg, "This edition uses only AI on your PC")
+            assert pg.get_by_placeholder("Paste API key").count() == 0
+            see(pg, "Ollama (on this PC, private)"); assert pg.get_by_text("Groq (cloud").count() == 0
+            pg.get_by_label("Your full name").fill("Ravi K"); pg.get_by_role("button", name="Request tester access").click(); see(pg, "press Send yourself")
+        BASE_PUB = serve_dir(pub)
+        pg = b.new_page(viewport={"width": 1400, "height": 860}); pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto(f"{BASE_PUB}?notour=1"); pg.wait_for_timeout(1200); t30(pg); pg.close()
     b.close()
 srv.shutdown()
 for name, ok, why in results:

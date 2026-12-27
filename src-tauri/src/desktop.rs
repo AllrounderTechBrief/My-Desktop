@@ -220,7 +220,7 @@ pub fn search_files(query: &str, folders_only: bool) -> Vec<FileMatch> {
 }
 
 #[cfg(windows)]
-fn hidden_command(command: &str) -> std::process::Command {
+pub(crate) fn hidden_command(command: &str) -> std::process::Command {
     use std::os::windows::process::CommandExt;
     let mut c = std::process::Command::new(command);
     c.creation_flags(0x0800_0000);
@@ -749,7 +749,7 @@ mod tests {
 // ---------- email drafts (never sent by the app) ----------
 const MAILTO_BODY_MAX: usize = 1500;
 
-fn pct(s: &str) -> String {
+pub(crate) fn pct(s: &str) -> String {
     let mut o = String::new();
     for b in s.replace("\r\n", "\n").replace('\n', "\r\n").bytes() {
         if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {

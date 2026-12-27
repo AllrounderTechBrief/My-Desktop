@@ -30,7 +30,7 @@ fn cloud(p: &str) -> bool {
     p != "ollama"
 }
 pub(crate) fn key(core: &Core, p: &str) -> Option<String> {
-    if !cloud(p) {
+    if !cloud(p) || !crate::edition::cloud_allowed() {
         return None;
     }
     core.secrets.get(&format!("ai:{p}")).filter(|k| !k.is_empty())
@@ -38,8 +38,10 @@ pub(crate) fn key(core: &Core, p: &str) -> Option<String> {
 pub fn enabled(core: &Core) -> bool {
     core.setting("aiEnabled").and_then(|v| v.as_bool()).unwrap_or(false)
 }
+/// Tester consent counts only for the current consent version (written e-mail consent; name, date, version stored, no content).
 pub(crate) fn consent(core: &Core) -> bool {
     core.setting("aiConsent").and_then(|v| v.as_bool()).unwrap_or(false)
+        && core.setting_str("aiConsentVersion").as_deref() == Some(crate::edition::CONSENT_VERSION)
 }
 pub fn order(core: &Core) -> Vec<String> {
     let mut v: Vec<String> = core
@@ -70,6 +72,7 @@ pub struct Status {
     pub order: Vec<String>,
     pub keys: Value,
     pub models: Value,
+    pub edition: String,
 }
 pub fn status(core: &Core) -> Status {
     let o = order(core);
@@ -78,7 +81,8 @@ pub fn status(core: &Core) -> Status {
         consent: consent(core),
         keys: json!({"groq": key(core, "groq").is_some(), "openrouter": key(core, "openrouter").is_some()}),
         models: json!({"groq": model(core, "groq"), "openrouter": model(core, "openrouter"), "ollama": model(core, "ollama")}),
-        order: o,
+        order: if crate::edition::cloud_allowed() { o } else { vec!["ollama".into()] },
+        edition: crate::edition::EDITION.into(),
     }
 }
 
@@ -200,6 +204,9 @@ pub async fn chat_on(core: &Core, provs: &[String], sys: &str, user: &str, max_t
             }
         }
     }
+    if errs.is_empty() && !crate::edition::cloud_allowed() {
+        return fail("This edition uses only AI on your PC. Install Ollama (Settings → App Toolkit), or use “Ask my own AI”.");
+    }
     if errs.is_empty() {
         return fail("No AI provider is set up. Add a Groq or OpenRouter key, or install Ollama, in Settings → AI.");
     }
@@ -209,6 +216,9 @@ pub async fn chat_on(core: &Core, provs: &[String], sys: &str, user: &str, max_t
 pub async fn models(core: &Core, p: &str) -> R<Vec<String>> {
     if !PROVIDERS.contains(&p) {
         return fail("Unknown provider");
+    }
+    if cloud(p) && !crate::edition::cloud_allowed() {
+        return fail("This edition uses only AI on your PC.");
     }
     let mut rq = core.http.get(format!("{}/models", base(p))).timeout(Duration::from_secs(15));
     if let Some(k) = key(core, p) {
