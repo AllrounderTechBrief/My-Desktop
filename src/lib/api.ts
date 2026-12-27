@@ -28,7 +28,7 @@ export interface AiCfg{enabled:boolean;consent:boolean;order:string[];keys:{groq
 export interface Attached{path:string;name:string;size:number;kind:'text'|'image';text:string}
 export interface AiReply{text:string;provider:string;model:string;ms:number;truncated:boolean;cached?:boolean}
 export interface QuickTask{title:string;date?:string|null;time?:string|null;priority:'H'|'M'|'L';notes:string}
-export interface AiBriefing{overdue:string[];today:string[];summary?:AiReply|null;aiError?:string|null}
+export interface AiBriefing{overdue:string[];today:string[];summary?:AiReply|null;aiError?:string|null;weather?:string|null}
 export interface AiTurn{reply:string;steps:ExecutedStep[];navigatePage?:string|null;openTaskId?:string|null;openTargets:string[];startFocusMins?:number|null}
 export interface TkApp{id:string;name:string;category:string;kind:'winget'|'companion'|'ai_provider'|'download';wingetId:string|null;msStoreId:string|null;officialUrl:string;license:string;osiApproved:boolean;detectNames:string[];rating:number|null;popularityNote:string|null;description:string;note:string|null}
 export interface TkCat{id:string;name:string;mode:'single'|'multi';collapsed:boolean}

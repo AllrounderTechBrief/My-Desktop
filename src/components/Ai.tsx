@@ -86,6 +86,7 @@ export function AiTools({onClose,init}:{onClose:()=>void;init?:AiToolsInit}){
     </>}
     {tab==='brief'&&<>
       {br?<div className="space-y-3 text-[13.5px]">
+        {br.weather?<div aria-label="Weather today">{br.weather}</div>:<div className="t3 text-[12px]">Add your city in Settings to see the weather here.</div>}
         <div><b>Overdue ({br.overdue.length})</b>{br.overdue.length?<ul className="my-1 pl-5">{br.overdue.map((t,i)=><li key={i}>{t}</li>)}</ul>:<div className="t3">Nothing overdue.</div>}</div>
         <div><b>Due today ({br.today.length})</b>{br.today.length?<ul className="my-1 pl-5">{br.today.map((t,i)=><li key={i}>{t}</li>)}</ul>:<div className="t3">Nothing due today.</div>}</div>
         {br.summary&&<div className="glass rounded-lg p-3 whitespace-pre-wrap">{br.summary.text}<div className="t3 mt-1 text-[11.5px]">{br.summary.provider} · {br.summary.model}</div></div>}

@@ -22,8 +22,14 @@ const MAX_PAGES: usize = 100;
 pub fn creds(c: &Core) -> R<(String, String)> {
     match c.secrets.get("ms_client_id") {
         Some(id) => Ok((id, c.secrets.get("ms_tenant").unwrap_or_else(|| "common".into()))),
+        None if builtin() => Ok((BUILTIN_ID.unwrap_or_default().into(), "common".into())),
         None => fail("Add your Microsoft application (client) ID in Settings first"),
     }
+}
+/// Public-client app ID built in by CI (GitHub secret MS_CLIENT_ID); no secret exists for this flow.
+pub const BUILTIN_ID: Option<&str> = option_env!("MS_CLIENT_ID");
+pub fn builtin() -> bool {
+    BUILTIN_ID.is_some_and(|s| !s.is_empty())
 }
 pub fn configured(c: &Core) -> bool {
     creds(c).is_ok()

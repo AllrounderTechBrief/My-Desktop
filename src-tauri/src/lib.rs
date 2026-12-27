@@ -411,12 +411,32 @@ async fn accounts_list(s: S<'_>) -> R<Vec<google::Account>> {
 #[tauri::command]
 async fn account_add(app: AppHandle, s: S<'_>, provider: Option<String>) -> R<google::Account> {
     let open = |u: &str| Ok(app.opener().open_url(u, None::<&str>)?);
-    match provider.as_deref().unwrap_or("google") {
+    let r = match provider.as_deref().unwrap_or("google") {
         "google" => google::account_add(s.inner(), open).await,
         "microsoft" => msgraph::account_add(s.inner(), open).await,
         "ics" => fail("Use ics_add for calendar links"),
         _ => fail("Unknown account type"),
+    };
+    bring_back(&app);
+    r
+}
+/// After the browser sign-in, put My Desktop Hub back in front so the user sees the result.
+fn bring_back(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_always_on_top(true);
+        let _ = w.set_focus();
+        let _ = w.set_always_on_top(false);
     }
+}
+#[tauri::command]
+async fn google_granted(s: S<'_>, id: String) -> R<Vec<String>> {
+    Ok(google::granted(&s, &id))
+}
+#[tauri::command]
+async fn google_builtin() -> R<Value> {
+    Ok(json!({"google": google::builtin(), "microsoft": msgraph::builtin()}))
 }
 #[tauri::command]
 async fn ms_creds_set(s: S<'_>, client_id: String, tenant: Option<String>) -> R<()> {
@@ -436,7 +456,9 @@ async fn account_update(s: S<'_>, id: String, label: String, color: String) -> R
 }
 #[tauri::command]
 async fn account_reconnect(app: AppHandle, s: S<'_>, id: String) -> R<google::Account> {
-    google::account_reconnect(s.inner(), &id, |u| Ok(app.opener().open_url(u, None::<&str>)?)).await
+    let r = google::account_reconnect(s.inner(), &id, |u| Ok(app.opener().open_url(u, None::<&str>)?)).await;
+    bring_back(&app);
+    r
 }
 #[tauri::command]
 async fn account_remove(s: S<'_>, id: String) -> R<()> {
@@ -1182,7 +1204,9 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            agent_usage, quick_ask, quick_hide, quickbar_set, auto_backups_list, debug_info, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured, accounts_list,
+            agent_usage, quick_ask, quick_hide, quickbar_set, auto_backups_list, debug_info, legal_open, app_quit, mcp_info, mcp_connect_claude, creator_status, creator_set_path, creator_launch, creator_progress, clip_text_get, email_draft, items_list, item_save, item_delete, task_complete, search, settings_get, setting_set, open_target, open_downloads, search_computer, recent_files, autostart_get, autostart_set, google_creds_set, google_configured,
+            google_granted,
+            google_builtin, accounts_list,
             account_add, account_update, account_reconnect, account_remove, gmail_list, gmail_refresh, gmail_search, gmail_open, cal_list, cal_refresh, cal_save, cal_delete, calendars_list, calendar_set, ms_creds_set, ms_configured, ics_add, join_open, gtasks_sync, drive_search, sync_config, sync_signup, sync_login,
             sync_logout, sync_now, sync_status, pairing_code, wp_search, wp_download, wp_apply, wp_unsplash_key, weather, city_search, clipboard_list, clipboard_clear, backup_to, restore_from,
             voice_mic_status, voice_open_mic_settings, voice_models_list, voice_model_download, voice_model_delete, voice_start, voice_start_vad, voice_stop_and_resolve, voice_stop_for_check, voice_resolve_text, voice_execute_confirmed, voice_execute_action, voice_undo, voice_cancel, voice_speak, voice_check_prompts, voice_shortcut_set,

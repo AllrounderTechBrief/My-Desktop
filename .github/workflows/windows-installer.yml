@@ -28,6 +28,10 @@ jobs:
           python tests/golden/golden.py mock-dist
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - run: npx tauri build
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
       - name: Install and launch it
         shell: pwsh
         env: { WORKDESK_DATA_DIR: "${{ runner.temp }}\\wd" }

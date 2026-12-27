@@ -446,6 +446,9 @@ pub async fn sync_account(c: &std::sync::Arc<Core>) -> R<()> {
     if a.status == "reconnect" {
         return fail("Reconnect needed");
     }
+    if !crate::google::has(c, &acct, "tasks") {
+        return fail("Tasks was not allowed for this Google account. Tick Tasks in Settings → Accounts and reconnect.");
+    }
     let r = run(c, &GApi { c, acct: acct.clone() }, &acct).await;
     match r {
         Ok(ch) => {
