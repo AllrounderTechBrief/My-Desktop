@@ -1,4 +1,5 @@
 # Progress
+- 2.3.6: legal update only. EULA 2.1 (business liability, claims process, consumer rights kept), LEGAL_VERSION 2.1 so users accept again; no feature change.
 - 2.3.5 Phase D (part): scheduled routines, labelled 'Pro · free in early access' (Routine.at {time,days,on}; RoutineScheduler in App: runs while the app is open, 10-second notice with Skip / Run now, never runs a missed time later, last run kept in setting routineLastRun). Golden 26/26. No prices, trials or countdown offers (owner decision pending).
 - Next: Outlook mail (separate consent) → rest of D (multi-monitor layouts, Workspaces) → E Creator tier.
 - 2.3.4 Phase C (part): profile picker in Settings → Profile (Everything default for existing users; Simple/Office/Student/Creator hide pages via `PROFILE_HIDE`, Home/Settings/current page always shown); 'My day' widget (src/widgets/Day.tsx, off by default, Office profile turns it on): next meeting + Join + meeting note (Agenda/Decisions/Actions), done/left today, move unfinished non-repeating tasks to tomorrow after confirm. Golden 25/25.
