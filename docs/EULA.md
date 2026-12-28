@@ -228,7 +228,7 @@ Nothing in this Agreement limits liability that cannot be limited by law, includ
 
 ## 21. Business use
 
-Business users are responsible for making sure their use of the Software and their content complies with the law and third-party rights. Any additional indemnity must be agreed in a separate signed agreement. Consumers are never asked to give an indemnity the law does not allow.
+Business users are responsible for making sure their use of the Software and their content complies with the law and third-party rights. The only indemnity a business user gives us under this Agreement is the one in section 20 (Business users). Anything wider must be agreed in a separate signed agreement. Consumers give no indemnity under this Agreement.
 
 ## 22. Suspension and termination
 
