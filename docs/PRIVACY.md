@@ -16,7 +16,7 @@ Version 2.0 - Effective 25 December 2026
 
 The Streamic ("we", "us"), Adamstown, Lucan, Dublin, Ireland, publishes My Desktop Hub ("the app"). Contact for privacy questions and requests: feedback@thestreamic.in (subject "Privacy").
 
-For India: grievance officer [NAME], feedback@thestreamic.in.
+For India: grievance officer Jaina Mehta, feedback@thestreamic.in.
 
 ## 2. What the app keeps on your PC
 
