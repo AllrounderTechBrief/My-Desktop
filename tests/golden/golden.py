@@ -104,7 +104,7 @@ def t13(pg):
     assert pg.get_by_role("button", name="Download installer").count() == 4
 
 @check("14 Privacy tab shows the accepted terms version")
-def t14(pg): nav(pg, "Settings"); pg.get_by_role("tab", name="Privacy", exact=True).click(); see(pg, "Version 2.1")
+def t14(pg): nav(pg, "Settings"); pg.get_by_role("tab", name="Privacy", exact=True).click(); see(pg, "Version 2.2")
 
 @check("15 Calendar shows events and Join buttons")
 def t15(pg): nav(pg, "Calendar"); pg.wait_for_timeout(500); assert pg.get_by_role("button", name="Join", exact=False).count() >= 1

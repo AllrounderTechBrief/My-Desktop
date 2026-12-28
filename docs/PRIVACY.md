@@ -1,6 +1,6 @@
 # My Desktop Hub - Privacy Notice
 
-Version 2.1 - Effective 27 December 2026
+Version 2.2 - Effective 28 December 2026
 
 > Draft for review by a qualified solicitor before any paid release. Written for users in Ireland and the rest of the EU, the United Kingdom and India.
 
@@ -8,8 +8,8 @@ Version 2.1 - Effective 27 December 2026
 
 - **No account, no ads, no analytics, no tracking.** The app does not send us information about you or how you use it.
 - **Your data stays on your PC** (tasks, notes, settings, layouts, routines, the chat history and cached mail and calendar data).
-- **When you connect a service** (Google, Microsoft, a calendar link, Groq AI, your own Supabase project, Claude Desktop), your PC talks to that service directly. We never see that data.
-- **AI is off** until you add your own Groq key. Only the text you choose is sent, and you see it first.
+- **When you connect a service** (Google, Microsoft, a calendar link, Groq or OpenRouter AI, your own Supabase project, Claude Desktop), your PC talks to that service directly. We never see that data.
+- **AI is off** until you add your own Groq key (and, if you want a backup, your own OpenRouter key). Only the text you choose is sent, and you see it first.
 - **You are in control:** export, delete or disconnect at any time (section 8).
 
 ## 1. Who we are
@@ -32,6 +32,7 @@ The app connects to these only when you set them up or use them. Each one receiv
 | Microsoft (Microsoft 365 / Outlook.com) | Sign-in and requests to read your calendar (and, if you allow, mail) | To show them in the app |
 | Calendar links (ICS, iCloud) | A request for the calendar file | To show the events |
 | Groq (AI, Beta) | Only the text, file text or question you send, with your own API key | To produce the answer you asked for |
+| OpenRouter (optional AI backup, Beta) | The same text, only if you saved your own OpenRouter key and Groq is at its limit or unavailable. OpenRouter passes it to the company running the free model, which may keep it or train on it | To produce the answer when Groq cannot |
 | Your own Supabase project (phone sync, optional) | Tasks, notes, dates and bookmarks you sync | To show them on your phone |
 | Claude Desktop or another MCP app (Beta) | Results of tools it asks for: day overview, tasks, file names, text of documents you point it to | To answer your questions in that app |
 | MET Norway, api.met.no (weather) | The position of the city you choose, rounded to about 1 km. City names are searched inside the app, not online | To show the weather |

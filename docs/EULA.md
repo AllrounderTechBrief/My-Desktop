@@ -1,6 +1,6 @@
 # My Desktop Hub - End User Licence Agreement
 
-Version 2.1 - Effective 27 December 2026
+Version 2.2 - Effective 28 December 2026
 
 > Draft for review by a qualified solicitor before any paid release. It is written for users in Ireland and the rest of the EU, the United Kingdom and India.
 
@@ -112,7 +112,7 @@ The AI assistant is identified as an AI and does not pretend to be a person. The
 
 ## 9. Third-party AI providers and API keys
 
-You can connect an AI provider using your own API key. The current version supports Groq. Web search answers are produced by the provider's search tool from third-party websites, which the Publisher does not control; check the sources shown.
+You can connect an AI provider using your own API key. The current version supports Groq and, as an optional backup, OpenRouter (free models only). You hold the account with each provider, accept its terms yourself, and are responsible for your use of it. The Publisher supplies no AI account, key or credit and does not receive your prompts. Web search answers are produced by the provider's search tool from third-party websites, which the Publisher does not control; check the sources shown.
 
 - We do not supply free or unlimited third-party AI usage.
 - The provider's limits, prices and rules apply, and you pay any charges on your provider account.
@@ -300,7 +300,7 @@ Website: https://mydesktophub.thestreamic.in
 | Users / devices | 1 user, on the PCs you use |
 | Personal use | Included |
 | Commercial use | Included |
-| AI features | Optional and Beta; your own Groq API key required |
+| AI features | Optional and Beta; your own API key required |
 | Updates | Included, through the website, GitHub Releases and, when available, the Microsoft Store |
 | Support | Email, best effort |
 | Renewal / cancellation | None needed; uninstall at any time |

@@ -238,6 +238,38 @@ async fn with_fallback(core: &Core, body: &mut Value, models: Vec<String>) -> R<
     Err(last.unwrap_or_else(|| AppErr::from("No Groq model is set up")))
 }
 
+/// Errors where another service may still answer: limit, outage, no connection, or no Groq key saved.
+fn may_use_backup(core: &Core, e: &AppErr) -> bool {
+    e.status == 429 || e.status >= 500 || e.status == 0 || ai::key(core, "groq").is_none()
+}
+/// Same request on OpenRouter's free models with the user's own key. Web search is not offered there.
+async fn backup(core: &Core, body: &mut Value) -> R<Value> {
+    let Some(k) = ai::backup_key(core) else { return fail("No backup AI") };
+    body["model"] = json!(ai::model(core, "openrouter"));
+    if let Some(t) = body["tools"].as_array_mut() {
+        t.retain(|x| x.pointer("/function/name").and_then(|n| n.as_str()) != Some("web_search"));
+    }
+    let r = core
+        .http
+        .post(format!("{}/chat/completions", core.ep.openrouter))
+        .timeout(Duration::from_secs(45))
+        .bearer_auth(k)
+        .header("HTTP-Referer", "https://mydesktophub.thestreamic.in")
+        .header("X-Title", "MyDesktop Ultra")
+        .json(&*body)
+        .send()
+        .await
+        .map_err(|_| AppErr::from("Could not reach OpenRouter.".to_string()))?;
+    let st = r.status().as_u16();
+    let v: Value = r.json().await.unwrap_or(json!({}));
+    match st {
+        200 if v.get("error").is_none() => Ok(v),
+        401 | 403 => Err(http_err(st, "OpenRouter did not accept the key.")),
+        429 => Err(http_err(st, "OpenRouter free limit reached too.")),
+        _ => Err(http_err(st, "OpenRouter did not answer.")),
+    }
+}
+
 /// First tool call in a chat-completions response: (name, parsed arguments).
 pub fn first_tool_call(v: &Value) -> Option<(String, Value)> {
     let f = v.pointer("/choices/0/message/tool_calls/0/function")?;
@@ -326,8 +358,16 @@ pub async fn turn(core: &Core, text: &str, history: &[Value]) -> R<VoiceAction> 
     }
     msgs.push(json!({"role": "user", "content": text.chars().take(4000).collect::<String>()}));
     let mut body = json!({"model": model, "temperature": 0.2, "max_tokens": 800, "messages": msgs, "tools": tools_json(), "tool_choice": "auto"});
-    let v = with_fallback(core, &mut body, ai::model_order(core, "groq", "text")).await?;
-    let model = body["model"].as_str().unwrap_or(&model).to_string();
+    let mut via = "Groq";
+    let v = match with_fallback(core, &mut body, ai::model_order(core, "groq", "text")).await {
+        Ok(v) => v,
+        Err(e) if may_use_backup(core, &e) && ai::backup_key(core).is_some() => {
+            via = "OpenRouter (backup)";
+            backup(core, &mut body).await.map_err(|b| http_err(e.status, format!("{} {}", e.msg, b.msg)))?
+        }
+        Err(e) => return Err(e),
+    };
+    let model = v.get("model").and_then(|x| x.as_str()).filter(|_| via != "Groq").or(body["model"].as_str()).unwrap_or(&model).to_string();
     if let Some((name, args)) = first_tool_call(&v) {
         if name == "web_search" {
             let q = arg(&args, "query", true).unwrap_or_else(|_| text.chars().take(MAX_ARG).collect());
@@ -352,7 +392,7 @@ pub async fn turn(core: &Core, text: &str, history: &[Value]) -> R<VoiceAction> 
         return fail(format!("{model} gave no answer. Pick another model in Settings → AI."));
     }
     let _ = t0;
-    Ok(reply(format!("{content}\n\n— AI (Beta) · Groq · {model}"), text, &model, vec![]))
+    Ok(reply(format!("{content}\n\n— AI (Beta) · {via} · {model}"), text, &model, vec![]))
 }
 
 #[cfg(test)]
@@ -424,6 +464,29 @@ mod tests {
         let a = turn(&c, "tell me a fun fact", &[]).await.unwrap();
         assert!(a.message.contains("Hello from the backup model") && a.message.contains("gpt-oss-20b"), "{}", a.message);
         assert_eq!(srv.count("POST"), 2);
+    }
+
+    #[tokio::test]
+    async fn openrouter_answers_when_groq_limit_is_reached_with_free_models_only() {
+        let groq = Srv::start(|_| (429, r#"{"error":{"message":"limit"}}"#.into())).await;
+        let or = Srv::start(|req| {
+            assert!(req.contains("\"openrouter/free\"") && !req.contains("\"name\":\"web_search\"") && !req.contains("gsk_test"), "{req}");
+            (200, r#"{"model":"some/model:free","choices":[{"message":{"content":"Backup says hello"}}]}"#.into())
+        })
+        .await;
+        let (c, _d, _) = test_core_ep(Endpoints { groq: groq.base.clone(), openrouter: or.base.clone(), ..Default::default() });
+        setup(&c);
+        assert!(turn(&c, "tell me a fun fact", &[]).await.is_err());
+        assert_eq!(or.count("POST"), 0, "no OpenRouter key, nothing sent there");
+        c.secrets.set("ai:openrouter", "sk-or-test").unwrap();
+        c.set_setting("aiModel_openrouter", &json!("vendor/paid-model")).unwrap();
+        let a = turn(&c, "tell me a fun fact", &[]).await.unwrap();
+        assert!(a.message.contains("Backup says hello") && a.message.contains("OpenRouter (backup) · some/model:free"), "{}", a.message);
+        let r = ai::chat(&c, "s", "u", 100, false).await.unwrap();
+        assert_eq!(r.provider, "openrouter");
+        c.set_setting("aiConsent", &json!(false)).unwrap();
+        let n = or.count("POST");
+        assert!(turn(&c, "hello", &[]).await.is_err() && or.count("POST") == n, "no consent, nothing sent");
     }
 
     #[test]

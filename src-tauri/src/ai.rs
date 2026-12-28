@@ -8,14 +8,14 @@ use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
 pub const PROVIDERS: [&str; 3] = ["groq", "openrouter", "ollama"];
-/// The owner chose Groq only (v1.13). Other providers stay in code but are never tried or shown.
-pub const ACTIVE: [&str; 1] = ["groq"];
+/// Groq first, then OpenRouter (free models only) as the backup when Groq's free limit is reached. Each needs the user's own key.
+pub const ACTIVE: [&str; 2] = ["groq", "openrouter"];
 const MAX_IN: usize = 24_000;
 
-fn base(p: &str) -> &'static str {
+fn base<'a>(core: &'a Core, p: &str) -> &'a str {
     match p {
-        "groq" => "https://api.groq.com/openai/v1", // agent.rs uses core.ep.groq
-        "openrouter" => "https://openrouter.ai/api/v1",
+        "groq" => &core.ep.groq,
+        "openrouter" => &core.ep.openrouter,
         _ => "http://127.0.0.1:11434/v1",
     }
 }
@@ -61,7 +61,16 @@ pub fn order(core: &Core) -> Vec<String> {
     v
 }
 pub(crate) fn model(core: &Core, p: &str) -> String {
-    core.setting_str(&format!("aiModel_{p}")).filter(|m| !m.trim().is_empty()).unwrap_or_else(|| default_model(p).into())
+    let m = core.setting_str(&format!("aiModel_{p}")).filter(|m| !m.trim().is_empty()).unwrap_or_else(|| default_model(p).into());
+    if p == "openrouter" && !free_model(&m) { default_model(p).into() } else { m }
+}
+/// OpenRouter also sells paid models. Only $0 models are ever used, so the backup cannot cost the user money.
+pub(crate) fn free_model(m: &str) -> bool {
+    m == "openrouter/free" || m.ends_with(":free")
+}
+/// OpenRouter key, only when AI is on, consent was given and this edition allows cloud AI.
+pub(crate) fn backup_key(core: &Core) -> Option<String> {
+    if enabled(core) && consent(core) { key(core, "openrouter") } else { None }
 }
 
 #[derive(Serialize)]
@@ -145,7 +154,7 @@ async fn call(core: &Core, p: &str, m: String, sys: &str, user: &str, max_tokens
     if json_mode && p != "ollama" {
         body["response_format"] = json!({"type": "json_object"});
     }
-    let mut rq = core.http.post(format!("{}/chat/completions", base(p))).timeout(Duration::from_secs(if cloud(p) { 45 } else { 120 })).json(&body);
+    let mut rq = core.http.post(format!("{}/chat/completions", base(core, p))).timeout(Duration::from_secs(if cloud(p) { 45 } else { 120 })).json(&body);
     if let Some(k) = key(core, p) {
         rq = rq.bearer_auth(k);
     }
@@ -220,7 +229,7 @@ pub async fn models(core: &Core, p: &str) -> R<Vec<String>> {
     if cloud(p) && !crate::edition::cloud_allowed() {
         return fail("This edition uses only AI on your PC.");
     }
-    let mut rq = core.http.get(format!("{}/models", base(p))).timeout(Duration::from_secs(15));
+    let mut rq = core.http.get(format!("{}/models", base(core, p))).timeout(Duration::from_secs(15));
     if let Some(k) = key(core, p) {
         rq = rq.bearer_auth(k);
     } else if p == "groq" {

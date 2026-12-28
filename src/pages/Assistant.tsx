@@ -68,8 +68,9 @@ export function AssistantPage(){
   useEffect(()=>{api.aiStatus().then(setAicfg).catch(()=>{})},[])
   const prov=aicfg?.order.find(p=>p==='ollama'||aicfg.keys[p as 'groq'|'openrouter'])
   const PN:Record<string,string>={groq:'Groq',openrouter:'OpenRouter',ollama:'Ollama (this PC)'}
+  const backup=prov==='groq'&&!!aicfg?.keys.openrouter,notice=backup?2:1
   const cc=settings.cloudConsent as {on?:boolean;provider?:string;model?:string;notice?:number}|undefined
-  const consent=prov==='ollama'||!!(prov&&cc?.on&&cc.provider===prov&&cc.model===(aicfg?.models[prov]||'auto')&&cc.notice===1)
+  const consent=prov==='ollama'||!!(prov&&cc?.on&&cc.provider===prov&&cc.model===(aicfg?.models[prov]||'auto')&&cc.notice===notice)
   const addFiles=async()=>{const sel=await pickFiles({multiple:true,filters:[{name:'Documents and images',extensions:['pdf','docx','xlsx','pptx','txt','md','csv','png','jpg','jpeg','webp']}]});const ps=Array.isArray(sel)?sel:sel?[sel]:[];for(const p of ps){try{const f=await api.attachRead(p);setFiles(x=>[...x.filter(y=>y.path!==f.path),f])}catch(e){toast(errMsg(e),'err')}}}
   const askFiles=async(q:string,ok=false)=>{
     if(!aicfg?.enabled||!prov){toast('AI is not set up. Open Settings → AI to connect.','err');return}
@@ -299,8 +300,8 @@ export function AssistantPage(){
     {askC!==''||files.length?<div className="glass flex flex-none flex-wrap items-center gap-1.5 p-2 text-[12.5px]">
       {files.map(f=><span key={f.path} className="chip on">📎 {f.name}<button className="ml-1" aria-label="Remove" onClick={()=>setFiles(x=>x.filter(y=>y!==f))}>×</button></span>)}
       {prov&&<span className="t3">→ {consent?'Cloud AI enabled · ':''}{PN[prov]}{aicfg?.models[prov]?` (${aicfg.models[prov]})`:''}</span>}
-      {askC!==''&&!consent&&prov&&<div className="w-full rounded-lg border border-yellow-500/40 bg-yellow-500/10 p-2.5"><b>Enable Cloud AI in WorkDesk?</b> WorkDesk sends only your question and the attached files' text (OCR runs on this PC) to {PN[prov]}.{prov==='openrouter'?' OpenRouter may forward it to another model provider whose retention and training practices can differ.':''} Nothing else on your PC is uploaded. You can turn this off in Settings → AI.
-        <div className="mt-2 flex gap-2"><button className="btn btn-p !py-1 text-[12.5px]" onClick={()=>{set('cloudConsent',{on:true,provider:prov,model:aicfg?.models[prov]||'auto',scope:'question + attached file text',notice:1,at:new Date().toISOString()});askFiles(askC,true)}}>Enable Cloud AI</button><button className="btn !py-1 text-[12.5px]" onClick={()=>setAskC('')}>Keep AI local only</button></div></div>}
+      {askC!==''&&!consent&&prov&&<div className="w-full rounded-lg border border-yellow-500/40 bg-yellow-500/10 p-2.5"><b>Enable Cloud AI in WorkDesk?</b> WorkDesk sends only your question and the attached files' text (OCR runs on this PC) to {PN[prov]}.{prov==='openrouter'?' OpenRouter may forward it to another model provider whose retention and training practices can differ.':''}{backup?' If Groq’s limit is reached, the same text goes to OpenRouter instead, because you saved an OpenRouter key. Its free models may keep or train on it.':''} Nothing else on your PC is uploaded. You can turn this off in Settings → AI.
+        <div className="mt-2 flex gap-2"><button className="btn btn-p !py-1 text-[12.5px]" onClick={()=>{set('cloudConsent',{on:true,provider:prov,model:aicfg?.models[prov]||'auto',scope:'question + attached file text',notice,at:new Date().toISOString()});askFiles(askC,true)}}>Enable Cloud AI</button><button className="btn !py-1 text-[12.5px]" onClick={()=>setAskC('')}>Keep AI local only</button></div></div>}
     </div>:null}
     <form className="glass flex flex-none items-center gap-2 p-2.5" onSubmit={e=>{e.preventDefault();sendText(input)}}>
       <button type="button" className="ib h-10 w-10 flex-none" aria-label="Attach files" title="Attach files (images are read on this PC)" onClick={addFiles}><Paperclip size={18}/></button>

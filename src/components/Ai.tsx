@@ -7,7 +7,7 @@ import {Switch,Drawer} from './ui'
 import {makeDue} from '../lib/util'
 import {OwnAi} from './OwnAi'
 
-const NAME:Record<string,string>={groq:'Groq (cloud, free key, about 100 requests a day)',openrouter:'OpenRouter (cloud, free models)',ollama:'Ollama (on this PC, private)'}
+const NAME:Record<string,string>={groq:'Groq (cloud, free key, about 100 requests a day)',openrouter:'OpenRouter (backup, free models, about 50 requests a day)',ollama:'Ollama (on this PC, private)'}
 const demo=!!import.meta.env.VITE_DEMO
 
 export function AiSettings(){
@@ -37,6 +37,7 @@ export function AiSettings(){
         <button className="btn btn-p !py-1 text-[12.5px]" disabled={!key[p]?.trim()} onClick={()=>saveKey(p as any,key[p])}>Save</button>{(cfg.keys as any)[p]&&<button className="btn !py-1 text-[12.5px]" onClick={()=>saveKey(p as any,null)}>Remove</button>}
         <button className="btn !py-1 text-[12.5px]" onClick={()=>api.tkOpenUrl(p+'-api').catch(()=>{})}>Get a free key</button></div>
       :<div className="t3 mt-1 text-[12px]">Install Ollama from Settings → App Toolkit, then download a model in Ollama. Nothing leaves this PC.</div>}
+      {p==='openrouter'&&<div className="t2 mt-1 text-[12.5px]">Optional. Used only when Groq’s limit is reached or Groq is down, with your own key and only models that cost nothing. The free models are run by other companies. Many keep or train on what you send, so do not send private or work information. Web search still needs Groq.</div>}
       <div className="mt-2 flex flex-wrap items-center gap-2"><span className="t3 text-[12px]">Model</span>
         {models[p]?.length?<select className="input flex-1" value={cfg.models[p]} onChange={e=>setModel(p,e.target.value)}>{!models[p].includes(cfg.models[p])&&<option value={cfg.models[p]}>{cfg.models[p]||'First installed model'}</option>}{models[p].map(m=><option key={m}>{m}</option>)}</select>
         :<span className="flex-1 text-[13px]">{cfg.models[p]||'First installed model'}</span>}

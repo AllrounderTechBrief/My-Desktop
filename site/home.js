@@ -11,8 +11,10 @@ const tick=n=>{const d=Math.min(60,n-last);last=n;if(playing&&seen&&!document.hi
 hours.forEach((h,i)=>h.addEventListener('click',()=>go(i)))
 pp.addEventListener('click',()=>{playing=!playing;icon()});if(still)pp.hidden=true
 new IntersectionObserver(e=>{seen=e[0].isIntersecting}).observe(film);icon();paint();if(!still)requestAnimationFrame(n=>{last=n;tick(n)})
+// our other apps: LazyReader stays first, the rest change places on each visit
+const mix=$$('.ad.mix'),deck=mix.map(x=>x.innerHTML).sort(()=>Math.random()-.5);mix.forEach((x,i)=>x.innerHTML=deck[i])
 // agreement, then download
-const BASE='https://github.com/AllrounderTechBrief/My-Desktop/releases/download/',FILES={beta:BASE+'ultra-v1.3.0/MyDesktopUltra-Setup.exe',classic:BASE+'v2.3.5/MyDesktopHub-Setup.exe'}
+const BASE='https://github.com/AllrounderTechBrief/My-Desktop/releases/download/',FILES={beta:BASE+'ultra-v1.3.1/MyDesktopUltra-Setup.exe',classic:BASE+'v2.3.5/MyDesktopHub-Setup.exe'}
 const MAILER='https://mydesktop-beta-signup.itabmum.workers.dev/',LIVE=location.hostname==='mydesktophub.thestreamic.in'
 const dlg=$('#terms'),form=$('#tf'),ok=$('#ok'),ag=$('#ag'),em=$('#em'),pr=$('#pr'),e1=$('#e1'),e2=$('#e2');let file='beta'
 $$('[data-get]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();file=b.dataset.get||'beta';form.hidden=false;ok.hidden=true;form.reset();e1.textContent=e2.textContent='';dlg.showModal()}))
@@ -28,6 +30,6 @@ form.addEventListener('submit',async e=>{e.preventDefault();e1.textContent=e2.te
   $('#oks').innerHTML='If nothing happens, <a>click here to download</a>.';$('#oks a').href=FILES[file];const a=document.createElement('a');a.href=FILES[file];document.body.append(a);a.click();a.remove()
   if(!mail)return
   m.textContent='Sending your email address…'
-  try{const r=await fetch(MAILER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:mail,privacy:true,version:'2.1',website:hp})});if(!r.ok)throw 0;m.textContent='Thank you. You are on the beta news list.'}
+  try{const r=await fetch(MAILER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:mail,privacy:true,version:'2.2',website:hp})});if(!r.ok)throw 0;m.textContent='Thank you. You are on the beta news list.'}
   catch{m.textContent='Your email address could not be sent. Please write to feedback@thestreamic.in instead.'}})
 })()

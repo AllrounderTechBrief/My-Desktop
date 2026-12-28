@@ -4,12 +4,12 @@ import {useApp} from '../lib/store'
 import {api} from '../lib/api'
 
 /** Bump when the EULA, Privacy Notice or AI Notice changes in a way users must accept again. */
-export const LEGAL_VERSION='2.1'
+export const LEGAL_VERSION='2.2'
 export interface LegalRecord{version:string;at:string;region:string;lang:string;adult:boolean;privacy:boolean;updates:boolean}
 
 const SUMMARY:Record<string,string[]>={
-  en:['Your data stays on this PC. No account, no ads, no tracking.','Mail is read-only. The app never sends, deletes or moves email.','AI (Beta) is off until you add your own Groq key. Only text you choose is sent, and you see it first.','Keep backups, and check AI answers before you rely on them.','You can see, export or delete your data any time (Settings → Privacy and Backup).'],
-  hi:['आपका डेटा इसी PC पर रहता है। कोई अकाउंट नहीं, कोई विज्ञापन नहीं, कोई ट्रैकिंग नहीं।','ईमेल सिर्फ़ पढ़ा जाता है। ऐप कभी ईमेल नहीं भेजता, नहीं मिटाता, नहीं हटाता।','AI (Beta) तब तक बंद है जब तक आप अपनी Groq key नहीं डालते। सिर्फ़ वही टेक्स्ट जाता है जो आप चुनते हैं, और भेजने से पहले आप उसे देखते हैं।','बैकअप रखें, और AI के जवाब पर भरोसा करने से पहले जाँच लें।','आप कभी भी अपना डेटा देख, निर्यात कर या मिटा सकते हैं (Settings → Privacy और Backup)।'],
+  en:['Your data stays on this PC. No account, no ads, no tracking.','Mail is read-only. The app never sends, deletes or moves email.','AI (Beta) is off until you add your own AI key. Only text you choose is sent, and you see it first.','Keep backups, and check AI answers before you rely on them.','You can see, export or delete your data any time (Settings → Privacy and Backup).'],
+  hi:['आपका डेटा इसी PC पर रहता है। कोई अकाउंट नहीं, कोई विज्ञापन नहीं, कोई ट्रैकिंग नहीं।','ईमेल सिर्फ़ पढ़ा जाता है। ऐप कभी ईमेल नहीं भेजता, नहीं मिटाता, नहीं हटाता।','AI (Beta) तब तक बंद है जब तक आप अपनी AI key नहीं डालते। सिर्फ़ वही टेक्स्ट जाता है जो आप चुनते हैं, और भेजने से पहले आप उसे देखते हैं।','बैकअप रखें, और AI के जवाब पर भरोसा करने से पहले जाँच लें।','आप कभी भी अपना डेटा देख, निर्यात कर या मिटा सकते हैं (Settings → Privacy और Backup)।'],
 }
 const T:Record<string,Record<string,string>>={
   en:{title:'Before you start',sub:'Please read and accept. Plain summary first; the full text is one click away.',adult:'I am 18 or over (or have a parent’s or guardian’s permission) and accept the Licence (EULA) and Terms.',privacy:'I have read the Privacy Notice and the AI and Acceptable Use Notice.',updates:'Optional: email me about updates. (You can say no and still use everything.)',accept:'Accept and continue',decline:'Decline and exit',region:'Your region',lang:'Notice language',note:'English text is the official version.'},

@@ -72,6 +72,7 @@ pub struct Endpoints {
     pub ms_login: String,
     pub graph: String,
     pub groq: String,
+    pub openrouter: String,
 }
 impl Default for Endpoints {
     fn default() -> Self {
@@ -87,6 +88,7 @@ impl Default for Endpoints {
             ms_login: "https://login.microsoftonline.com".into(),
             graph: "https://graph.microsoft.com/v1.0".into(),
             groq: "https://api.groq.com/openai/v1".into(),
+            openrouter: "https://openrouter.ai/api/v1".into(),
         }
     }
 }

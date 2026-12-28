@@ -17,8 +17,9 @@ export function AttachPanel({onClose}:{onClose:()=>void}){
   const [busy,setBusy]=useState(''),[err,setErr]=useState(''),[out,setOut]=useState<AiReply|null>(null),[cfg,setCfg]=useState<AiCfg|null>(null)
   useEffect(()=>{api.aiStatus().then(setCfg).catch(()=>{})},[])
   const prov=cfg?.order.find(p=>p==='ollama'||cfg.keys[p as 'groq'|'openrouter'])
+  const backup=prov==='groq'&&!!cfg?.keys.openrouter,notice=backup?NOTICE+1:NOTICE
   const cc=settings.cloudConsent as {on?:boolean;provider?:string;model?:string;notice?:number}|undefined
-  const consent=prov==='ollama'||!!(prov&&cc?.on&&cc.provider===prov&&cc.model===(cfg?.models[prov]||'auto')&&cc.notice===NOTICE)
+  const consent=prov==='ollama'||!!(prov&&cc?.on&&cc.provider===prov&&cc.model===(cfg?.models[prov]||'auto')&&cc.notice===notice)
   const pick=async()=>{
     const sel=await open({multiple:true,filters:[{name:'Documents and images',extensions:['pdf','docx','xlsx','pptx','txt','md','csv','png','jpg','jpeg','webp']}]})
     const paths=(Array.isArray(sel)?sel:sel?[sel]:[]).filter(p=>!files.some(f=>f.path===p))
@@ -49,9 +50,9 @@ export function AttachPanel({onClose}:{onClose:()=>void}){
         :<div className="mt-3 rounded-lg border border-yellow-500/40 bg-yellow-500/10 p-3 text-[12.5px]">
           <b className="text-[14px]">Enable Cloud AI in WorkDesk?</b>
           <p className="mt-1">When you use Cloud AI, WorkDesk sends the AI instructions you submit and the content you choose to process to your configured AI service. This may include selected text, document text extracted locally, OCR text from images, and any additional context you explicitly ask WorkDesk to include.</p>
-          <p className="mt-1">Your configured provider is {PNAME[prov]}{cfg.models[prov]?` (${cfg.models[prov]})`:''}.{prov==='openrouter'?' OpenRouter may forward requests to a downstream AI model provider. Their retention, processing and model-training practices can differ.':''}</p>
+          <p className="mt-1">Your configured provider is {PNAME[prov]}{cfg.models[prov]?` (${cfg.models[prov]})`:''}.{prov==='openrouter'?' OpenRouter may forward requests to a downstream AI model provider. Their retention, processing and model-training practices can differ.':''}{backup?' If Groq’s limit is reached, the same text goes to OpenRouter instead, because you saved an OpenRouter key. Its free models may keep or train on it.':''}</p>
           <p className="mt-1">WorkDesk does not automatically upload your entire PC, folders, documents or screenshots. You can turn Cloud AI off at any time. Local features remain available.</p>
-          <div className="mt-2 flex flex-wrap gap-2"><button className="btn btn-p !py-1 text-[12.5px]" onClick={()=>set('cloudConsent',{on:true,provider:prov,model:cfg.models[prov]||'auto',scope:'text you send from this panel',notice:NOTICE,at:new Date().toISOString()})}>Enable Cloud AI</button><button className="btn !py-1 text-[12.5px]" onClick={onClose}>Keep AI local only</button><button className="btn !py-1 text-[12.5px]" onClick={()=>setShowP(v=>!v)}>Privacy details</button></div>
+          <div className="mt-2 flex flex-wrap gap-2"><button className="btn btn-p !py-1 text-[12.5px]" onClick={()=>set('cloudConsent',{on:true,provider:prov,model:cfg.models[prov]||'auto',scope:'text you send from this panel',notice,at:new Date().toISOString()})}>Enable Cloud AI</button><button className="btn !py-1 text-[12.5px]" onClick={onClose}>Keep AI local only</button><button className="btn !py-1 text-[12.5px]" onClick={()=>setShowP(v=>!v)}>Privacy details</button></div>
         </div>}
         {showP&&<div className="mt-2 rounded-lg border border-white/10 p-2.5 text-[12px] t2">Leaves this PC: only the text in the box above plus the task name, sent with your key to {PNAME[prov]}. Stays local: your files, OCR, file reading, previews, keys (kept in Windows Credential Manager). Provider policies: <a className="underline" href={prov==='groq'?'https://groq.com/privacy-policy/':'https://openrouter.ai/privacy'} target="_blank" rel="noreferrer">{PNAME[prov]} privacy</a>. Retention and training depend on the provider and, for OpenRouter, the model it routes to; WorkDesk cannot guarantee zero retention.</div>}
         <button className="btn btn-p mt-2" disabled={!consent||!text.trim()||busy==='ai'} onClick={send}>{busy==='ai'?<Loader2 size={14} className="animate-spin"/>:<Send size={14}/>}Send</button>
