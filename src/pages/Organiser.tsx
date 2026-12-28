@@ -32,7 +32,7 @@ type Draft={id?:string;title:string;date:string;repeat:'none'|'monthly'|'yearly'
 function Bills(){
   const {dates,run,reload,toast,settings}=useApp();const [d,setD]=useState<Draft|null>(null),[del,setDel]=useState<string|null>(null),[scan,setScan]=useState(false)
   const cur=settings.currency||'EUR',blank=(category:Cat):Draft=>({title:'',date:ymd(new Date()),repeat:category==='birthday'?'yearly':'monthly',category,amount:'',currency:cur})
-  const l=useMemo(()=>upcoming(dates,['bill','renewal','birthday'],400),[dates]),past=dates.filter(i=>i.data.category&&!l.some(x=>x.i.id===i.id)),m=monthly(dates)
+  const l=upcoming(dates,['bill','renewal','birthday'],400),past=dates.filter(i=>i.data.category&&!l.some(x=>x.i.id===i.id)),m=monthly(dates)
   const read=async()=>{const p=await pickFile({title:'Choose a bill or receipt',filters:[{name:'Bill or receipt',extensions:['pdf','png','jpg','jpeg','webp','docx','txt']}]});if(!p)return;setScan(true)
     try{const a=await api.attachRead(p),b=billFromText(a.text);setD({...blank('bill'),repeat:'none',title:b.title||base(p),date:b.date??'',amount:b.amount==null?'':String(b.amount),currency:b.currency??cur});if(!b.date||b.amount==null)toast('Not everything was found. Fill in the rest.','info')}catch(e){toast(errMsg(e),'err')}setScan(false)}
   const amt=d&&d.amount.trim()?Number(d.amount.replace(',','.')):null,ok=!!d&&!!d.title.trim()&&!!d.date&&(amt===null||(Number.isFinite(amt)&&amt>=0))

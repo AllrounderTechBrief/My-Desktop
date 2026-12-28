@@ -1,2 +1,14 @@
-<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://mydesktophub.thestreamic.in/</loc></url><url><loc>https://mydesktophub.thestreamic.in/guide.html</loc></url><url><loc>https://mydesktophub.thestreamic.in/eula.html</loc></url><url><loc>https://mydesktophub.thestreamic.in/help.html</loc></url><url><loc>https://mydesktophub.thestreamic.in/creator-apps.html</loc></url><url><loc>https://mydesktophub.thestreamic.in/privacy.html</loc></url><url><loc>https://mydesktophub.thestreamic.in/ai-notice.html</loc></url>
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<url><loc>https://mydesktophub.thestreamic.in/</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://mydesktophub.thestreamic.in/img/mydesktop-ultra-share.jpg</image:loc></image:image><image:image><image:loc>https://mydesktophub.thestreamic.in/img/daily-planner-windows-morning-briefing.webp</image:loc></image:image><image:image><image:loc>https://mydesktophub.thestreamic.in/img/split-screen-layouts-windows.webp</image:loc></image:image><image:image><image:loc>https://mydesktophub.thestreamic.in/img/bill-reminder-app-windows.webp</image:loc></image:image><image:image><image:loc>https://mydesktophub.thestreamic.in/img/creator-video-apps-windows.webp</image:loc></image:image></url>
+<url><loc>https://mydesktophub.thestreamic.in/bill-reminder-app-windows.html</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://mydesktophub.thestreamic.in/img/bill-reminder-app-windows.webp</image:loc></image:image></url>
+<url><loc>https://mydesktophub.thestreamic.in/organize-downloads-folder-windows-11.html</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://mydesktophub.thestreamic.in/img/organize-downloads-folder-preview-windows.webp</image:loc></image:image></url>
+<url><loc>https://mydesktophub.thestreamic.in/study-planner-app-windows.html</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://mydesktophub.thestreamic.in/img/split-screen-layouts-windows.webp</image:loc></image:image></url>
+<url><loc>https://mydesktophub.thestreamic.in/offline-ai-assistant-windows.html</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://mydesktophub.thestreamic.in/img/daily-planner-windows-morning-briefing.webp</image:loc></image:image></url>
+<url><loc>https://mydesktophub.thestreamic.in/help.html</loc><lastmod>2026-12-28</lastmod></url>
+<url><loc>https://mydesktophub.thestreamic.in/guide.html</loc><lastmod>2026-12-28</lastmod></url>
+<url><loc>https://mydesktophub.thestreamic.in/creator-apps.html</loc><lastmod>2026-12-28</lastmod></url>
+<url><loc>https://mydesktophub.thestreamic.in/eula.html</loc><lastmod>2026-12-28</lastmod></url>
+<url><loc>https://mydesktophub.thestreamic.in/privacy.html</loc><lastmod>2026-12-28</lastmod></url>
+<url><loc>https://mydesktophub.thestreamic.in/ai-notice.html</loc><lastmod>2026-12-28</lastmod></url>
 </urlset>

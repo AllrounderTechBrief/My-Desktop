@@ -23,3 +23,14 @@ jobs:
         with: { path: out }
       - id: d
         uses: actions/deploy-pages@v4
+      - name: Tell Bing and other IndexNow search engines what changed
+        continue-on-error: true
+        run: |
+          sleep 30
+          python3 - <<'PY'
+          import json,re,urllib.request
+          urls=re.findall(r"<loc>(https://mydesktophub[^<]+)</loc>",open("site/sitemap.xml").read())
+          body=json.dumps({"host":"mydesktophub.thestreamic.in","key":"f87fd52b018205f117ce46e4648a4ec2","urlList":urls}).encode()
+          r=urllib.request.Request("https://api.indexnow.org/indexnow",body,{"Content-Type":"application/json; charset=utf-8"})
+          print(urllib.request.urlopen(r,timeout=30).status,len(urls))
+          PY
