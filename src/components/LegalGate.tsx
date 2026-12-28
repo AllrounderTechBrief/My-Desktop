@@ -4,7 +4,7 @@ import {useApp} from '../lib/store'
 import {api} from '../lib/api'
 
 /** Bump when the EULA, Privacy Notice or AI Notice changes in a way users must accept again. */
-export const LEGAL_VERSION='2.0'
+export const LEGAL_VERSION='2.1'
 export interface LegalRecord{version:string;at:string;region:string;lang:string;adult:boolean;privacy:boolean;updates:boolean}
 
 const SUMMARY:Record<string,string[]>={
