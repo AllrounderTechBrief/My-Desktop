@@ -274,7 +274,7 @@ This Agreement, your Licence Plan and the documents it refers to form the whole 
 
 Questions, complaints and privacy requests: feedback@thestreamic.in, subject "My Desktop Hub". We aim to acknowledge within 7 days and reply within 30 days (within the time the law requires, if shorter).
 
-Grievance officer (India): [NAME], feedback@thestreamic.in.
+Grievance officer (India): Jaina Mehta, feedback@thestreamic.in.
 
 The Streamic, trading as My Desktop Hub
 Adamstown, Lucan, Dublin, Ireland
