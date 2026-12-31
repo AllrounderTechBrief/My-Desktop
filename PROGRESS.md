@@ -1,4 +1,5 @@
 # Progress
+- 31 Dec 2026 website: new light home page (`node scripts/build_home.mjs`, home.css, home.js), product clips of the real app in site/video, free vs Ultra comparison, Ultra early-access sign-up (Cloudflare Worker), cookie note. Owner: Ultra is NOT to be downloadable yet. Light theme with a pale plain background: dark header text, no shade (`paleBg`), ships with the next version.
 - 2.3.6: legal update only. EULA 2.1 (business liability, claims process, consumer rights kept), LEGAL_VERSION 2.1 so users accept again; no feature change.
 - 2.3.5 Phase D (part): scheduled routines, labelled 'Pro · free in early access' (Routine.at {time,days,on}; RoutineScheduler in App: runs while the app is open, 10-second notice with Skip / Run now, never runs a missed time later, last run kept in setting routineLastRun). Golden 26/26. No prices, trials or countdown offers (owner decision pending).
 - Next: Outlook mail (separate consent) → rest of D (multi-monitor layouts, Workspaces) → E Creator tier.
@@ -22,5 +23,3 @@
 - 1.5: Always-listening wake word (`voice_wake.rs` using `rustpotter` Apache-2.0, 3-sample enrollment, VAD end-of-speech), optional offline conversational AI (`voice_ai.rs` using MIT `Phi-4-mini-instruct` + `llama.cpp` CPU runtime, SHA-256 pinned), and built-in page voice commands (`OPEN_MAIL` for "open Gmail", `OPEN_HOME`, `OPEN_FILES`, `OPEN_WALLPAPERS`, `OPEN_FOCUS`, `OPEN_SETTINGS`).
 - 1.4: Offline voice command assistant (`voice.rs`, `voice_intent.rs`, `voice_models.rs`). Hold `Ctrl+Shift+Space` or bottom-dock mic button; Rust `cpal` 16 kHz mono capture, CPU-only `whisper-rs` (MIT) with SHA-256 pinned `base` / `small` models, SQLite FTS5, confirmation + Undo, optional Windows `System.Speech` replies, and "Check my voice" (10 commands).
 - Phone intents (`CALL_CONTACT`, `TEXT_CONTACT`, `WHATSAPP_CONTACT`) intentionally omitted in 1.4 until Contacts arrives in 1.5.
-- Accent note: installed Windows TTS voices checked locally are `en-US` (David, Zira) and `en-GB` (Hazel). Irish (`en-IE`) and Indian (`en-IN`) voices are not installed; accuracy with real accents has not been measured until the owner runs "Check my voice".
-- Wake word: not bundled (disabled by default; no non-commercial openWakeWord models included). Store note: future Store package requires `microphone` capability.

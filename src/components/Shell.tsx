@@ -31,11 +31,14 @@ export function WeatherBox(){
  const I=w?wIcon(w.code,w.isDay):CloudSun
  return <div className="flex items-center gap-3 max-[1000px]:hidden flex-none" title={err||undefined}><I size={44} strokeWidth={1.4} className="text-amber-300"/><div className="leading-tight"><div className="t2 whitespace-nowrap text-[13px] max-[1100px]:hidden">{city.name}</div>{w?<><div className="text-[26px] font-semibold">{Math.round(w.temp)}°C</div><div className="t2 whitespace-nowrap text-[13px] max-[1100px]:hidden">{wText(w.code)} · {Math.round(w.high)}°/{Math.round(w.low)}°</div></>:<div className="t2 text-[13px] pt-1">{err?'Weather unavailable':'Loading...'}</div>}</div></div>}
 export function useNow(sec=false){const [n,setN]=useState(new Date());useEffect(()=>{const t=setInterval(()=>setN(new Date()),sec?1000:15000);return()=>clearInterval(t)},[sec]);return n}
+/** A plain pale background with the light theme needs dark text and no shade at the top. */
+const paleBg=(s:Record<string,any>,theme:string)=>{const c=String(s.bgColor||'');return theme==='light'&&s.bgStyle==='solid'&&/^#[0-9a-f]{6}$/i.test(c)&&[1,3,5].reduce((a,k)=>a+parseInt(c.slice(k,k+2),16),0)>540&&(s.bgDim??0)<.2}
 export function TopBar({title}:{title?:string}){
  const {page,settings,setPalette,notifs,go,theme,set}=useApp();const now=useNow();const big=page==='home'&&!title
  const name=((settings.userName as string)||'').trim()
  const [bell,setBell]=useState(false)
- return <header data-theme="dark" className={`${settings.desktopMode?'':'drag-region'} relative flex flex-none items-center px-6 pt-3 pb-2 pr-3 gap-3 max-[1100px]:gap-3 max-[1100px]:px-4`} style={{minHeight:big?96:56,background:'linear-gradient(180deg,rgba(5,8,20,.5),rgba(5,8,20,0))',color:'var(--tx)'}}>
+ const lite=paleBg(settings,theme)
+ return <header data-theme={lite?'light':'dark'} className={`${settings.desktopMode?'':'drag-region'} relative flex flex-none items-center px-6 pt-3 pb-2 pr-3 gap-3 max-[1100px]:gap-3 max-[1100px]:px-4`} style={{minHeight:big?96:56,background:lite?'transparent':'linear-gradient(180deg,rgba(5,8,20,.5),rgba(5,8,20,0))',color:'var(--tx)'}}>
   {big?<><div className="flex flex-none items-center gap-5"><div className="leading-none"><div className="text-[52px] font-semibold tracking-tight max-[1100px]:text-[40px]" style={{textShadow:'0 2px 12px rgba(0,0,0,.35)'}}>{pad(now.getHours())}:{pad(now.getMinutes())}</div><div className="t2 mt-1 text-[16px]">{fmtDayLong(now)}</div></div>
    <div className="h-14 w-px max-[1100px]:hidden" style={{background:'var(--bd)'}}/></div>
    <div className="min-w-0 shrink max-[900px]:hidden"><div className="truncate text-[22px] font-semibold max-[1100px]:text-[17px]">{greeting()}{name?`, ${name}`:''}</div><div className="t2 truncate text-[15px] max-[1100px]:hidden">{name?'Here is your day at a glance':'Set your name in Settings'}</div></div></>
