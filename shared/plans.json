@@ -1,0 +1,111 @@
+{
+ "phase": "early-access",
+ "plans": {
+  "base": {
+   "name": "Base"
+  },
+  "ultra": {
+   "name": "Ultra"
+  }
+ },
+ "features": {
+  "home": [
+   "base",
+   "ultra"
+  ],
+  "assistant": [
+   "base",
+   "ultra"
+  ],
+  "mail": [
+   "base",
+   "ultra"
+  ],
+  "calendar": [
+   "base",
+   "ultra"
+  ],
+  "tasks": [
+   "base",
+   "ultra"
+  ],
+  "notes": [
+   "base",
+   "ultra"
+  ],
+  "files": [
+   "base",
+   "ultra"
+  ],
+  "focus": [
+   "base",
+   "ultra"
+  ],
+  "sites": [
+   "base",
+   "ultra"
+  ],
+  "layouts": [
+   "base",
+   "ultra"
+  ],
+  "routines": [
+   "base",
+   "ultra"
+  ],
+  "creator": [
+   "base",
+   "ultra"
+  ],
+  "ai": [
+   "base",
+   "ultra"
+  ],
+  "voice": [
+   "base",
+   "ultra"
+  ],
+  "phone": [
+   "base",
+   "ultra"
+  ],
+  "mcp": [
+   "base",
+   "ultra"
+  ],
+  "backup": [
+   "base",
+   "ultra"
+  ],
+  "organiser": [
+   "ultra"
+  ],
+  "screen": [
+   "ultra"
+  ],
+  "outlook-mail": [
+   "ultra"
+  ],
+  "creator-projects": [
+   "ultra"
+  ],
+  "creator-video": [
+   "ultra"
+  ],
+  "creator-voice": [
+   "ultra"
+  ],
+  "creator-captions": [
+   "ultra"
+  ],
+  "layouts-screens": [
+   "ultra"
+  ],
+  "clipboard-pictures": [
+   "ultra"
+  ],
+  "tidy-weekly": [
+   "ultra"
+  ]
+ }
+}

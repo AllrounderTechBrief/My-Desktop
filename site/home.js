@@ -24,8 +24,8 @@ const draw=()=>{const k=p>=1?5:S.findIndex((a,i)=>p>=a&&p<S[i+1])
   crop.style.opacity=e(seg(S[2],S[2]+.03,p))*(1-e(seg(S[2]+.12,S[2]+.15,p)))
   tr.setAttribute('transform',`translate(${330+p*690} 516)`)
   const a=e(seg(S[1]+.03,S[2]-.03,p)),wo=e(seg(S[1]-.02,S[1]+.02,p))*(1-e(seg(S[2]-.02,S[2]+.01,p)));$('#wave').style.opacity=wo
-  bars.forEach((b,i)=>{const h=low[i]+(good[i]-low[i])*e(a*1.6-i/44*.6);b.style.transform=`scaleY(${h})`;b.style.background=a*1.6-i/44*.6>.5?'#ffbf5f':'#fff'})
-  words.forEach((x,i)=>{const t=S[3]+.02+i*.035;x.style.opacity=e(seg(t,t+.02,p));x.style.color=p>=t+.035||p<t?'':'#ffbf5f'})
+  bars.forEach((b,i)=>{const h=low[i]+(good[i]-low[i])*e(a*1.6-i/44*.6);b.style.transform=`scaleY(${h})`;b.style.background=a*1.6-i/44*.6>.5?'#8fb0ff':'#fff'})
+  words.forEach((x,i)=>{const t=S[3]+.02+i*.035;x.style.opacity=e(seg(t,t+.02,p));x.style.color=p>=t+.035||p<t?'':'#8fb0ff'})
   flash.style.opacity=p>S[4]&&p<S[4]+.05?1-seg(S[4],S[4]+.05,p):0
   read.textContent=['Raw video, 12:40. Quiet sound.',`Loudness ${Math.round(-27+13*a)} LUFS`,v<.5?'16:9, wide':'9:16, vertical','Captions from your own words','Thumbnail saved at 0:12','Title 38 of 100. Tags 214 of 500.'][k]
   const at=[S[1]-.02,S[2]-.02,S[3]-.02,S[4]-.02,S[4]+.05,S[5]+.07];pack.forEach((l,i)=>l.classList.toggle('on',p>=at[i]));F.classList.toggle('fin',p>=.93)

@@ -12,4 +12,21 @@ The Store account for individuals is free. Microsoft signs the app for you.
    - Package/Properties/PublisherDisplayName
 6. Send those three lines to Claude. Claude adds the Store package (MSIX) build to the installer workflow; you then upload the file it makes under **Packages** and press **Submit**.
 
-Prices: leave the app **Free**. Pro stays free during early access (see PROGRESS.md).
+Price: choose **Free**. Do not turn on a Store trial or any end date.
+
+## Text for the Store page (copy and paste)
+
+**Short description:** Your everyday AI productivity companion.
+
+**Description:**
+Free Early Access
+
+Experience My Desktop Hub and explore its productivity features at no cost during Early Access.
+
+Bring mail, calendars, tasks, notes and files into one window. Put two or three apps side by side in one click. Join Zoom, Teams and Google Meet calls. Type what you need and it gets done on your PC. AI (Beta) is optional and is off until you turn it on.
+
+We may introduce paid plans or optional premium features in the future. Any changes to pricing or feature availability will be communicated clearly before they take effect.
+
+No payment details required. No automatic charges.
+
+**Search terms:** daily planner, desktop organizer, calendar, task list, split screen, productivity, AI assistant

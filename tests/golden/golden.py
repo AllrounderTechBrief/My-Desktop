@@ -180,10 +180,15 @@ def gate_checks(b):
     for t, q in ((t18, "legal=1&notour=1"), (t19, "legal=1&notour=1"), (t20, ""), (t22, "quick=1"), (t23, "quick=1")):
         pg = open_app(b, q); t(pg); pg.close()
 
+@check("50 Early Access: same wording in Settings, nothing locked, access noted once")
+def t50(pg):
+    nav(pg, "Settings"); pg.get_by_role("tab", name="Help & About", exact=True).click(); see(pg, "Free Early Access"); see(pg, "Your everyday AI productivity companion."); see(pg, "No payment details required. No automatic charges.")
+    t = pg.locator("body").inner_text().lower(); assert "expire" not in t and "limited time" not in t and "trial" not in t
+
 with sync_playwright() as p:
     chrome = os.environ.get("CHROME")
     b = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
-    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21, t24, t25, t26]:
+    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21, t24, t25, t26, t50]:
         pg = open_app(b); t(pg); pg.close()
     gate_checks(b)
     b.close()
