@@ -189,11 +189,11 @@ def t50(pg):
 def t51(pg):
     bg = lambda: pg.evaluate("[document.documentElement.dataset.theme,[...document.querySelectorAll('.bg')].map(x=>x.style.backgroundImage).join()]")
     t, i = bg(); assert t == "dark" and "c-aurora" in i, (t, i)
-    pg.get_by_role("button", name="Switch to light").click(); pg.wait_for_timeout(300); t, i = bg(); assert t == "light" and "c-sky" in i, (t, i)
+    pg.get_by_role("button", name="Light look").click(); pg.wait_for_timeout(300); t, i = bg(); assert t == "light" and "c-sky" in i, (t, i)
     nav(pg, "Settings"); pg.get_by_role("tab", name="Appearance", exact=True).click(); pg.get_by_role("button", name="Ember", exact=True).click(); pg.wait_for_timeout(300); t, i = bg(); assert t == "dark" and "c-ember" in i, (t, i)
-    pg.get_by_role("button", name="Solid colour").click(); pg.get_by_role("button", name="Switch to light").click(); pg.wait_for_timeout(300); assert pg.get_by_label("Background colour").count() == 1
+    pg.get_by_role("button", name="Solid colour").click(); pg.get_by_role("button", name="Light look").click(); pg.wait_for_timeout(300); assert pg.get_by_label("Background colour").count() == 1
     pg.get_by_role("button", name="Dark Aurora").click(); pg.wait_for_timeout(300); t, i = bg(); assert t == "dark" and "c-aurora" in i, (t, i)
-    pg.get_by_role("tab", name="Help & About", exact=True).click(); see(pg, "Intelligence, built into your day.")
+    pg.get_by_role("tab", name="Help & About", exact=True).click(); see(pg, "Intelligence, built in.")
 
 with sync_playwright() as p:
     chrome = os.environ.get("CHROME")

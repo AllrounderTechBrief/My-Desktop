@@ -224,7 +224,7 @@ function Appearance(){
   const dim=settings.bgDim??(colour?0:.3)
   const look=(t:'dark'|'light')=>{set('bgStyle','wallpaper');set('background',null);set('bgDim',null);setLook(t)}
   return <>
-   <Sec t="Look" sub="Changes only this app, not your Windows desktop. The sun and moon button at the top switches between these two.">
+   <Sec t="Look" sub="Changes only this app, not your Windows desktop. The Dark and Light switch at the top changes between these two.">
     <div className="mt-3 grid max-w-[620px] grid-cols-2 gap-4"><Swatch big w={AURORA} name="Dark" sub="Aurora" on={!solid&&bg.url===AURORA.url&&!auto} pick={()=>look('dark')}/><Swatch big w={SKY} name="Light" sub="Sky" on={!solid&&bg.url===SKY.url&&!auto} pick={()=>look('light')}/></div>
     <div className="mt-4 flex flex-wrap gap-2"><button className={cn('chip',auto&&'on')} aria-pressed={auto} onClick={()=>set('theme',auto?theme:'auto')}>Follow Windows</button><button className={cn('chip',settings.theme==='dusk'&&'on')} aria-pressed={settings.theme==='dusk'} onClick={()=>set('theme',settings.theme==='dusk'?'dark':'dusk')}>Dusk panels</button></div>
    </Sec>
