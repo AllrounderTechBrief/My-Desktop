@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {Image as ImageIcon,Home,Sparkles,Mail,CalendarDays,CheckSquare,StickyNote,FolderOpen,Image as Img,Timer,Globe,Settings,Search,Bell,Minus,Square,X,Cloud,CloudOff,RefreshCw,AlertTriangle,Check,Plus,Smartphone,Monitor,Sun,Moon,CloudSun,CloudRain,Snowflake,CloudFog,Zap,Command,SlidersHorizontal,LayoutPanelLeft,Clapperboard} from 'lucide-react'
-import {useApp,type Page,PROFILE_HIDE} from '../lib/store'
+import {useApp,type Page,PROFILE_HIDE,isColour} from '../lib/store'
 import {api,win,errMsg,type Weather} from '../lib/api'
 import {ago,cn,greeting,fmtDayLong,pad} from '../lib/util'
 import {Avatar,useEsc} from './ui'
@@ -13,7 +13,7 @@ export function Sidebar(){
  const st={off:['Sync: Google only','t3',Cloud],signedout:['Cloud sync: signed out','t3',CloudOff],syncing:['Syncing...','t2',RefreshCw],synced:['Sync: up to date','ok',Check],offline:['Offline','t2',CloudOff],failed:['Sync failed','err',AlertTriangle]}[sync.state] as [string,string,any]
  const Ic=st[2]
  return <nav aria-label="Main" className="flex h-full w-[208px] flex-none flex-col border-r px-3 pt-3 pb-3 max-[1100px]:w-[184px]" style={{background:'var(--side)',borderColor:'var(--bd)',backdropFilter:'blur(24px)'}}>
-  <div className="drag-region mb-4 flex items-center gap-2.5 px-1.5 pt-1"><span className="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-indigo-500 to-blue-600 text-[18px] font-bold text-white">MD</span><span className="whitespace-nowrap text-[16px] font-semibold">My Desktop Hub</span></div>
+  <div className="drag-region mb-4 flex items-center gap-2.5 px-1.5 pt-1"><img src={`${import.meta.env.BASE_URL}app-icon.svg`} alt="" width={38} height={38} className="flex-none"/><span className="whitespace-nowrap text-[16px] font-semibold max-[1100px]:text-[13.5px]">My Desktop Hub</span></div>
   <div className="scroll flex min-h-0 flex-1 flex-col gap-0.5">{NAV.filter(n=>n.id==='home'||n.id==='settings'||n.id===page||!(PROFILE_HIDE[(settings as any).profile??'everything']??[]).includes(n.id)).filter(n=>n.id!=='sites'||(Array.isArray(settings.sites)&&settings.sites.length>0)||page==='sites').map(n=><button key={n.id} className={cn('nav',page===n.id&&'on')} aria-current={page===n.id?'page':undefined} onClick={()=>go(n.id)}><span className="tile" style={{background:page===n.id?'rgba(255,255,255,.22)':n.color}}><n.icon size={16}/></span>{n.label}</button>)}</div>
   <div className="mt-2 flex flex-none flex-col gap-2">
    <button className="glass flex items-center gap-2.5 !rounded-xl p-2.5 text-left" onClick={()=>sync.state==='off'||sync.state==='signedout'?go('settings'):run(api.syncNow())} title="Sync status" aria-label={`${st[0]}. Click to sync`}>
@@ -34,12 +34,12 @@ export function useNow(sec=false){const [n,setN]=useState(new Date());useEffect(
 /** A plain pale background with the light theme needs dark text and no shade at the top. */
 const paleBg=(s:Record<string,any>,theme:string)=>{const c=String(s.bgColor||'');return theme==='light'&&s.bgStyle==='solid'&&/^#[0-9a-f]{6}$/i.test(c)&&[1,3,5].reduce((a,k)=>a+parseInt(c.slice(k,k+2),16),0)>540&&(s.bgDim??0)<.2}
 export function TopBar({title}:{title?:string}){
- const {page,settings,setPalette,notifs,go,theme,set}=useApp();const now=useNow();const big=page==='home'&&!title
+ const {page,settings,setPalette,notifs,go,theme,bg}=useApp();const now=useNow();const big=page==='home'&&!title
  const name=((settings.userName as string)||'').trim()
  const [bell,setBell]=useState(false)
- const lite=paleBg(settings,theme)
+ const lite=paleBg(settings,theme)||(theme==='light'&&settings.bgStyle!=='solid'&&isColour(bg)&&(settings.bgDim??0)<.2)
  return <header data-theme={lite?'light':'dark'} className={`${settings.desktopMode?'':'drag-region'} relative flex flex-none items-center px-6 pt-3 pb-2 pr-3 gap-3 max-[1100px]:gap-3 max-[1100px]:px-4`} style={{minHeight:big?96:56,background:lite?'transparent':'linear-gradient(180deg,rgba(5,8,20,.5),rgba(5,8,20,0))',color:'var(--tx)'}}>
-  {big?<><div className="flex flex-none items-center gap-5"><div className="leading-none"><div className="text-[52px] font-semibold tracking-tight max-[1100px]:text-[40px]" style={{textShadow:'0 2px 12px rgba(0,0,0,.35)'}}>{pad(now.getHours())}:{pad(now.getMinutes())}</div><div className="t2 mt-1 text-[16px]">{fmtDayLong(now)}</div></div>
+  {big?<><div className="flex flex-none items-center gap-5"><div className="leading-none"><div className="text-[52px] font-semibold tracking-tight max-[1100px]:text-[40px]" style={{textShadow:lite?'none':'0 2px 12px rgba(0,0,0,.35)'}}>{pad(now.getHours())}:{pad(now.getMinutes())}</div><div className="t2 mt-1 text-[16px]">{fmtDayLong(now)}</div></div>
    <div className="h-14 w-px max-[1100px]:hidden" style={{background:'var(--bd)'}}/></div>
    <div className="min-w-0 shrink max-[900px]:hidden"><div className="truncate text-[22px] font-semibold max-[1100px]:text-[17px]">{greeting()}{name?`, ${name}`:''}</div><div className="t2 truncate text-[15px] max-[1100px]:hidden">{name?'Here is your day at a glance':'Set your name in Settings'}</div></div></>
   :<h1 className="m-0 text-[22px] font-semibold">{title??NAV.find(n=>n.id===page)?.label}</h1>}
@@ -49,10 +49,10 @@ export function TopBar({title}:{title?:string}){
   {!import.meta.env.VITE_DEMO&&<WinMenu/>}
   <div className="no-drag relative"><button className="ib !h-9 !w-9" aria-label={`Notifications${notifs.length?` (${notifs.length})`:''}`} onClick={()=>setBell(b=>!b)}><Bell size={21}/>{notifs.length>0&&<span className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-red-500"/>}</button>
    {bell&&<BellMenu onClose={()=>setBell(false)}/>}</div>
-  {big&&<button className="ib no-drag !h-9 !w-9" aria-label="Show wallpaper" title="Show only the wallpaper" onClick={()=>window.dispatchEvent(new Event('toggle-clear'))}><ImageIcon size={19}/></button>}
+  {big&&<button className="ib no-drag !h-9 !w-9 max-[1100px]:hidden" aria-label="Show wallpaper" title="Show only the wallpaper" onClick={()=>window.dispatchEvent(new Event('toggle-clear'))}><ImageIcon size={19}/></button>}
   {big&&<button className="btn no-drag max-[1580px]:!px-2" aria-label="Customize dashboard" title="Customize" onClick={()=>window.dispatchEvent(new Event('toggle-customize'))}><SlidersHorizontal size={16}/><span className="max-[1580px]:hidden">Customize</span></button>}
   <button className="no-drag flex-none max-[1100px]:hidden" aria-label="Open profile settings" onClick={()=>go('settings')}><Avatar name={name||'Me'} color="#6366f1" size={36}/></button>
-  <div className="max-[1100px]:hidden"><ThemeMenu/></div>
+  <ThemeMenu/>
   {!settings.desktopMode&&!import.meta.env.VITE_DEMO&&<div className="no-drag flex flex-none items-center gap-0.5 self-start"><button className="ib" aria-label="Minimize" onClick={()=>win.min()}><Minus size={16}/></button><button className="ib" aria-label="Maximize" onClick={()=>win.max()}><Square size={13}/></button><button className="ib hover:!bg-red-600 hover:!text-white" aria-label="Close" onClick={()=>win.close()}><X size={17}/></button></div>}
  </header>}
 function BellMenu({onClose}:{onClose:()=>void}){const {notifs,go}=useApp();useEsc(onClose)
@@ -61,14 +61,14 @@ function BellMenu({onClose}:{onClose:()=>void}){const {notifs,go}=useApp();useEs
 export function Toasts(){const {toasts,dismiss}=useApp()
  return <div className="fixed right-4 bottom-4 z-[70] flex w-[340px] flex-col gap-2" aria-live="polite">{toasts.map(t=><div key={t.id} role={t.kind==='err'?'alert':'status'} className="solid pop flex items-start gap-2.5 p-3 text-[13px]" style={{borderLeft:`4px solid ${t.kind==='err'?'#ef4444':t.kind==='ok'?'#10b981':'#3b82f6'}`}}><span className="min-w-0 flex-1 break-words">{t.msg}</span><button className="ib !h-5 !w-5" aria-label="Dismiss" onClick={()=>dismiss(t.id)}><X size={14}/></button></div>)}</div>}
 export function Palette(){
- const app=useApp();const {setPalette,go,openNewTask,set,theme,run,toast}=app;const [q,setQ]=useState(''),[hits,setHits]=useState<{id:string;kind:string;title:string;snippet:string}[]>([]),[sel,setSel]=useState(0);const ref=useRef<HTMLInputElement>(null)
+ const app=useApp();const {setPalette,go,openNewTask,setLook,theme,run,toast}=app;const [q,setQ]=useState(''),[hits,setHits]=useState<{id:string;kind:string;title:string;snippet:string}[]>([]),[sel,setSel]=useState(0);const ref=useRef<HTMLInputElement>(null)
  const close=()=>setPalette(false);useEsc(close);useEffect(()=>ref.current?.focus(),[])
  useEffect(()=>{if(!q.trim()){setHits([]);return}const t=setTimeout(()=>api.search(q).then(setHits).catch(e=>toast(errMsg(e),'err')),150);return()=>clearTimeout(t)},[q])
  const acts=useMemo(()=>[
   {l:'New task',f:()=>openNewTask()},{l:'New note',f:()=>{go('notes');setTimeout(()=>window.dispatchEvent(new Event('new-note')),50)}},{l:'New email (opens Gmail)',f:()=>run(api.open('https://mail.google.com/mail/?view=cm'))},
   {l:'New event',f:()=>{go('calendar');setTimeout(()=>window.dispatchEvent(new Event('new-event')),50)}},
   ...(['home','assistant','mail','calendar','tasks','notes','files','focus','settings'] as Page[]).map(p=>({l:`Go to ${p==='home'?'dashboard':p}`,f:()=>go(p)})),
-  {l:`Switch to ${theme==='dark'?'light':'dark'} theme`,f:()=>set('theme',theme==='dark'?'light':'dark')},{l:'Open Downloads',f:()=>run(api.downloads())},{l:'Search this computer',f:()=>run(api.searchComputer())},
+  {l:theme==='dark'?'Switch to light (Sky)':'Switch to dark (Aurora)',f:()=>setLook(theme==='dark'?'light':'dark')},{l:'Open Downloads',f:()=>run(api.downloads())},{l:'Search this computer',f:()=>run(api.searchComputer())},
   {l:'Refresh mail & calendar',f:()=>run(Promise.all([api.mailRefresh(),api.calRefresh()]),'Refreshed')},{l:'Sync now',f:()=>run(api.syncNow(),'Sync started')}],[theme])
  const fa=acts.filter(a=>a.l.toLowerCase().includes(q.toLowerCase())).slice(0,q?5:9)
  const items=[...hits.map(h=>({l:h.title||h.snippet,s:`${h.kind}${h.snippet&&h.title?' · '+h.snippet:''}`,f:()=>{h.kind==='task'?(go('tasks'),app.setEditTask(h.id)):h.kind==='note'?(go('notes'),app.setOpenNote(h.id)):go('files')}})),...fa.map(a=>({l:a.l,s:'action',f:a.f}))]

@@ -185,10 +185,20 @@ def t50(pg):
     nav(pg, "Settings"); pg.get_by_role("tab", name="Help & About", exact=True).click(); see(pg, "Free Early Access"); see(pg, "Your everyday AI productivity companion."); see(pg, "No payment details required. No automatic charges.")
     t = pg.locator("body").inner_text().lower(); assert "expire" not in t and "limited time" not in t and "trial" not in t
 
+@check("51 Look: Aurora first, one click to Sky and back, more colours in Settings, tagline")
+def t51(pg):
+    bg = lambda: pg.evaluate("[document.documentElement.dataset.theme,[...document.querySelectorAll('.bg')].map(x=>x.style.backgroundImage).join()]")
+    t, i = bg(); assert t == "dark" and "c-aurora" in i, (t, i)
+    pg.get_by_role("button", name="Switch to light").click(); pg.wait_for_timeout(300); t, i = bg(); assert t == "light" and "c-sky" in i, (t, i)
+    nav(pg, "Settings"); pg.get_by_role("tab", name="Appearance", exact=True).click(); pg.get_by_role("button", name="Ember", exact=True).click(); pg.wait_for_timeout(300); t, i = bg(); assert t == "dark" and "c-ember" in i, (t, i)
+    pg.get_by_role("button", name="Solid colour").click(); pg.get_by_role("button", name="Switch to light").click(); pg.wait_for_timeout(300); assert pg.get_by_label("Background colour").count() == 1
+    pg.get_by_role("button", name="Dark Aurora").click(); pg.wait_for_timeout(300); t, i = bg(); assert t == "dark" and "c-aurora" in i, (t, i)
+    pg.get_by_role("tab", name="Help & About", exact=True).click(); see(pg, "Intelligence, built into your day.")
+
 with sync_playwright() as p:
     chrome = os.environ.get("CHROME")
     b = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
-    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21, t24, t25, t26, t50]:
+    for t in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t21, t24, t25, t26, t50, t51]:
         pg = open_app(b); t(pg); pg.close()
     gate_checks(b)
     b.close()

@@ -10,9 +10,12 @@ export const WIDGETS:{id:string;name:string;on:boolean}[]=[
  {id:'focus',name:'Focus timer',on:false},{id:'dates',name:'Important dates',on:false},{id:'bookmarks',name:'Bookmarks',on:false},{id:'sites',name:'My websites (live check)',on:false},{id:'recent',name:'Recent files',on:false},{id:'clipboard',name:'Clipboard history',on:false},{id:'drive',name:'Drive search',on:false},{id:'day',name:'My day (meeting prep, end of day)',on:false}]
 /** Pages hidden by the chosen profile. Existing users have no profile set, which shows everything. */
 export const PROFILE_HIDE:Record<string,Page[]>={everything:[],simple:['focus','sites','layouts','creator'],office:['creator'],student:['creator','layouts'],creator:[]}
-export const DEFAULT_BG:WallItem={provider:'builtin',url:import.meta.env.BASE_URL+'wallpapers/midnight.svg',thumb:import.meta.env.BASE_URL+'wallpapers/midnight.svg',title:'Midnight'}
-export const BUILTIN:WallItem[]=[['sunset-lake','Sunset lake'],['alpine-dawn','Alpine dawn'],['lavender','Lavender fields'],['ocean-cliffs','Ocean cliffs'],['autumn','Autumn road'],['snow-peaks','Snow peaks'],['aurora','Aurora']].map(([f,t])=>({provider:'builtin' as const,url:`${import.meta.env.BASE_URL}wallpapers/${f}.jpg`,thumb:`${import.meta.env.BASE_URL}wallpapers/${f}.jpg`,title:t}))
-BUILTIN.unshift(DEFAULT_BG)
+const col=(f:string,title:string):WallItem=>({provider:'builtin',url:`${import.meta.env.BASE_URL}wallpapers/${f}.svg`,thumb:`${import.meta.env.BASE_URL}wallpapers/${f}.svg`,title})
+/** The two everyday looks: Aurora is the dark one, Sky is the light one. No saved background means "follow the look". */
+export const AURORA=col('c-aurora','Aurora'),SKY=col('c-sky','Sky')
+export const COLOURS:{w:WallItem;theme:'dark'|'light'}[]=[{w:col('c-sunset','Sunset'),theme:'dark'},{w:col('c-lagoon','Lagoon'),theme:'dark'},{w:col('c-orchid','Orchid'),theme:'dark'},{w:col('c-ember','Ember'),theme:'dark'},{w:col('c-blossom','Blossom'),theme:'light'},{w:col('midnight','Midnight'),theme:'dark'}]
+export const isColour=(w:WallItem)=>w.provider==='builtin'&&w.url.endsWith('.svg')
+export const BUILTIN:WallItem[]=[['sunset-lake','Sunset lake'],['alpine-dawn','Alpine dawn'],['lavender','Lavender fields'],['ocean-cliffs','Ocean cliffs'],['autumn','Autumn road'],['snow-peaks','Snow peaks'],['aurora','Northern lights']].map(([f,t])=>({provider:'builtin' as const,url:`${import.meta.env.BASE_URL}wallpapers/${f}.jpg`,thumb:`${import.meta.env.BASE_URL}wallpapers/${f}.jpg`,title:t}))
 interface Ctx{
  ready:boolean;settings:Settings;set:(k:string,v:any)=>void
  tasks:Item<Task>[];notes:Item<Note>[];cats:Item<Category>[];dates:Item<ImportantDate>[];shortcuts:Item<Shortcut>[];bookmarks:Item<Bookmark>[];wallfavs:Item<WallItem>[]
@@ -24,7 +27,7 @@ interface Ctx{
  page:Page;go:(p:Page)=>void;palette:boolean;setPalette:(b:boolean)=>void
  editTask:string|null|'new';setEditTask:(v:string|null|'new')=>void;newTaskText:string;openNewTask:(t?:string)=>void
  openNote:string|null;setOpenNote:(v:string|null)=>void
- theme:'dark'|'light';bg:WallItem;widgets:WidgetCfg[];setWidgets:(w:WidgetCfg[])=>void
+ theme:'dark'|'light';setLook:(t:'dark'|'light')=>void;bg:WallItem;widgets:WidgetCfg[];setWidgets:(w:WidgetCfg[])=>void
  notifs:{id:string;msg:string;go:Page}[]
 }
 const C=createContext<Ctx>(null!)
@@ -56,6 +59,11 @@ export function Provider({children}:{children:ReactNode}){
  useEffect(()=>{const m=window.matchMedia?.('(prefers-color-scheme: dark)');if(!m)return;const h=(e:MediaQueryListEvent)=>setSysDark(e.matches);m.addEventListener('change',h);return()=>m.removeEventListener('change',h)},[])
  const theme:'dark'|'light'=settings.theme==='light'||(settings.theme==='auto'&&!sysDark)?'light':'dark'
  useEffect(()=>{document.documentElement.dataset.theme=theme;document.documentElement.dataset.tone=settings.theme==='dusk'?'dusk':''},[theme,settings.theme])
+ const bg:WallItem=(settings.background as WallItem)||(theme==='light'?SKY:AURORA)
+ const colour=settings.bgStyle!=='solid'&&isColour(bg)
+ useEffect(()=>{document.documentElement.dataset.colour=colour?'on':''},[colour])
+ /** One click between Aurora and Sky. A photo or solid colour the user chose stays. */
+ const setLook=(t:'dark'|'light')=>{set('theme',t);if(colour&&settings.background)set('background',null)}
  const widgets=useMemo(()=>mergeWidgets(settings.widgets),[settings.widgets])
  const tasks=(data.task??[]) as Item<Task>[]
  const notifs=useMemo(()=>{const out:Ctx['notifs']=[];const now=new Date()
@@ -67,6 +75,6 @@ export function Provider({children}:{children:ReactNode}){
   return out},[tasks,accounts,sync])
  const v:Ctx={ready,settings,set,tasks,notes:(data.note??[]) as any,cats:(data.category??[]) as any,dates:(data.date??[]) as any,shortcuts:(data.shortcut??[]) as any,bookmarks:(data.bookmark??[]) as any,wallfavs:(data.wallfav??[]) as any,
   accounts,gAccounts:useMemo(()=>accounts.filter(a=>a.provider==='google'),[accounts]),cals,reloadCals,msOk,settingsTab,goSettings:t=>{setSettingsTab(t);setPage('settings')},mails,sync,gOk,reload,reloadAccounts,reloadMail,toasts,toast,dismiss,run,page,go:setPage,palette,setPalette,editTask,setEditTask,newTaskText,openNewTask:t=>{setNTT(t??'');setEditTask('new')},openNote,setOpenNote,
-  theme,bg:(settings.background as WallItem)||DEFAULT_BG,widgets,setWidgets:w=>set('widgets',w),notifs}
+  theme,setLook,bg,widgets,setWidgets:w=>set('widgets',w),notifs}
  return <C.Provider value={v}>{children}</C.Provider>
 }

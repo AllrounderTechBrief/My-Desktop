@@ -16,6 +16,8 @@ Price: choose **Free**. Do not turn on a Store trial or any end date.
 
 ## Text for the Store page (copy and paste)
 
+**Tagline:** Intelligence, built into your day.
+
 **Short description:** Your everyday AI productivity companion.
 
 **Description:**

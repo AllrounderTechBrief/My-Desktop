@@ -1,5 +1,6 @@
+import type {WallItem} from '../lib/api'
 import {useEffect,useState,type ReactNode} from 'react'
-import {EarlyAccessCard} from '../components/EarlyAccess'
+import {EarlyAccessCard,TAGLINE} from '../components/EarlyAccess'
 import {AiSettings} from '../components/Ai'
 import {RoutinesView} from '../components/Routines'
 import {McpView} from '../components/Mcp'
@@ -7,7 +8,7 @@ import {startTour} from '../components/Tour'
 import QRCode from 'qrcode'
 import {BookOpen,AlertTriangle,User,Link2,Smartphone,LayoutGrid,Bell,Shield,Archive,Package,Sparkles,Plus,Trash2,RefreshCw,Copy,GripVertical,Check,Mic,Download,CheckCircle2,Palette,Workflow,Plug} from 'lucide-react'
 import {Wallpapers} from './Wallpapers'
-import {useApp,WIDGETS,mergeWidgets} from '../lib/store'
+import {useApp,WIDGETS,mergeWidgets,AURORA,SKY,COLOURS,isColour} from '../lib/store'
 import {api,listen,pickFile,pickSave,errMsg,type City,type VoiceModel,type MicStatus,type AiStatus,type WakeStatus} from '../lib/api'
 import {Field,Switch,Confirm,Avatar} from '../components/ui'
 import {VoiceCheckModal} from '../components/Voice'
@@ -33,7 +34,7 @@ function Profile(){
    <ProfilePick/>
    <Sec t="City for weather"><div className="t2 mb-2 text-[13px]">Current: {city?.name??'not set'}</div><input className="input" aria-label="Search city" placeholder="Search for a city" value={q} onChange={e=>setQ(e.target.value)}/>{res.map((c,i)=><button key={i} className="row w-full border-0 bg-transparent text-left" onClick={()=>{set('city',{name:`${c.name}, ${c.country}`,lat:c.lat,lon:c.lon});setQ('');setRes([])}}>{c.name}, {c.country}</button>)}{city&&<button className="btn mt-2" onClick={()=>set('city',null)}>Remove city</button>}</Sec>
    <Sec t="Calendar time zone" sub="Event times are shown in this zone, even when your PC is set to another one. Daylight saving changes are handled for you."><select className="input !w-auto max-w-full" aria-label="Calendar time zone" value={validTz(settings.calTz)?settings.calTz:''} onChange={e=>set('calTz',e.target.value||null)}><option value="">Automatic ({defaultTz(settings.city)})</option>{zoneList().map(z=><option key={z} value={z}>{z}</option>)}</select></Sec>
-   <Sec t="Theme"><div className="flex gap-2">{(['light','dark','dusk','auto'] as const).map(t=><button key={t} className={cn('chip',(settings.theme||'dark')===t&&'on')} aria-pressed={(settings.theme||'dark')===t} onClick={()=>set('theme',t)}>{t[0].toUpperCase()+t.slice(1)}</button>)}</div></Sec></>}
+  </>}
 function ProfilePick(){
   const {settings,set,widgets,setWidgets}=useApp();const cur=(settings as any).profile??'everything'
   const opts:[string,string,string][]=[['everything','Everything','All pages'],['simple','Simple','Fewer pages: no Focus, Websites, Layouts or Creator'],['office','Office work','No Creator page; turns on the My day card'],['student','Student','No Creator or Layouts'],['creator','Creator','All pages, Creator included']]
@@ -105,7 +106,7 @@ function WidgetsTab(){
 function About(){
   const [v,setV]=useState('')
   useEffect(()=>{import('@tauri-apps/api/app').then(m=>m.getVersion()).then(setV).catch(()=>{})},[])
-  return <Sec t="Help & About" sub="My Desktop Hub by The Streamic, Dublin, Ireland."><EarlyAccessCard/><div className="t2 mb-3 text-[13.5px]">Version {v||'—'}</div><div className="flex flex-wrap gap-2"><button className="btn btn-p" onClick={()=>startTour()}><Sparkles size={15}/>Start the guided tour</button><button className="btn" onClick={()=>api.openHelp().catch(()=>{})}><BookOpen size={15}/>Open help (with pictures)</button><button className="btn" title="Technical details for a bug report. No keys, names, mail or file contents." onClick={()=>api.debugInfo().then(t=>navigator.clipboard.writeText(t)).then(()=>alert('Debug info copied. Paste it into your email to feedback@thestreamic.in.')).catch(()=>{})}>Copy debug info</button></div></Sec>}
+  return <Sec t="Help & About" sub="My Desktop Hub by The Streamic, Dublin, Ireland."><div className="mb-4 flex items-center gap-3"><img src={`${import.meta.env.BASE_URL}app-icon.svg`} alt="" width={56} height={56}/><p className="m-0 text-[17px] font-semibold">{TAGLINE}</p></div><EarlyAccessCard/><div className="t2 mb-3 text-[13.5px]">Version {v||'—'}</div><div className="flex flex-wrap gap-2"><button className="btn btn-p" onClick={()=>startTour()}><Sparkles size={15}/>Start the guided tour</button><button className="btn" onClick={()=>api.openHelp().catch(()=>{})}><BookOpen size={15}/>Open help (with pictures)</button><button className="btn" title="Technical details for a bug report. No keys, names, mail or file contents." onClick={()=>api.debugInfo().then(t=>navigator.clipboard.writeText(t)).then(()=>alert('Debug info copied. Paste it into your email to feedback@thestreamic.in.')).catch(()=>{})}>Copy debug info</button></div></Sec>}
 function General(){
   const {settings,set}=useApp();const [auto,setAuto]=useState<boolean|null>(null),{toast}=useApp()
   useEffect(()=>{const f=()=>{api.autostartGet().then(setAuto).catch(()=>setAuto(false))};f();const t=setTimeout(f,800);return()=>clearTimeout(t)},[settings.desktopMode])
@@ -215,20 +216,25 @@ function VoiceTab(){
     {checkOpen&&<VoiceCheckModal onClose={()=>{setCheckOpen(false);loadModels()}}/>}
   </>}
 
+function Swatch({w,name,sub,on,pick,big}:{w:WallItem;name:string;sub?:string;on:boolean;pick:()=>void;big?:boolean}){
+  return <button className="flex flex-col gap-1.5 border-0 bg-transparent p-0 text-left" aria-pressed={on} onClick={pick}><span className={cn('block w-full rounded-xl bg-cover',big?'h-28':'h-16')} style={{backgroundImage:`url("${w.url}")`,boxShadow:on?'0 0 0 2px var(--solid),0 0 0 5px var(--acc)':'inset 0 0 0 1px var(--bd)'}}/><span className="mt-1 text-[13.5px] font-medium">{name}{sub&&<span className="t2 font-normal"> {sub}</span>}</span></button>}
 function Appearance(){
-  const {settings,set,bg}=useApp()
-  const style=settings.bgStyle==='solid'?'solid':bg.title==='Midnight'&&bg.provider==='builtin'?'midnight':'wallpaper'
-  const dim=settings.bgDim??(style==='midnight'?0:.3)
+  const {settings,set,bg,setLook,theme}=useApp()
+  const solid=settings.bgStyle==='solid',colour=!solid&&isColour(bg),auto=settings.theme==='auto'
+  const dim=settings.bgDim??(colour?0:.3)
+  const look=(t:'dark'|'light')=>{set('bgStyle','wallpaper');set('background',null);set('bgDim',null);setLook(t)}
   return <>
-   <Sec t="Theme"><div className="mt-2 flex gap-2">{([['dark','Dark'],['light','Light'],['auto','System']] as const).map(([k,l])=><button key={k} className={cn('chip',(settings.theme||'dark')===k&&'on')} onClick={()=>set('theme',k)}>{l}</button>)}</div></Sec>
-   <Sec t="Background" sub="Changes only this app, not your Windows desktop.">
-    <div className="mt-2 flex flex-wrap items-center gap-2">
-     <button className={cn('chip',style==='midnight'&&'on')} onClick={()=>{set('bgStyle','wallpaper');set('background',null)}}>Default Midnight</button>
-     <button className={cn('chip',style==='solid'&&'on')} onClick={()=>set('bgStyle','solid')}>Solid colour</button>
-     {style==='solid'&&<input type="color" aria-label="Background colour" value={settings.bgColor||'#0f172a'} onChange={e=>set('bgColor',e.target.value)}/>}
-     <span className={cn('chip',style==='wallpaper'&&'on')}>Wallpaper: pick below</span>
+   <Sec t="Look" sub="Changes only this app, not your Windows desktop. The sun and moon button at the top switches between these two.">
+    <div className="mt-3 grid max-w-[620px] grid-cols-2 gap-4"><Swatch big w={AURORA} name="Dark" sub="Aurora" on={!solid&&bg.url===AURORA.url&&!auto} pick={()=>look('dark')}/><Swatch big w={SKY} name="Light" sub="Sky" on={!solid&&bg.url===SKY.url&&!auto} pick={()=>look('light')}/></div>
+    <div className="mt-4 flex flex-wrap gap-2"><button className={cn('chip',auto&&'on')} aria-pressed={auto} onClick={()=>set('theme',auto?theme:'auto')}>Follow Windows</button><button className={cn('chip',settings.theme==='dusk'&&'on')} aria-pressed={settings.theme==='dusk'} onClick={()=>set('theme',settings.theme==='dusk'?'dark':'dusk')}>Dusk panels</button></div>
+   </Sec>
+   <Sec t="More colours">
+    <div className="mt-3 grid gap-4" style={{gridTemplateColumns:'repeat(auto-fill,minmax(110px,1fr))'}}>{COLOURS.map(c=><Swatch key={c.w.title} w={c.w} name={c.w.title} on={!solid&&bg.url===c.w.url} pick={()=>{set('bgStyle','wallpaper');set('background',c.w);set('bgDim',null);set('theme',c.theme)}}/>)}</div>
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+     <button className={cn('chip',solid&&'on')} aria-pressed={solid} onClick={()=>set('bgStyle','solid')}>Solid colour</button>
+     {solid&&<input type="color" aria-label="Background colour" value={settings.bgColor||'#0f172a'} onChange={e=>set('bgColor',e.target.value)}/>}
+     <label className="flex items-center gap-2 text-[13px]">Dimming<select className="input !w-40" value={dim} onChange={e=>set('bgDim',+e.target.value)}>{[[0,'None'],[.15,'Light'],[.3,'Medium'],[.5,'Strong']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
     </div>
-    <label className="mt-3 flex items-center gap-2 text-[13px]">Dimming<select className="input !w-40" value={dim} onChange={e=>set('bgDim',+e.target.value)}>{[[0,'None'],[.15,'Light'],[.3,'Medium'],[.5,'Strong']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    </Sec>
    <Sec t="Wallpapers"><div className="mt-2"><Wallpapers/></div></Sec>
   </>

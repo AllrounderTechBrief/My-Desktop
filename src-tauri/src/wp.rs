@@ -6,7 +6,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
-pub const BUILTIN: [(&str, &str); 7] = [("sunset-lake", "Sunset lake"), ("alpine-dawn", "Alpine dawn"), ("lavender", "Lavender fields"), ("ocean-cliffs", "Ocean cliffs"), ("autumn", "Autumn forest"), ("snow-peaks", "Snow peaks"), ("aurora", "Aurora")];
+pub const BUILTIN: [(&str, &str); 7] = [("sunset-lake", "Sunset lake"), ("alpine-dawn", "Alpine dawn"), ("lavender", "Lavender fields"), ("ocean-cliffs", "Ocean cliffs"), ("autumn", "Autumn forest"), ("snow-peaks", "Snow peaks"), ("aurora", "Northern lights")];
 const HOSTS: [&str; 4] = ["upload.wikimedia.org", "images.unsplash.com", "www.bing.com", "bing.com"];
 pub const CACHE_MAX: u64 = 500 * 1024 * 1024;
 const IMG_MAX: usize = 80 * 1024 * 1024;

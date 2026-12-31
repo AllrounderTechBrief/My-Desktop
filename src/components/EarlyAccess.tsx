@@ -3,6 +3,7 @@ import {getVersion} from '@tauri-apps/api/app'
 import {useApp} from '../lib/store'
 import {EARLY,keepNow} from '../lib/plans'
 /** The one place for Early Access wording in the app. */
+export const TAGLINE='Intelligence, built into your day.'
 export const EA={badge:'Free Early Access',head:'Your everyday AI productivity companion.',
   body:'Experience My Desktop Hub and explore its productivity features at no cost during Early Access.',
   later:'We may introduce paid plans or optional premium features in the future. Any changes to pricing or feature availability will be communicated clearly before they take effect.',
