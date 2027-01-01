@@ -751,6 +751,21 @@ pub fn parse_intent_on(raw: &str, today: NaiveDate) -> Option<ParsedCommand> {
         return Some(c);
     }
 
+    // 7b. "task call Mum tomorrow 6pm", "todo buy milk": the short form the help and website show
+    if let Some(rest) = strip_prefix_any(&s, &["task to ", "task ", "todo to ", "todo "]) {
+        let first = rest.split_whitespace().next().unwrap_or("").to_lowercase();
+        if rest.split_whitespace().count() > 1 && !["about", "named", "called", "titled", "list", "with", "is", "for", "due", "manager"].contains(&first.as_str()) {
+            let (r1, pri) = extract_priority(rest);
+            let (r2, th) = parse_time_hint(&r1);
+            let (r3, dh) = parse_date_hint(&r2, today);
+            let mut c = make(Intent::CreateTask, clean_query_tail(&r3), 0.9);
+            c.date_hint = dh;
+            c.time_hint = th;
+            c.priority = pri;
+            return Some(c);
+        }
+    }
+
     // 8. Complete task
     if let Some(rest) = strip_prefix_any(&s, &["complete task ", "complete the task ", "complete my task ", "complete ", "mark task ", "mark ", "finish task ", "finish ", "check off ", "tick off "]) {
         let q = clean_query_tail(rest);
@@ -1922,6 +1937,16 @@ mod tests {
 
     fn today() -> NaiveDate {
         NaiveDate::from_ymd_opt(2026, 12, 21).unwrap()
+    }
+
+    #[test]
+    fn short_task_command_creates_a_task() {
+        let day = NaiveDate::from_ymd_opt(2027, 1, 1).unwrap();
+        let c = parse_intent_on("task call Mum tomorrow 6pm", day).unwrap();
+        assert!(matches!(c.intent, Intent::CreateTask));
+        assert_eq!(c.query.to_lowercase(), "call mum");
+        assert!(c.date_hint.is_some() && c.time_hint.is_some());
+        assert!(!matches!(parse_intent_on("task about the installer", day).map(|c| c.intent), Some(Intent::CreateTask)));
     }
 
     #[test]

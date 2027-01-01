@@ -4,7 +4,7 @@
   "description": "Main window",
   "windows": ["main", "quick"],
   "permissions": [
-    "core:event:default",
+    "core:app:allow-version","core:event:default",
     "core:window:allow-minimize",
     "core:window:allow-maximize",
     "core:window:allow-unmaximize",

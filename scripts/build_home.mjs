@@ -4,7 +4,7 @@ import * as L from 'lucide-react'
 import {renderToStaticMarkup as r} from 'react-dom/server'
 import {createElement as h} from 'react'
 const ic=(n,s=22)=>r(h(L[n],{size:s,strokeWidth:2,'aria-hidden':true}))
-const U='https://mydesktophub.thestreamic.in/',V='2.4.0',GET='https://github.com/AllrounderTechBrief/My-Desktop/releases/latest/download/MyDesktopHub-Setup.exe',DAY='2026-12-31'
+const U='https://mydesktophub.thestreamic.in/',V='2.4.1',GET='https://github.com/AllrounderTechBrief/My-Desktop/releases/latest/download/MyDesktopHub-Setup.exe',DAY='2026-12-31'
 const esc=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;')
 const pz=`<button class="pz" type="button" aria-label="Pause this video">${ic('Pause',16)}${ic('Play',16)}</button>`
 const vid=(f,label,eager)=>`<div class="clip"><video ${eager?'autoplay preload="metadata"':'preload="none"'} muted loop playsinline width="1600" height="1000" poster="video/${f}.webp" aria-label="${esc(label)}"><source src="video/${f}.mp4" type="video/mp4"></video>${pz}</div>`
