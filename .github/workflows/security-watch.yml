@@ -1,0 +1,30 @@
+name: Security watch
+# Every day: are there known holes in our components, and do attackers already use one? See docs/SECURITY-REPORTING.md
+on:
+  schedule: [{ cron: "17 5 * * *" }]
+  push: { branches: [main], paths: ["docs/security/**"] }
+  workflow_dispatch:
+permissions: { contents: read, issues: write }
+concurrency: { group: security-watch }
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: run
+        run: python3 scripts/security_watch.py
+        continue-on-error: true
+      - name: Keep one open issue up to date
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          [ -f result.txt ] || { echo "The check could not run today."; exit 1; }
+          R=$(cat result.txt); N=$(gh issue list --state open --search '"Security watch" in:title' --json number --jq '.[0].number // empty')
+          T="Security watch: components to update"; [ "$R" = urgent ] && T="Security watch: ACT TODAY"
+          if [ "$R" = clean ]; then [ -z "$N" ] || gh issue close "$N" --comment "All clear today."
+          elif [ -z "$N" ]; then gh issue create --title "$T" --body-file report.md --assignee "${{ github.repository_owner }}" || gh issue create --title "$T" --body-file report.md
+          else gh issue edit "$N" --title "$T" --body-file report.md; fi
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Urgent means a red run, so GitHub e-mails the owner
+        if: steps.run.outcome == 'failure'
+        run: exit 1
